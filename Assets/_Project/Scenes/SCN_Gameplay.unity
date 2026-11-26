@@ -275548,6 +275548,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: ecaf40d6a656acd4a9991e5fbf18acae, type: 3}
+--- !u!114 &1976822004327870652 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4048575618334270633, guid: ecaf40d6a656acd4a9991e5fbf18acae, type: 3}
+  m_PrefabInstance: {fileID: 1976822004327870651}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64c14030ed4fcce49808a1bce02bac42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.Photocell
 --- !u!1 &2114283753834967212
 GameObject:
   m_ObjectHideFlags: 0
@@ -275711,6 +275722,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1014442137}
   m_SourcePrefab: {fileID: 100100000, guid: 48a25768b1623064690556dd1dd1bb01, type: 3}
+--- !u!114 &2814051267618108934 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4906896881088526210, guid: 48a25768b1623064690556dd1dd1bb01, type: 3}
+  m_PrefabInstance: {fileID: 2814051267618108933}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1014442134}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e215cd7fdfef65408b2d1b1534d38a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Interaction.SimpleInteractable
 --- !u!1001 &2854084060834512306
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -275956,9 +275978,21 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2854084060834512326}
     - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: useIcon
+      value: 
+      objectReference: {fileID: 2800000, guid: f353f467ec04a2641a18bcc8be962c53, type: 3}
+    - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: grabIcon
       value: 
       objectReference: {fileID: 2800000, guid: b0ccf273aff4468a9179ca03ce3c18cb, type: 3}
+    - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: useTarget
+      value: 
+      objectReference: {fileID: 2814051267618108934}
+    - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: redKeyIcon
+      value: 
+      objectReference: {fileID: 2800000, guid: 25a32af43c25d4040ae769242d7bc458, type: 3}
     - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: powerUpLine
       value: 
@@ -275967,6 +276001,10 @@ PrefabInstance:
       propertyPath: useNoticeLine
       value: 
       objectReference: {fileID: 11400000, guid: 10b80de351c909143be4cfd26bcd9be4, type: 2}
+    - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: firstPhotocell
+      value: 
+      objectReference: {fileID: 1976822004327870652}
     - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: lightsNoticeLine
       value: 

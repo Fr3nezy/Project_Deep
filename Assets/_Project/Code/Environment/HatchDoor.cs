@@ -55,5 +55,14 @@ namespace Deeploration.Environment
             elapsed = 0f;
             onOpenStarted?.Invoke();
         }
+
+        /// <summary>Portello aperto subito, senza animazione né eventi (onOpened farebbe uscire il diver): per CheatMenu.WarpTo.</summary>
+        public void SnapOpen()
+        {
+            if (isOpen && elapsed < 0f) return;
+            isOpen = true;
+            elapsed = -1f;
+            doorPivot.localRotation = closedRotation * Quaternion.AngleAxis(openCurve.Evaluate(1f) * openAngle, hingeAxis);
+        }
     }
 }

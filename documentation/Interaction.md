@@ -1,5 +1,5 @@
 # Interaction System
-Ultima verifica: 2026-11-25
+Ultima verifica: 2026-11-26
 
 ## Scopo e confini
 Gestisce l'interazione del diver con l'ambiente sottomarino: rilevamento tramite raycast visuale, visualizzazione dei prompt contestuali, attivazione di interruttori/oggetti generici (`SimpleInteractable`), raccolta e trasporto a mano di oggetti fisici (`ItemPickup`, `PlayerHands`) e loro alloggiamento in alloggiamenti specifici (`ItemSocket`).
@@ -173,7 +173,7 @@ Slot per oggetti trascinati, al posto di `ItemSocket` dove si usa il grab.
 - Campi Inspector: `float triggerAngle` (`55`°, valore assoluto; deve stare dentro i limiti del `HingeJoint`), `SubtitleLine unlockAfterLine` (vuoto = libera da subito), `UnityEvent onPulled`, `float reminderSeconds` (`12`, in scena `12`; dal 2026-11-25, prima `20`; 0 = mai), `UnityEvent onReminder`, `float tickDegrees` (`12`°, 0 = mai; dal 2026-11-25), `UnityEvent onTick`.
 - Scatti del cricchetto (dal 2026-11-25): sbloccata e non ancora scattata, ogni volta che `|hinge.angle|` attraversa un multiplo di `tickDegrees` (in salita o in discesa) invoca `onTick`. In scena `onTick` → `Sfx_LeverTick.Play` e `onPulled` → anche `Sfx_LeverClunk.Play` (vedi [Audio.md](Audio.md)).
 - Promemoria (dal 2026-11-25): sbloccata, non scattata e non tenuta (`Grabbable.IsHeld`) per `reminderSeconds` dallo sblocco, dall'ultima presa o dalla fine dell'ultima battuta di `HelmetComms` (`LineFinished`, dal 2026-11-25: il conto parte quando H.E.L.M. tace, quindi dopo `HELM_LEVER_01` e dopo ogni `HELM_LEVER_02`), invoca `onReminder` e riconta: si ripete finché il giocatore non la tira. Verificato in Play il 2026-11-25 (leva mai toccata): `HELM_LEVER_02` parte 12.0 s dopo la fine di `HELM_LEVER_01` e poi 12.0 s dopo la fine di ogni `HELM_LEVER_02`.
-- API pubbliche: `bool Locked { get; }`, `bool Pulled { get; }`, `float Angle { get; }` (angolo della cerniera; `NaN` quando il corpo è cinematico), `void Unlock()`.
+- API pubbliche: `bool Locked { get; }`, `bool Pulled { get; }`, `float Angle { get; }` (angolo della cerniera; `NaN` quando il corpo è cinematico), `void Unlock()`, `void MarkPulled()` (dal 2026-11-26: `Pulled` vero e corpo cinematico senza `onPulled` né promemoria; lo usa `CheatMenu.WarpTo`).
 - Riferimenti: senza `Rigidbody` il blocco non ha effetto; senza `HelmetComms` in scena `unlockAfterLine` non arriva mai e la leva resta bloccata (usare `Unlock()`). Una battuta interrotta da una a priorità più alta non conta come finita: la conta quando riparte e finisce.
 - Prefab `Lever.prefab` (blockout a cubi, da sostituire con la mesh): radice `Lever` statica con `Base` (senza collider); figlio `Handle` con `Rigidbody` (4 kg), `HingeJoint` (asse locale X, ancora all'origine, `connectedBody` vuoto = mondo, limiti −75°..0°: si tira verso il giocatore, cioè verso −Z locale), `Grabbable` (`itemId` `lever`, `promptText` «Hold left mouse to pull», `gravityScale` 0, `stimulusReach` 0, `humVolume` 0), `LeverSwitch`; figli `Shaft` e `Grip` con `BoxCollider`. Materiali `Assets/_Project/Materials/M_Lever_Blockout.mat` (ambra) e `M_LeverBase_Blockout.mat`.
 

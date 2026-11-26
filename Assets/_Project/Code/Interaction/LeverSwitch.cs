@@ -60,6 +60,13 @@ namespace Deeploration.Interaction
             SetLocked(false);
         }
 
+        /// <summary>Leva già tirata, senza eventi: niente onPulled (aprirebbe il portello col diver fuori) né promemoria. Per CheatMenu.WarpTo.</summary>
+        public void MarkPulled()
+        {
+            Pulled = true;
+            SetLocked(false);
+        }
+
         private void SetLocked(bool locked)
         {
             Locked = locked;

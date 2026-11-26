@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Deeploration.Environment;
+using Deeploration.Interaction;
 using Deeploration.Player;
 using Deeploration.Prologue;
 using StarterAssets;
@@ -40,6 +41,7 @@ namespace Deeploration.DevTools
         private StarterAssetsInputs input;
         private PlayerWakeUpSequence wakeUp;
         private HatchExit hatchExit;
+        private HatchDoor hatchDoor;
         private HelmetInstruments instruments;
         private readonly List<DevWarpPoint> points = new List<DevWarpPoint>();
 
@@ -66,6 +68,7 @@ namespace Deeploration.DevTools
             }
             wakeUp = FindAnyObjectByType<PlayerWakeUpSequence>();
             hatchExit = FindAnyObjectByType<HatchExit>();
+            hatchDoor = FindAnyObjectByType<HatchDoor>();
             instruments = FindAnyObjectByType<HelmetInstruments>();
 
             points.AddRange(FindObjectsByType<DevWarpPoint>(FindObjectsSortMode.None));
@@ -135,9 +138,21 @@ namespace Deeploration.DevTools
             if (flashlight != null) flashlight.PowerBeam();
             // Saltando il risveglio la battuta di avvio può non arrivare: strumenti accesi subito.
             if (instruments != null) instruments.PowerOn(false);
+            // Portello già aperto: H.E.L.M. non ricorda più di tirare la leva quando si testa altrove.
+            OpenHatchSilently();
 
             // Senza checkpoint il respawn riporterebbe il diver sul sedile della capsula, dove non si muove.
             if (respawn != null) respawn.SetCheckpoint(point.transform);
+        }
+
+        // Solo le leve che aprono il portello (onPulled → HatchDoor), senza eventi: onOpened farebbe uscire il diver dalla capsula.
+        private void OpenHatchSilently()
+        {
+            if (hatchDoor == null) return;
+            hatchDoor.SnapOpen();
+            foreach (LeverSwitch lever in FindObjectsByType<LeverSwitch>(FindObjectsSortMode.None))
+                for (int i = 0; i < lever.onPulled.GetPersistentEventCount(); i++)
+                    if (lever.onPulled.GetPersistentTarget(i) == hatchDoor) { lever.MarkPulled(); break; }
         }
 
         private void OnGUI()

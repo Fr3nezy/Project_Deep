@@ -1,4 +1,6 @@
+using Deeploration.Audio;
 using Deeploration.Comms;
+using Deeploration.Environment;
 using Deeploration.Interaction;
 using Deeploration.Prologue;
 using TMPro;
@@ -55,35 +57,61 @@ namespace Deeploration.Player
         [SerializeField] private Texture2D[] modeIcons = new Texture2D[3];
 
         [Header("Avvisi sul CRT")]
-        [Tooltip("Schermata d'avviso (icona grande, titolo, tasto): nasconde i testi del CRT per noticeSeconds. Opzionale.")]
+        [Tooltip("Schermata d'avviso (icona grande del tasto, verbo piccolo sotto): nasconde i testi del CRT per noticeSeconds. Opzionale.")]
         [SerializeField] private GameObject noticeRoot;
         [SerializeField] private Renderer noticeIcon;
         [SerializeField] private TMP_Text noticeTitle;
-        [SerializeField] private TMP_Text noticeKey;
         [SerializeField, Min(0.5f)] private float noticeSeconds = 4f;
-        [Tooltip("Avviso alla raccolta del modulo luce rossa.")]
-        [SerializeField] private string redTitle = "RED MODULE ONLINE";
-        [SerializeField] private string redKey = "[R] USE";
+        [Tooltip("Avviso alla raccolta del modulo luce rossa, per lightsNoticeSeconds.")]
+        [SerializeField] private string redTitle = "TO USE RED LIGHT";
+        [Tooltip("Icona grande del tasto R: avviso del modulo raccolto e avviso della fotocellula.")]
+        [SerializeField] private Texture2D redKeyIcon;
         [Tooltip("Avviso della torcia, lanciato da ShowLightsNotice (in SCN_Gameplay all'uscita dalla capsula, HatchExit.onExited).")]
-        [SerializeField] private string lightsTitle = "LIGHTS ONLINE";
-        [SerializeField] private string lightsKey = "[F] CYCLE";
+        [SerializeField] private string lightsTitle = "TO CYCLE LIGHTS";
+        [Tooltip("Icona grande del tasto F. Vuoto = modeIcons[0].")]
+        [SerializeField] private Texture2D lightsKeyIcon;
         [Tooltip("Durata dell'avviso della torcia: più lunga degli altri, è il primo momento in cui le luci servono.")]
         [SerializeField, Min(0.5f)] private float lightsNoticeSeconds = 8f;
         [Tooltip("Battuta comms con cui compare l'avviso della torcia (in SCN_Gameplay HELM_FISH_01). Vuoto = solo da ShowLightsNotice.")]
         [SerializeField] private SubtitleLine lightsNoticeLine;
-        [Tooltip("Avviso del tasto E sul modulo luce rossa, all'inizio di useNoticeLine (in SCN_Gameplay HELM_MODULE_01). Vuoto = mai.")]
-        [SerializeField] private SubtitleLine useNoticeLine;
-        [SerializeField] private string useTitle = "RED MODULE";
-        [SerializeField] private string useKey = "[E] INSTALL";
-
-        // Playtest 2026-11-25: due compagni non capivano come si prende la cella.
-        [Header("Avviso presa")]
+        // Playtest 2026-11-25/26: i tasti si leggono solo se l'avviso resta finché si guarda l'oggetto, con l'icona del tasto.
+        [Header("Avvisi a sguardo (precedenza: presa, uso, fotocellula)")]
         [Tooltip("Finché il mirino è su un oggetto da trascinare e la mano è vuota, il CRT mostra icona, titolo e tasto della presa. " +
                  "Un avviso a tempo (ShowNotice) ha la precedenza. Vuoto = auto-trovato.")]
         [SerializeField] private PlayerGrab grab;
         [SerializeField] private Texture2D grabIcon;
-        [SerializeField] private string grabTitle = "GRAB";
-        [SerializeField] private string grabKey = "[LMB] HOLD";
+        [SerializeField] private string grabTitle = "HOLD TO GRAB";
+        [Tooltip("Vuoto = auto-trovato.")]
+        [SerializeField] private PlayerInteraction interaction;
+        [Tooltip("Finché è il bersaglio di PlayerInteraction (in SCN_Gameplay il modulo luce rossa), il CRT mostra l'avviso del tasto E. " +
+                 "Monouso: montato il modulo non è più un bersaglio e l'avviso sparisce. Vuoto = mai.")]
+        [SerializeField] private SimpleInteractable useTarget;
+        [SerializeField] private Texture2D useIcon;
+        [SerializeField] private string useTitle = "TO INSTALL";
+        [Tooltip("Finché la si guarda (photocellHintDistance, photocellHintAngle), è alimentata, non è scattata, la luce rossa è sbloccata e la torcia non è già in rosso, " +
+                 "il CRT mostra l'avviso del tasto R (icona redKeyIcon). Solo la prima fotocellula della Z0. Vuoto = mai.")]
+        [SerializeField] private Photocell firstPhotocell;
+        [SerializeField] private string photocellTitle = "TO USE RED LIGHT";
+        [Tooltip("Sguardo sulla fotocellula: entro questa distanza (m) e questo angolo dal centro della visuale (gradi).")]
+        [SerializeField, Min(0.5f)] private float photocellHintDistance = 10f;
+        [SerializeField, Range(2f, 45f)] private float photocellHintAngle = 15f;
+
+        // Playtest 2026-11-26: il CRT è nell'angolo, l'occhio va richiamato con una spia (il lampeggio dello schermo non bastava).
+        [Header("Spie di richiamo")]
+        [Tooltip("Spia nell'angolo del CRT (quad, scritto _BaseColor ed _EmissionColor): lampeggia finché è a schermo un avviso " +
+                 "(a tempo o a sguardo: presa, tasto E, fotocellula). Opzionale.")]
+        [SerializeField] private Renderer crtAttentionLamp;
+        [Tooltip("Spia sul gauge dell'ossigeno: lampeggia mentre H.E.L.M. dice una battuta di OxygenComms. Opzionale.")]
+        [SerializeField] private Renderer oxygenAttentionLamp;
+        [Tooltip("Vuoto = auto-trovato.")]
+        [SerializeField] private OxygenComms oxygenComms;
+        [Tooltip("Lampeggi al secondo.")]
+        [SerializeField, Min(0.1f)] private float attentionBlinkHz = 2.5f;
+        [Tooltip("Luminosità (HDR) della spia accesa, sempre ambra; spenta resta a attentionIdle.")]
+        [SerializeField, Min(0f)] private float attentionIntensity = 4f;
+        [SerializeField, Range(0f, 1f)] private float attentionIdle = 0.15f;
+        [Tooltip("Suono di notifica all'accensione della spia del CRT. Opzionale.")]
+        [SerializeField] private SfxCue attentionCue;
 
         [Header("Accensione")]
         [Tooltip("Battuta comms con cui si accendono gli strumenti (in SCN_Gameplay HELM_BOOT_01, quella con la schermata di avvio). " +
@@ -148,7 +176,11 @@ namespace Deeploration.Player
         private float noticeUntil = -1f;
         private bool redWasUnlocked;
         private bool noticeRed;
-        private bool hintShown;
+        private enum LookHint { None, Grab, Use, Photocell }
+        private LookHint shownHint;
+        private string shownHintKey;
+        private readonly System.Collections.Generic.HashSet<string> seenHints = new();
+        private SubtitleLine oxygenLine;
         private readonly System.Collections.Generic.List<(Renderer renderer, int index, int band)> scaleSlots = new();
         // Accensione: -inf = acceso, +inf = spento in attesa di powerUpLine, altrimenti istante d'inizio.
         private float powerStart = float.NegativeInfinity;
@@ -177,6 +209,8 @@ namespace Deeploration.Player
             if (oxygen == null) oxygen = FindFirstObjectByType<OxygenSystem>();
             if (flashlight == null) flashlight = FindFirstObjectByType<DiverFlashlight>();
             if (grab == null) grab = FindFirstObjectByType<PlayerGrab>();
+            if (interaction == null) interaction = FindFirstObjectByType<PlayerInteraction>();
+            if (oxygenComms == null) oxygenComms = FindFirstObjectByType<OxygenComms>();
             if (depthSource == null && oxygen != null) depthSource = oxygen.transform;
             if (oxygenNeedle != null) oxygenRest = oxygenNeedle.localRotation;
             if (pressureNeedle != null) pressureRest = pressureNeedle.localRotation;
@@ -199,16 +233,30 @@ namespace Deeploration.Player
             if (noticeRoot != null) noticeRoot.SetActive(false);
         }
 
-        private void OnEnable() => HelmetComms.LineStarted += OnLineStarted;
-        private void OnDisable() => HelmetComms.LineStarted -= OnLineStarted;
+        private void OnEnable()
+        {
+            HelmetComms.LineStarted += OnLineStarted;
+            HelmetComms.LineFinished += OnLineFinished;
+        }
+
+        private void OnDisable()
+        {
+            HelmetComms.LineStarted -= OnLineStarted;
+            HelmetComms.LineFinished -= OnLineFinished;
+        }
+
+        private void OnLineFinished(SubtitleLine line)
+        {
+            if (line == oxygenLine) oxygenLine = null;
+        }
 
         private void OnLineStarted(SubtitleLine line)
         {
             if (line == null) return;
             if (line == powerUpLine) PowerOn(true);
             if (line == lightsNoticeLine) ShowLightsNotice();
-            // Battuta arrivata in ritardo dalla coda a modulo già montato: niente [E] dopo «RED MODULE ONLINE»
-            if (line == useNoticeLine && !(flashlight != null && flashlight.RedUnlocked)) ShowNotice(modeIcons.Length > 2 ? modeIcons[2] : null, useTitle, useKey, true, lightsNoticeSeconds);
+            // Una battuta nuova chiude quella dell'ossigeno anche se l'ha interrotta (niente LineFinished).
+            oxygenLine = oxygenComms != null && oxygenComms.Owns(line) ? line : null;
         }
 
         /// <summary>Accende gli strumenti: animated = a cascata in powerUpSeconds (solo se spenti), altrimenti subito (cheat, warp).</summary>
@@ -219,20 +267,48 @@ namespace Deeploration.Player
             powerSettled = false;
         }
 
-        /// <summary>Mostra l'avviso della torcia (icona Full, «[F] CYCLE»).</summary>
-        public void ShowLightsNotice() => ShowNotice(modeIcons.Length > 0 ? modeIcons[0] : null, lightsTitle, lightsKey, false, lightsNoticeSeconds);
+        /// <summary>Mostra l'avviso della torcia (tasto F, «TO CYCLE LIGHTS»).</summary>
+        public void ShowLightsNotice() => ShowNotice(lightsKeyIcon != null ? lightsKeyIcon : modeIcons.Length > 0 ? modeIcons[0] : null, lightsTitle, false, lightsNoticeSeconds);
 
-        /// <summary>Per seconds (0 = noticeSeconds) il CRT mostra solo icona, titolo e tasto, poi torna ai testi normali.</summary>
-        public void ShowNotice(Texture2D icon, string title, string key, bool red = false, float seconds = 0f)
+        /// <summary>Per seconds (0 = noticeSeconds) il CRT mostra solo icona del tasto e titolo, poi torna ai testi normali.</summary>
+        public void ShowNotice(Texture2D icon, string title, bool red = false, float seconds = 0f)
         {
             noticeRed = red;
             if (noticeRoot == null) return;
-            FillNotice(icon, title, key);
+            FillNotice(icon, title);
             noticeUntil = Time.unscaledTime + (seconds > 0f ? seconds : noticeSeconds);
             SetNotice(true);
+            FirstTime("notice:" + title);
         }
 
-        private void FillNotice(Texture2D icon, string title, string key)
+        // Suono di notifica solo alla prima comparsa di un avviso (presa per itemId, tasto E, fotocellula, avvisi a tempo per titolo).
+        private void FirstTime(string key)
+        {
+            if (seenHints.Add(key) && attentionCue != null) attentionCue.Play();
+        }
+
+        // shortcut: niente test di linea di vista, la cella della Z0 si vede dalla chiusa; aggiungerlo se un avviso compare dietro un muro.
+        private bool LooksAt(Vector3 point)
+        {
+            Camera view = Camera.main;
+            if (view == null) return false;
+            Vector3 to = point - view.transform.position;
+            return to.magnitude <= photocellHintDistance && Vector3.Angle(view.transform.forward, to) <= photocellHintAngle;
+        }
+
+        private void SetAttentionLamp(Renderer lamp, bool on, float time, float power)
+        {
+            if (lamp == null) return;
+            bool lit = on && Mathf.Repeat(time * attentionBlinkHz, 1f) < 0.5f;
+            Color c = Amber * ((lit ? attentionIntensity : attentionIdle) * power);
+            c.a = 1f;
+            lamp.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, c);
+            block.SetColor(EmissionColorId, c);
+            lamp.SetPropertyBlock(block);
+        }
+
+        private void FillNotice(Texture2D icon, string title)
         {
             if (noticeIcon != null && icon != null)
             {
@@ -241,7 +317,6 @@ namespace Deeploration.Player
                 noticeIcon.SetPropertyBlock(block);
             }
             if (noticeTitle != null) noticeTitle.SetText(title);
-            if (noticeKey != null) noticeKey.SetText(key);
         }
 
         private void SetNotice(bool on)
@@ -272,14 +347,14 @@ namespace Deeploration.Player
             float crtGlow = Glow(crtU, time, 0f), compassGlow = Glow(compassU, time, 3.7f), gaugeGlow = Glow(gaugeU, time, 7.1f);
 
             if (flashlight != null && flashlight.RedUnlocked && !redWasUnlocked)
-                ShowNotice(modeIcons.Length > 2 ? modeIcons[2] : null, redTitle, redKey, true);
+                ShowNotice(redKeyIcon, redTitle, true, lightsNoticeSeconds);
             redWasUnlocked = flashlight != null && flashlight.RedUnlocked;
             if (noticeUntil >= 0f && time >= noticeUntil)
             {
                 noticeUntil = -1f;
                 SetNotice(false);
             }
-            UpdateGrabHint(crtU);
+            UpdateLookHint(crtU, mode);
 
             bool gaugeOn = gaugeU >= 1f;
             if (gaugeOn)
@@ -313,6 +388,8 @@ namespace Deeploration.Player
             UpdateCrt(depth, pressureBand, mode, time, crtU, crtGlow);
             UpdateCompass(mode, compassU, compassGlow);
             UpdatePowerSlots(elapsed, crtGlow, compassGlow, gaugeGlow);
+            SetAttentionLamp(crtAttentionLamp, (noticeUntil >= 0f || shownHint != LookHint.None) && crtU >= 1f, time, crtGlow);
+            SetAttentionLamp(oxygenAttentionLamp, oxygenLine != null && gaugeOn, time, gaugeGlow);
             if (powerSettled) UpdateScales(mode);
         }
 
@@ -348,7 +425,7 @@ namespace Deeploration.Player
         private void CollectScaleSlots()
         {
             // Renderer già scritti per renderer dal codice: un blocco per indice coprirebbe il loro.
-            var driven = new System.Collections.Generic.HashSet<Renderer> { compassStrip, oxygenLamp, pressureLamp, lightIcon, noticeIcon };
+            var driven = new System.Collections.Generic.HashSet<Renderer> { compassStrip, oxygenLamp, pressureLamp, lightIcon, noticeIcon, crtAttentionLamp, oxygenAttentionLamp };
             if (lightBars != null) driven.UnionWith(lightBars);
             Material compassMaterial = compassStrip != null ? compassStrip.sharedMaterial : null;
             foreach (var r in GetComponentsInChildren<Renderer>(true))
@@ -481,20 +558,36 @@ namespace Deeploration.Player
             WriteEmission(lamp, color * (on * lampIntensity));
         }
 
-        // Avviso della presa: resta finché il mirino è su un Grabbable libero e la mano è vuota, a CRT acceso.
-        private void UpdateGrabHint(float crtU)
+        // Avvisi a sguardo, a CRT acceso e senza avviso a tempo in corso: restano finché vale la condizione.
+        private void UpdateLookHint(float crtU, FlashlightMode mode)
         {
-            bool hint = noticeRoot != null && grab != null && noticeUntil < 0f && crtU >= 1f &&
-                        grab.Held == null && grab.FindTarget(out _) != null;
-            if (hint == hintShown) return;
-            hintShown = hint;
-            if (hint)
+            LookHint hint = LookHint.None;
+            string key = null;
+            if (noticeRoot != null && noticeUntil < 0f && crtU >= 1f)
             {
-                noticeRed = false;
-                FillNotice(grabIcon, grabTitle, grabKey);
+                Grabbable target = grab != null && grab.Held == null ? grab.FindTarget(out _) : null;
+                if (target != null) { hint = LookHint.Grab; key = "grab:" + target.ItemId; }
+                else if (useTarget != null && interaction != null && ReferenceEquals(interaction.CurrentTarget, useTarget)) hint = LookHint.Use;
+                else if (firstPhotocell != null && flashlight != null && flashlight.RedUnlocked && mode != FlashlightMode.Red &&
+                         !firstPhotocell.Triggered && firstPhotocell.Powered && LooksAt(firstPhotocell.transform.position)) hint = LookHint.Photocell;
+            }
+            if (key == null && hint != LookHint.None) key = hint.ToString();
+            // Dalla leva alla cella l'avviso resta lo stesso, ma la cella è una prima volta.
+            if (key != shownHintKey)
+            {
+                shownHintKey = key;
+                if (noticeUntil < 0f && key != null) FirstTime(key);
+            }
+            if (hint == shownHint) return;
+            shownHint = hint;
+            switch (hint)
+            {
+                case LookHint.Grab: noticeRed = false; FillNotice(grabIcon, grabTitle); break;
+                case LookHint.Use: noticeRed = true; FillNotice(useIcon, useTitle); break;
+                case LookHint.Photocell: noticeRed = true; FillNotice(redKeyIcon, photocellTitle); break;
             }
             // Un avviso a tempo appena partito ha già acceso la schermata: non va spenta.
-            if (noticeUntil < 0f) SetNotice(hint);
+            if (noticeUntil < 0f) SetNotice(hint != LookHint.None);
         }
 
         private void UpdateCrt(float depth, int pressureBand, FlashlightMode mode, float time, float powerU, float power)
@@ -507,12 +600,11 @@ namespace Deeploration.Player
             if (depthLabel != null) depthLabel.color = dim;
             if (lightLabel != null) lightLabel.color = dim;
             if (lightValue != null) lightValue.color = ink;
-            if (noticeUntil >= 0f || hintShown)
+            if (noticeUntil >= 0f || shownHint != LookHint.None)
             {
                 // L'avviso del modulo rosso è rosso anche con la torcia in Full.
                 Color noticeInk = noticeRed ? EmergencyRed : ink;
                 if (noticeTitle != null) noticeTitle.color = noticeInk;
-                if (noticeKey != null) noticeKey.color = ink; // dim in modalità Red era illeggibile
                 if (noticeIcon != null)
                 {
                     noticeIcon.GetPropertyBlock(block);

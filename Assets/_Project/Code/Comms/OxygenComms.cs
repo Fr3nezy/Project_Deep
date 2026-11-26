@@ -45,6 +45,14 @@ namespace Deeploration.Comms
             for (int i = 0; i < callouts.Length; i++) Consume(i);
         }
 
+        /// <summary>Vero se la battuta è uno degli avvisi dell'ossigeno (per la spia del gauge in HelmetInstruments).</summary>
+        public bool Owns(SubtitleLine line)
+        {
+            if (line == null) return false;
+            foreach (Callout c in callouts) if (c.line == line) return true;
+            return false;
+        }
+
         private float Value(Callout c)
         {
             if (!c.seconds) return oxygen.NormalizedOxygen;

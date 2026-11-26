@@ -1,5 +1,5 @@
 # Environment Systems
-Ultima verifica: 2026-11-24
+Ultima verifica: 2026-11-26
 
 ## Scopo e confini
 Raggruppa gli elementi interattivi e atmosferici dell'ambiente di gioco non appartenenti alla fauna autonoma:
@@ -116,6 +116,7 @@ flowchart TD
 - **API pubbliche**:
   - `bool IsOpen { get; }`
   - `bool IsMoving { get; }`
+  - `void SnapOpen()` (dal 2026-11-26): aperto subito alla rotazione finale, senza animazione né `onOpenStarted`/`onOpened`. Lo usa `CheatMenu.WarpTo`.
   - `void Open()`: Avvia l'apertura e invoca `onOpenStarted`. Ignorata se il portello è già aperto.
 - **Riferimenti obbligatori**: nessuno. Senza un `SimpleInteractable` (o altro chiamante di `Open()`) il portello resta chiuso.
 
