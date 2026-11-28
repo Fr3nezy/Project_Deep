@@ -76,7 +76,8 @@ namespace Deeploration.Interaction
 
         public bool IsOccupied => current != null;
         public Grabbable Current => current;
-        public bool AllowEject => allowEject;
+        /// <summary>Scrivibile da evento di scena: per esempio un portello che, aperto, lascia sfilare la cella.</summary>
+        public bool AllowEject { get => allowEject; set => allowEject = value; }
 
         /// <summary>Vero nei frame in cui un oggetto accettato è in posizione per agganciarsi (solo con requireSeating).</summary>
         public bool IsAligned { get; private set; }

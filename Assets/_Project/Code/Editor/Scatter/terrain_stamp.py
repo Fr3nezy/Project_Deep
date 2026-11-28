@@ -1,16 +1,18 @@
-# Stampi di terreno non distruttivi: le mesh nella collezione TerrainStamps scavano il terreno fino alla loro faccia superiore.
+# Stampi di terreno non distruttivi: le mesh nella collezione TerrainStamps scavano il terreno fino alla loro faccia superiore,
+# quelle nella collezione TerrainRaise lo alzano fino alla loro faccia superiore (secondo modificatore con Alza attivo).
 # Uso: blender --background <mappa.blend> --python terrain_stamp.py, oppure dal Text Editor con Run Script.
 # Idempotente: ricostruisce i nodi di GN_TerrainStamp tenendo l'interfaccia, quindi i valori del modificatore restano.
-# Solo scavo: dove il terreno sta gia' sotto lo stampo non cambia niente. Fuori dagli stampi e dalla sfumatura la mesh
+# Scavo: dove il terreno sta gia' sotto lo stampo non cambia niente; rialzo: dove sta gia' sopra non cambia niente. Fuori dagli stampi e dalla sfumatura la mesh
 # resta identica (la suddivisione lineare non sposta i punti) e tiene le normali custom originali.
 import bpy
 
 SURFACE = "Cliff"
 STAMPS = "TerrainStamps"
+RAISE = "TerrainRaise"
 GROUP = "GN_TerrainStamp"
 RAY_TOP = 1000.0  # quota locale da cui parte il raggio verso il basso
 
-SOCKETS = ("Geometry", "Stampi", "Suddivisioni", "Sfumatura", "Levigatura")
+SOCKETS = ("Geometry", "Stampi", "Suddivisioni", "Sfumatura", "Levigatura", "Alza")
 
 def iface(ng):
     # Toglie i socket di versioni precedenti (es. Morbidezza) e aggiunge quelli mancanti; ritorna i nomi aggiunti.
@@ -18,7 +20,7 @@ def iface(ng):
         if it.item_type == "SOCKET" and it.name not in SOCKETS:
             ng.interface.remove(it)
     have = {(it.name, it.in_out) for it in ng.interface.items_tree if it.item_type == "SOCKET"}
-    added = {n for n, io in [("Suddivisioni", "INPUT"), ("Sfumatura", "INPUT"), ("Levigatura", "INPUT")] if (n, io) not in have}
+    added = {n for n, io in [("Suddivisioni", "INPUT"), ("Sfumatura", "INPUT"), ("Levigatura", "INPUT"), ("Alza", "INPUT")] if (n, io) not in have}
     s = ng.interface.new_socket
     if ("Geometry", "INPUT") not in have:
         s("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
@@ -37,6 +39,10 @@ def iface(ng):
         sm = s("Levigatura", in_out="INPUT", socket_type="NodeSocketInt")
         sm.default_value, sm.min_value, sm.max_value = 15, 0, 50
         sm.description = "Passate di levigatura della posizione, solo dove il terreno e' stato scavato"
+    if ("Alza", "INPUT") not in have:
+        al = s("Alza", in_out="INPUT", socket_type="NodeSocketBool")
+        al.default_value = False
+        al.description = "Spento: il terreno scende fino agli stampi. Acceso: il terreno sale fino agli stampi"
     if ("Geometry", "OUTPUT") not in have:
         s("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     return added
@@ -105,8 +111,13 @@ def build_nodes(ng):
     L.new(prox.outputs["Distance"], w.inputs["Value"]); L.new(gi.outputs["Sfumatura"], w.inputs["From Max"])
     pz = node("ShaderNodeSeparateXYZ", -400, -1300); L.new(pos.outputs[0], pz.inputs[0])
     dz = math("SUBTRACT", 0, -700); L.new(h.outputs[0], dz.inputs[0]); L.new(pz.outputs["Z"], dz.inputs[1])
-    cut = math("MINIMUM", 200, -700, "Solo scavo"); cut.inputs[1].default_value = 0.0
-    L.new(dz.outputs[0], cut.inputs[0])
+    dig = math("MINIMUM", 200, -650, "Solo scavo"); dig.inputs[1].default_value = 0.0
+    L.new(dz.outputs[0], dig.inputs[0])
+    lift = math("MAXIMUM", 200, -800, "Solo rialzo"); lift.inputs[1].default_value = 0.0
+    L.new(dz.outputs[0], lift.inputs[0])
+    cut = node("GeometryNodeSwitch", 300, -700, "Scavo o rialzo", input_type="FLOAT")
+    L.new(gi.outputs["Alza"], cut.inputs["Switch"]); L.new(dig.outputs[0], cut.inputs["False"])
+    L.new(lift.outputs[0], cut.inputs["True"])
     d = math("MULTIPLY", 400, -700); L.new(cut.outputs[0], d.inputs[0]); L.new(w.outputs["Result"], d.inputs[1])
     # Lo scostamento va catturato: dopo Set Position il raggio ricalcolato darebbe zero.
     cap_d = node("GeometryNodeCaptureAttribute", 600, 0, "Scavo", domain="POINT")
@@ -125,7 +136,7 @@ def build_nodes(ng):
     mix = vmath("MULTIPLY_ADD", 1200, -600)
     L.new(diff.outputs[0], mix.inputs[0]); L.new(f.outputs[0], mix.inputs[1]); L.new(cap_n.outputs["Normale"], mix.inputs[2])
     nn = vmath("NORMALIZE", 1400, -600); L.new(mix.outputs[0], nn.inputs[0])
-    # Levigatura solo dove scava: fuori il terreno resta identico e il bordo aperto della mappa non si restringe.
+    # Levigatura solo dove scava o alza: fuori il terreno resta identico e il bordo aperto della mappa non si restringe.
     pos2 = node("GeometryNodeInputPosition", 1000, 300)
     blur = node("GeometryNodeBlurAttribute", 1200, 300, "Levigatura", data_type="FLOAT_VECTOR")
     L.new(pos2.outputs[0], blur.inputs["Value"]); L.new(gi.outputs["Levigatura"], blur.inputs["Iterations"])
@@ -136,16 +147,23 @@ def build_nodes(ng):
     L.new(sp.outputs[0], sp2.inputs["Geometry"]); L.new(lev.outputs[0], sp2.inputs["Position"])
     smn = node("GeometryNodeSetMeshNormal", 2000, 0, mode="FREE", domain="CORNER")
     L.new(sp2.outputs[0], smn.inputs["Mesh"]); L.new(nn.outputs[0], smn.inputs["Custom Normal"])
-    L.new(smn.outputs[0], go.inputs["Geometry"])
+    # Attributo "stamp" (0..1, pieno da 0.3 m di spostamento): lo legge lo scatter per rivestire solo il terreno scolpito.
+    # Massimo col valore già scritto dall'altro modificatore (scavo e rialzo).
+    old_st = node("GeometryNodeInputNamedAttribute", 2000, -300, data_type="FLOAT"); old_st.inputs["Name"].default_value = "stamp"
+    st = math("MAXIMUM", 2200, -300); L.new(old_st.outputs["Attribute"], st.inputs[0]); L.new(f.outputs[0], st.inputs[1])
+    sna = node("GeometryNodeStoreNamedAttribute", 2200, 0, "Terreno scolpito", data_type="FLOAT", domain="POINT")
+    sna.inputs["Name"].default_value = "stamp"
+    L.new(smn.outputs[0], sna.inputs["Geometry"]); L.new(st.outputs[0], sna.inputs["Value"])
+    L.new(sna.outputs[0], go.inputs["Geometry"])
 
-SAVE_SCRIPT = '''# Esclude TerrainStamps dal view layer solo durante il salvataggio: lo scavo resta, i prismi non arrivano in Unity.
+SAVE_SCRIPT = '''# Esclude TerrainStamps e TerrainRaise dal view layer solo durante il salvataggio: lo scavo resta, i prismi non arrivano in Unity.
 # Blender lo esegue solo con Auto Run Python Scripts attivo per questo file; senza, togli a mano la spunta prima di Ctrl+S.
 import bpy
 from bpy.app.handlers import persistent
 
 def _stamps_layers():
     def walk(lc):
-        if lc.collection.name == "TerrainStamps":
+        if lc.collection.name in ("TerrainStamps", "TerrainRaise"):
             yield lc
         for ch in lc.children:
             yield from walk(ch)
@@ -179,31 +197,40 @@ def setup_save_script():
     t.clear(); t.write(SAVE_SCRIPT); t.use_module = True
     exec(compile(SAVE_SCRIPT, t.name, "exec"), {})  # registra subito, senza riaprire il file
 
-def main():
-    cl = bpy.data.objects[SURFACE]
-    stamps = bpy.data.collections.get(STAMPS) or bpy.data.collections.new(STAMPS)
+def setup_modifier(cl, ng, added, mod_name, coll_name, raise_):
+    stamps = bpy.data.collections.get(coll_name) or bpy.data.collections.new(coll_name)
     if stamps.name not in bpy.context.scene.collection.children:
         bpy.context.scene.collection.children.link(stamps)
-    ng = bpy.data.node_groups.get(GROUP) or bpy.data.node_groups.new(GROUP, "GeometryNodeTree")
-    added = iface(ng)
-    build_nodes(ng)
-    setup_save_script()
-    mod = cl.modifiers.get("TerrainStamp")
-    if mod is None:
-        mod = cl.modifiers.new("TerrainStamp", "NODES")
+    mod = cl.modifiers.get(mod_name)
+    created = mod is None
+    if created:
+        mod = cl.modifiers.new(mod_name, "NODES")
         mod.node_group = ng
         # Dopo Triangulate e prima di BiomeUV: Bevel non lavora sulla mesh densa e BiomeUV vede la forma finale.
         bi = cl.modifiers.find("BiomeUV")
         if bi >= 0:
             cl.modifiers.move(len(cl.modifiers) - 1, bi)
     for it in ng.interface.items_tree:
-        if it.item_type != "SOCKET" or it.in_out != "INPUT":
+        if it.item_type != "SOCKET" or it.in_out != "INPUT" or it.name == "Geometry":
             continue
         inp = getattr(mod.properties.inputs, it.identifier, None)  # Blender 5.3: niente più mod[id]
         if it.name == "Stampi":
             inp.value = stamps
-        elif it.name in added:
+        elif it.name == "Alza":
+            inp.value = raise_
+        elif created and raise_ and it.name == "Suddivisioni":
+            inp.value = 0  # la mesh arriva già suddivisa da TerrainStamp
+        elif created or it.name in added:
             inp.value = it.default_value  # un socket aggiunto a un modificatore esistente parte da 0
+
+def main():
+    cl = bpy.data.objects[SURFACE]
+    ng = bpy.data.node_groups.get(GROUP) or bpy.data.node_groups.new(GROUP, "GeometryNodeTree")
+    added = iface(ng)
+    build_nodes(ng)
+    setup_save_script()
+    setup_modifier(cl, ng, added, "TerrainStamp", STAMPS, False)
+    setup_modifier(cl, ng, added, "TerrainRaise", RAISE, True)
     cl.update_tag()
 
 main()

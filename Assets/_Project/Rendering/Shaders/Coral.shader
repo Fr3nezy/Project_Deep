@@ -11,7 +11,11 @@
 // Touch glow (_CORAL_TOUCH_GLOW): bioluminescent waves that start where the diver walked
 // (points published by SeaPenTouchGlow) and run outward through the polyps (mask R),
 // in two colours picked by mask G, blended toward a shared base colour down the stem (UV1.y).
-// Push (_PushStrength): stems near the diver's feet bend away from them (vertex only).
+// Push (_PushStrength): stems near the diver's feet bend away from them (vertex only);
+// _PushReach lets tall stems (tube worms) bend up to that height above the feet.
+// Retract (_CORAL_RETRACT, tube worms): plume vertices (UV3.y = 1) collapse into their tube
+// (anchor in object space = UV2.x, UV3.x, UV2.y) when a disturbance point published by
+// TubeWormDisturbance reaches them: fast close, hold, slow reopen; plus a random idle breath.
 Shader "Deeplonauts/Coral"
 {
     Properties
@@ -90,9 +94,23 @@ Shader "Deeplonauts/Coral"
         _SwayPhaseUV1 ("Phase from UV1.x (cycles)", Range(0, 1)) = 0
         _SwayWave ("Wave along the Current (rad per m)", Range(0, 10)) = 0
 
+        [Header(Slope)]
+        [Toggle] _SlopeConform ("Stems Stay Vertical on Instances Aligned to the Ground", Float) = 0
+
         [Header(Push)]
         _PushStrength ("Push Away from the Diver (m at Sway Height)", Range(0, 0.5)) = 0
         _PushRadius ("Push Radius (m)", Float) = 0.7
+        _PushReach ("Push Reach above the Feet (m)", Float) = 0
+        _PushClear ("Push Clearance Radius (m, 0 = off; needs the UV2/UV3 tube anchor)", Float) = 0
+
+        [Header(Retract (tube worm plumes))]
+        [Toggle(_CORAL_RETRACT)] _Retract ("Retract Plumes", Float) = 0
+        _RetractFront ("Front Speed (m per s)", Float) = 4
+        _RetractClose ("Close Time (s)", Float) = 0.15
+        _RetractHold ("Hold Time after the Source Leaves (s)", Float) = 1.5
+        _RetractOpen ("Reopen Time (s)", Float) = 4
+        _RetractJitter ("Random Delay per Tube (s)", Float) = 0.5
+        _RetractIdle ("Idle Breathing (fraction of tubes)", Range(0, 1)) = 0.15
     }
 
     SubShader
@@ -161,6 +179,15 @@ Shader "Deeplonauts/Coral"
             float _TouchFlicker;
             float _PushStrength;
             float _PushRadius;
+            float _PushReach;
+            float _PushClear;
+            float _SlopeConform;
+            float _RetractFront;
+            float _RetractClose;
+            float _RetractHold;
+            float _RetractOpen;
+            float _RetractJitter;
+            half _RetractIdle;
         CBUFFER_END
 
         // Touch points published by SeaPenTouchGlow: xyz = world position (diver's feet),
@@ -171,6 +198,54 @@ Shader "Deeplonauts/Coral"
         float _SeaPenTouchTime;
         // Diver's feet (xyz), w = 1 while SeaPenTouchGlow is active.
         float4 _SeaPenPlayer;
+
+        // Disturbance points published by TubeWormDisturbance: xyz = world position, w = time
+        // the point started (_TubeWormTime clock); _TubeWormRadii = reach of each point;
+        // _TubeWormEnds = last time its source was still there (a source that stays keeps
+        // extending it). The array size must match TubeWormDisturbance.MaxPoints.
+        #define CORAL_TUBEWORM_POINTS 32
+        float4 _TubeWormPoints[CORAL_TUBEWORM_POINTS];
+        float _TubeWormRadii[CORAL_TUBEWORM_POINTS];
+        float _TubeWormEnds[CORAL_TUBEWORM_POINTS];
+        float _TubeWormCount;
+        float _TubeWormTime;
+
+        // Object-space position after the plume retraction. Only plume vertices (UV3.y = 1)
+        // move: they slide toward the anchor inside the tube, so a closed plume is a point.
+        // Each disturbance point closes the plumes it reaches when its front (_RetractFront)
+        // arrives, delayed per tube by UV1.x; the strongest point wins. Idle breathing uses
+        // _Time so it also runs in the editor.
+        float3 CoralRetractOS(float3 positionOS, float2 uv1, float2 uv2, float2 uv3)
+        {
+            #if defined(_CORAL_RETRACT)
+                if (uv3.y < 0.5)
+                    return positionOS;
+                float3 anchorOS = float3(uv2.x, uv3.x, uv2.y);
+                float3 anchorWS = TransformObjectToWorld(anchorOS);
+                float r = 0;
+                int count = (int)min(_TubeWormCount, CORAL_TUBEWORM_POINTS);
+                for (int i = 0; i < count; i++)
+                {
+                    float4 p = _TubeWormPoints[i];
+                    float d = distance(anchorWS, p.xyz);
+                    if (d > _TubeWormRadii[i])
+                        continue;
+                    float delay = d / max(_RetractFront, 0.1) + uv1.x * _RetractJitter;
+                    float age = _TubeWormTime - p.w - delay;
+                    if (age < 0)
+                        continue;
+                    float closeK = saturate(age / max(_RetractClose, 1e-3));
+                    float openK = saturate((_TubeWormTime - _TubeWormEnds[i] - delay - _RetractHold) / max(_RetractOpen, 1e-3));
+                    r = max(r, closeK * (1.0 - openK * openK * (3.0 - 2.0 * openK)));
+                }
+                float f = frac(_Time.y * 0.06 + uv1.x * 37.1);
+                float breath = saturate(f / 0.015) * (1.0 - saturate((f - 0.03) / 0.3));
+                r = max(r, breath * step(frac(uv1.x * 13.7), _RetractIdle));
+                return lerp(positionOS, anchorOS, r);
+            #else
+                return positionOS;
+            #endif
+        }
 
         // Strongest wave over the recent touch points: a bright front that spreads at
         // _TouchSpeed, a dim afterglow behind it, all fading over _TouchLifetime. UV1.x
@@ -211,9 +286,34 @@ Shader "Deeplonauts/Coral"
         // _SwayLean a static lean with the current. All three default to 0.
         // _PushStrength bends the stems away from the diver's feet with the same stiff root;
         // the total horizontal offset also lowers the vertex a little (arc, not a shear).
-        float3 CoralSwayWS(float3 positionOS, float2 uv1)
+        // _PushClear > 0 (tube worms): every tube within that radius of the feet is moved
+        // out of it as a whole, direction taken from its anchor (stemOS) so a tube the
+        // diver stands in never splits; the root stays put for _PushClear * 0.6 m.
+        // _SlopeConform: the instance is tilted to the ground normal, so object XZ (the stem
+        // bases) lies on the slope plane, while object Y maps to world up: stems stay vertical.
+        // With a yaw-only instance it is identical to TransformObjectToWorld.
+        float3 CoralObjectToWorld(float3 positionOS)
         {
-            float3 positionWS = TransformObjectToWorld(positionOS);
+            float4x4 m = GetObjectToWorldMatrix();
+            float3 upright = TransformObjectToWorld(float3(positionOS.x, 0, positionOS.z))
+                + float3(0, positionOS.y * length(m._m01_m11_m21), 0);
+            return _SlopeConform > 0.5 ? upright : TransformObjectToWorld(positionOS);
+        }
+
+        // Inverse transpose of the same mapping (columns a, b, c -> b x c, c x a, a x b).
+        float3 CoralObjectToWorldNormal(float3 normalOS)
+        {
+            float4x4 m = GetObjectToWorldMatrix();
+            float3 a = m._m00_m10_m20;
+            float3 b = float3(0, length(m._m01_m11_m21), 0);
+            float3 c = m._m02_m12_m22;
+            float3 upright = normalize(cross(b, c) * normalOS.x + cross(c, a) * normalOS.y + cross(a, b) * normalOS.z);
+            return _SlopeConform > 0.5 ? upright : TransformObjectToWorldNormal(normalOS);
+        }
+
+        float3 CoralSwayWS(float3 positionOS, float2 uv1, float3 stemOS)
+        {
+            float3 positionWS = CoralObjectToWorld(positionOS);
             float h = saturate(positionOS.y / max(_SwayHeight, 1e-3));
             float w = h * h;
             float3 dir = _SwayDirection.xyz;
@@ -228,9 +328,25 @@ Shader "Deeplonauts/Coral"
             float dist = length(away);
             float push = _PushStrength * _SeaPenPlayer.w
                 * (1.0 - smoothstep(_PushRadius * 0.3, _PushRadius, dist))
-                * saturate(1.5 - abs(positionWS.y - _SeaPenPlayer.y));
-            offset.xz += away / max(dist, 1e-3) * (push * w);
-            offset.y -= dot(offset.xz, offset.xz) / (2.0 * max(positionOS.y, 0.05));
+                * saturate(1.5 - max(_SeaPenPlayer.y - positionWS.y, positionWS.y - _SeaPenPlayer.y - _PushReach));
+            if (_PushClear > 0)
+            {
+                // Soft knee: a tube at the centre ends at _PushClear, the closest end at 0.75x.
+                float2 stemAway = TransformObjectToWorld(stemOS).xz - _SeaPenPlayer.xz;
+                float stemDist = length(stemAway);
+                float k = saturate(1.0 - stemDist / _PushClear);
+                float band = saturate(1.5 - max(_SeaPenPlayer.y - positionWS.y, positionWS.y - _SeaPenPlayer.y - _PushReach));
+                float clear = _PushClear * k * k * _SeaPenPlayer.w * band
+                    * smoothstep(0.0, _PushClear * 0.6, positionOS.y);
+                offset.xz += stemAway / max(stemDist, 1e-3) * max(push * w, clear);
+                float drop = dot(offset.xz, offset.xz) / (2.0 * max(positionOS.y, 0.05));
+                offset.y -= min(drop, positionOS.y * 0.5);
+            }
+            else
+            {
+                offset.xz += away / max(dist, 1e-3) * (push * w);
+                offset.y -= dot(offset.xz, offset.xz) / (2.0 * max(positionOS.y, 0.05));
+            }
             return positionWS + offset;
         }
 
@@ -255,6 +371,7 @@ Shader "Deeplonauts/Coral"
             #pragma fragment Frag
 
             #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_vertex _CORAL_RETRACT
             #pragma shader_feature_local _CORAL_BRANCH
             #pragma shader_feature_local _CORAL_TRANSLUCENT
             #pragma shader_feature_local _CORAL_TOUCH_GLOW
@@ -284,6 +401,8 @@ Shader "Deeplonauts/Coral"
                 float4 tangentOS : TANGENT;
                 float2 uv0 : TEXCOORD0;
                 float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+                float2 uv3 : TEXCOORD3;
                 half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -310,11 +429,12 @@ Shader "Deeplonauts/Coral"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-                float3 positionWS = CoralSwayWS(input.positionOS.xyz, input.uv1);
+                float3 positionWS = CoralSwayWS(CoralRetractOS(input.positionOS.xyz, input.uv1, input.uv2, input.uv3), input.uv1, float3(input.uv2.x, input.uv3.x, input.uv2.y));
                 output.positionWS = positionWS;
                 output.positionCS = TransformWorldToHClip(positionWS);
                 VertexNormalInputs n = GetVertexNormalInputs(input.normalOS, input.tangentOS);
-                output.normalWS = n.normalWS;
+                // shortcut: tangent keeps the instance tilt under _SlopeConform; fine on thin stems, fix if a normal map shows it.
+                output.normalWS = CoralObjectToWorldNormal(input.normalOS);
                 output.tangentWS = float4(n.tangentWS, input.tangentOS.w * GetOddNegativeScale());
                 output.uv0 = input.uv0;
                 output.uv1 = input.uv1;
@@ -441,6 +561,7 @@ Shader "Deeplonauts/Coral"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_vertex _CORAL_RETRACT
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
 
@@ -455,6 +576,8 @@ Shader "Deeplonauts/Coral"
                 float3 normalOS : NORMAL;
                 float2 uv0 : TEXCOORD0;
                 float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+                float2 uv3 : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -468,8 +591,8 @@ Shader "Deeplonauts/Coral"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 Varyings output;
-                float3 positionWS = CoralSwayWS(input.positionOS.xyz, input.uv1);
-                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                float3 positionWS = CoralSwayWS(CoralRetractOS(input.positionOS.xyz, input.uv1, input.uv2, input.uv3), input.uv1, float3(input.uv2.x, input.uv3.x, input.uv2.y));
+                float3 normalWS = CoralObjectToWorldNormal(input.normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 lightDirectionWS = normalize(_LightPosition - positionWS);
                 #else
@@ -502,6 +625,7 @@ Shader "Deeplonauts/Coral"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_vertex _CORAL_RETRACT
             #pragma multi_compile_instancing
 
             struct Attributes
@@ -509,6 +633,8 @@ Shader "Deeplonauts/Coral"
                 float4 positionOS : POSITION;
                 float2 uv0 : TEXCOORD0;
                 float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+                float2 uv3 : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -522,7 +648,7 @@ Shader "Deeplonauts/Coral"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 Varyings output;
-                output.positionCS = TransformWorldToHClip(CoralSwayWS(input.positionOS.xyz, input.uv1));
+                output.positionCS = TransformWorldToHClip(CoralSwayWS(CoralRetractOS(input.positionOS.xyz, input.uv1, input.uv2, input.uv3), input.uv1, float3(input.uv2.x, input.uv3.x, input.uv2.y)));
                 output.uv0 = input.uv0;
                 return output;
             }
@@ -547,6 +673,7 @@ Shader "Deeplonauts/Coral"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_vertex _CORAL_RETRACT
             #pragma multi_compile_instancing
 
             struct Attributes
@@ -555,6 +682,8 @@ Shader "Deeplonauts/Coral"
                 float3 normalOS : NORMAL;
                 float2 uv0 : TEXCOORD0;
                 float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+                float2 uv3 : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -569,8 +698,8 @@ Shader "Deeplonauts/Coral"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 Varyings output;
-                output.positionCS = TransformWorldToHClip(CoralSwayWS(input.positionOS.xyz, input.uv1));
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.positionCS = TransformWorldToHClip(CoralSwayWS(CoralRetractOS(input.positionOS.xyz, input.uv1, input.uv2, input.uv3), input.uv1, float3(input.uv2.x, input.uv3.x, input.uv2.y)));
+                output.normalWS = CoralObjectToWorldNormal(input.normalOS);
                 output.uv0 = input.uv0;
                 return output;
             }

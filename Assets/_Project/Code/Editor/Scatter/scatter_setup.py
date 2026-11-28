@@ -121,6 +121,7 @@ def iface(ng):
     sock("Densità", "NodeSocketFloat", p, 0.01, 0.0, 10.0, desc="Istanze per m² dove la maschera è bianca")
     sock("Maschera", "NodeSocketImage", p, desc="Mask_*: bianco aggiunge, nero cancella. Senza maschera lo strato è vuoto")
     sock("Distanza minima", "NodeSocketFloat", p, 0.0, 0.0, 50.0, "DISTANCE", "Spazio minimo fra le istanze dello strato")
+    sock("Area da stamp", "NodeSocketBool", p, False, desc="Acceso: l'area è il terreno mosso dagli stamp (attributo stamp); la maschera la riduce (nero esclude)")
     p = panel("Vicinanza")
     sock("Regola", "NodeSocketMenu", p, desc="Nessuna / Vicino al bersaglio / Lontano dal bersaglio")
     sock("Bersaglio", "NodeSocketCollection", p, desc="Collection di strati (es. Scatter_Rocks). Non deve contenere questo strato")
@@ -133,10 +134,65 @@ def iface(ng):
     sock("Rotazione casuale", "NodeSocketVector", p, (0.0, 0.0, math.tau), subtype="EULER")
     sock("Allinea alla normale", "NodeSocketBool", p, True)
     sock("Surface Offset", "NodeSocketFloat", p, 0.0, -10.0, 10.0, "DISTANCE", "Lungo l'asse su dell'istanza, proporzionale alla scala")
+    sock("Raggio impronta", "NodeSocketFloat", p, 0.0, 0.0, 5.0, "DISTANCE",
+         "Con Allinea alla normale: piano stimato da 4 raggi a questa distanza (×scala) invece del triangolo sotto il punto; 0 = spento")
     p = panel("Filtri")
     sock("Pendenza max", "NodeSocketFloat", p, math.radians(40), 0.0, math.pi, "ANGLE")
+    sock("Pendenza min", "NodeSocketFloat", p, 0.0, 0.0, math.pi, "ANGLE", "Esclude le superfici meno inclinate: per i pendii")
 
 # ---------------------------------------------------------------- nodi del gruppo
+
+def footprint(N, L, node, math_, fr, oi, dist, scale_out, x, y):
+    """Piano dell'impronta: 4 raggi verso il basso a ±Raggio impronta×scala in X e Y, normale dal prodotto
+    delle due diagonali, quota al centro = media dei 4 colpi. Un solo triangolo (dist.Rotation) su un terreno
+    suddiviso e smussato non dice niente di un ciuffo largo un metro. Ritorna (rotazione, Set Position)."""
+    g = node("NodeGroupInput", x, y, fr)
+    for o in g.outputs:
+        o.hide = o.name not in ("Raggio impronta",) and o.name != ""
+    r = math_("MULTIPLY", x + 200, y, fr); L.new(g.outputs["Raggio impronta"], r.inputs[0]); L.new(scale_out, r.inputs[1])
+    pos = node("GeometryNodeInputPosition", x, y - 150, fr)
+    hits = []
+    for i, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        yy = y - 300 - i * 220
+        off = node("ShaderNodeCombineXYZ", x + 200, yy, fr); off.inputs["Z"].default_value = 1.0
+        if dx: L.new(r.outputs[0], off.inputs["X"])
+        if dy: L.new(r.outputs[0], off.inputs["Y"])
+        if dx < 0 or dy < 0:  # verso negativo: -r
+            neg = math_("MULTIPLY", x + 100, yy - 100, fr, b=-1.0); L.new(r.outputs[0], neg.inputs[0])
+            L.new(neg.outputs[0], off.inputs["X" if dx else "Y"])
+        src = node("ShaderNodeVectorMath", x + 400, yy, fr, operation="ADD"); L.new(pos.outputs[0], src.inputs[0]); L.new(off.outputs[0], src.inputs[1])
+        ray = node("GeometryNodeRaycast", x + 600, yy, fr, label="Impronta")
+        ray.inputs["Ray Direction"].default_value = (0, 0, -1); ray.inputs["Ray Length"].default_value = 3.0
+        L.new(oi.outputs["Geometry"], ray.inputs["Target Geometry"]); L.new(src.outputs[0], ray.inputs["Source Position"])
+        # niente colpo (bordo, buco): resta il punto alla quota del centro, il piano degenera verso quello vecchio
+        flat = node("ShaderNodeVectorMath", x + 600, yy - 150, fr, operation="ADD"); L.new(pos.outputs[0], flat.inputs[0])
+        offz = node("ShaderNodeCombineXYZ", x + 400, yy - 150, fr)
+        if dx: L.new(off.inputs["X"].links[0].from_socket, offz.inputs["X"])
+        if dy: L.new(off.inputs["Y"].links[0].from_socket, offz.inputs["Y"])
+        L.new(offz.outputs[0], flat.inputs[1])
+        sw = node("GeometryNodeSwitch", x + 850, yy, fr, input_type="VECTOR")
+        L.new(ray.outputs["Is Hit"], sw.inputs["Switch"]); L.new(flat.outputs[0], sw.inputs["False"]); L.new(ray.outputs["Hit Position"], sw.inputs["True"])
+        hits.append(sw.outputs[0])
+    def vm(op, a, b, xx, yy):
+        n = node("ShaderNodeVectorMath", xx, yy, fr, operation=op); L.new(a, n.inputs[0]); L.new(b, n.inputs[1]); return n
+    d1 = vm("SUBTRACT", hits[0], hits[1], x + 1100, y - 300)
+    d2 = vm("SUBTRACT", hits[2], hits[3], x + 1100, y - 500)
+    nrm = vm("CROSS_PRODUCT", d1.outputs[0], d2.outputs[0], x + 1300, y - 400)
+    align = node("FunctionNodeAlignRotationToVector", x + 1500, y - 400, fr, axis="Z")
+    L.new(nrm.outputs[0], align.inputs["Vector"])
+    s01 = vm("ADD", hits[0], hits[1], x + 1100, y - 700); s23 = vm("ADD", hits[2], hits[3], x + 1100, y - 850)
+    s4 = vm("ADD", s01.outputs[0], s23.outputs[0], x + 1300, y - 750)
+    mean = node("ShaderNodeVectorMath", x + 1500, y - 750, fr, operation="SCALE"); L.new(s4.outputs[0], mean.inputs[0]); mean.inputs["Scale"].default_value = 0.25
+    sepm = node("ShaderNodeSeparateXYZ", x + 1700, y - 750, fr); L.new(mean.outputs[0], sepm.inputs[0])
+    sepp = node("ShaderNodeSeparateXYZ", x + 1700, y - 900, fr); L.new(pos.outputs[0], sepp.inputs[0])
+    newp = node("ShaderNodeCombineXYZ", x + 1900, y - 800, fr)
+    L.new(sepp.outputs["X"], newp.inputs["X"]); L.new(sepp.outputs["Y"], newp.inputs["Y"]); L.new(sepm.outputs["Z"], newp.inputs["Z"])
+    on = node("FunctionNodeCompare", x + 400, y + 150, fr, data_type="FLOAT", operation="GREATER_THAN"); L.new(g.outputs["Raggio impronta"], on.inputs[0])
+    rsw = node("GeometryNodeSwitch", x + 1750, y - 300, fr, input_type="ROTATION", label="Raggio impronta")
+    L.new(on.outputs[0], rsw.inputs["Switch"]); L.new(dist.outputs["Rotation"], rsw.inputs["False"]); L.new(align.outputs[0], rsw.inputs["True"])
+    setp = node("GeometryNodeSetPosition", x + 2100, y, fr, label="Quota dell'impronta")
+    L.new(on.outputs[0], setp.inputs["Selection"]); L.new(newp.outputs[0], setp.inputs["Position"])
+    return rsw.outputs[0], setp
 
 def build_nodes(ng):
     N, L = ng.nodes, ng.links
@@ -170,12 +226,20 @@ def build_nodes(ng):
     oi = node("GeometryNodeObjectInfo", -2150, 600, f1, transform_space="RELATIVE")
     dist = node("GeometryNodeDistributePointsOnFaces", -1900, 600, f1, distribute_method="POISSON")
     L.new(g1.outputs["Superficie"], oi.inputs["Object"]); L.new(oi.outputs["Geometry"], dist.inputs["Mesh"])
+    # normale vera della faccia per Pendenza min: Distribute e il nodo Normal danno le normali custom smussate del Cliff,
+    # che su un pendio stretto restano quasi verticali. Copia senza custom e tutta flat, campionata sotto il punto.
+    flatm = node("GeometryNodeSetMeshNormal", -2150, 400, f1, label="Normali vere", mode="SHARPNESS")
+    flatm.inputs["Remove Custom"].default_value = True; flatm.inputs["Face Sharpness"].default_value = True
+    L.new(oi.outputs["Geometry"], flatm.inputs["Mesh"])
+    fnorm = node("GeometryNodeSampleNearestSurface", -1900, 350, f1, label="Normale della faccia", data_type="FLOAT_VECTOR")
+    L.new(flatm.outputs[0], fnorm.inputs["Mesh"]); L.new(node("GeometryNodeInputNormal", -2150, 250, f1).outputs["Normal"], fnorm.inputs["Value"])
+    L.new(node("GeometryNodeInputPosition", -2150, 150, f1).outputs[0], fnorm.inputs["Sample Position"])
     L.new(g1.outputs["Densità"], dist.inputs["Density Max"]); L.new(g1.outputs["Distanza minima"], dist.inputs["Distance Min"])
     L.new(g1.outputs["Seed"], dist.inputs["Seed"])
 
     # 2. maschera dipinta: il punto resta con probabilità = valore del pixel
     f2 = frame("2 · Maschera dipinta", -2400, 100)
-    g2 = gin(-2400, 100, f2, "Maschera", "Seed")
+    g2 = gin(-2400, 100, f2, "Maschera", "Seed", "Area da stamp")
     pos = node("GeometryNodeInputPosition", -2400, -100, f2)
     proj = node("ShaderNodeVectorMath", -2150, -100, f2, label="Proiezione dall'alto (BiomeUV)", operation="MULTIPLY_ADD")
     proj.inputs[1].default_value = (-1 / PROJ_SIZE, -1 / PROJ_SIZE, 0)
@@ -186,16 +250,31 @@ def build_nodes(ng):
     keep_mask = cmp("LESS_THAN", -1650, 0, f2)
     L.new(pos.outputs[0], proj.inputs[0]); L.new(proj.outputs[0], tex.inputs["Vector"]); L.new(g2.outputs["Maschera"], tex.inputs["Image"])
     L.new(g2.outputs["Seed"], seedm.inputs[0]); L.new(seedm.outputs[0], rnd.inputs["Seed"])
-    L.new(rnd.outputs[0], keep_mask.inputs[0]); L.new(tex.outputs["Color"], keep_mask.inputs[1])
+    # con Area da stamp il valore viene dall'attributo stamp del terreno (scritto da GN_TerrainStamp), non dalla maschera
+    stamp = node("GeometryNodeInputNamedAttribute", -1900, 250, f2, data_type="FLOAT"); stamp.inputs["Name"].default_value = "stamp"
+    area = node("GeometryNodeSwitch", -1650, 200, f2, label="Area da stamp", input_type="FLOAT")
+    L.new(g2.outputs["Area da stamp"], area.inputs["Switch"]); L.new(tex.outputs["Color"], area.inputs["False"])
+    # ×10 saturato: il pendio è la faccia fra vertici alzati (1) e fermi (0), interpolata vale ~0.25; basta che tocchi lo stamp
+    stamp10 = math_("MULTIPLY", -1650, 350, f2, b=10.0); stamp10.use_clamp = True
+    L.new(stamp.outputs["Attribute"], stamp10.inputs[0])
+    # la maschera resta come esclusione: nero toglie anche dove c'è lo stamp (strato con maschera bianca di base)
+    excl = math_("MULTIPLY", -1650, 450, f2); L.new(stamp10.outputs[0], excl.inputs[0]); L.new(tex.outputs["Color"], excl.inputs[1])
+    L.new(excl.outputs[0], area.inputs["True"])
+    L.new(rnd.outputs[0], keep_mask.inputs[0]); L.new(area.outputs[0], keep_mask.inputs[1])
 
     # 3. pendenza: Normal.z >= cos(Pendenza max), esclude anche sottosquadri e soffitti
     f3 = frame("3 · Pendenza", -2400, -500)
-    g3 = gin(-2400, -500, f3, "Pendenza max")
+    g3 = gin(-2400, -500, f3, "Pendenza max", "Pendenza min")
     cosm = math_("COSINE", -2150, -500, f3)
     sep = node("ShaderNodeSeparateXYZ", -2150, -650, f3)
     keep_slope = cmp("GREATER_EQUAL", -1900, -550, f3)
     L.new(g3.outputs["Pendenza max"], cosm.inputs[0]); L.new(dist.outputs["Normal"], sep.inputs[0])
     L.new(sep.outputs["Z"], keep_slope.inputs[0]); L.new(cosm.outputs[0], keep_slope.inputs[1])
+    # Normale faccia.z <= cos(Pendenza min): con 0° passa tutto
+    cosn = math_("COSINE", -2150, -800, f3); L.new(g3.outputs["Pendenza min"], cosn.inputs[0])
+    sepf = node("ShaderNodeSeparateXYZ", -2150, -950, f3); L.new(fnorm.outputs["Value"], sepf.inputs[0])
+    steep = cmp("LESS_EQUAL", -1900, -750, f3); L.new(sepf.outputs["Z"], steep.inputs[0]); L.new(cosn.outputs[0], steep.inputs[1])
+    slope_ok = band(-1650, -600, f3); L.new(keep_slope.outputs[0], slope_ok.inputs[0]); L.new(steep.outputs[0], slope_ok.inputs[1])
 
     # 4. vicinanza a un'altra collection di strati
     f4 = frame("4 · Vicinanza", -2400, -900)
@@ -248,7 +327,7 @@ def build_nodes(ng):
 
     # 5. filtro: elimina i punti che non passano maschera, pendenza e vicinanza
     f5 = frame("5 · Filtro dei punti", 700, 300)
-    a1 = band(700, 100, f5); L.new(keep_mask.outputs[0], a1.inputs[0]); L.new(keep_slope.outputs[0], a1.inputs[1])
+    a1 = band(700, 100, f5); L.new(keep_mask.outputs[0], a1.inputs[0]); L.new(slope_ok.outputs[0], a1.inputs[1])
     a2 = band(900, 100, f5); L.new(a1.outputs[0], a2.inputs[0]); L.new(ms.outputs[0], a2.inputs[1])
     nk = band(1100, 100, f5, "NOT"); L.new(a2.outputs[0], nk.inputs[0])
     dele = node("GeometryNodeDeleteGeometry", 1100, 400, f5, domain="POINT")
@@ -264,7 +343,7 @@ def build_nodes(ng):
     for s in (s1, s2, s3): L.new(g6.outputs["Seed"], s.inputs[0])
     L.new(s1.outputs[0], ridx.inputs["Seed"])
     sw = node("GeometryNodeSwitch", 2050, 250, f6, input_type="ROTATION", label="Allinea alla normale")
-    L.new(g6.outputs["Allinea alla normale"], sw.inputs["Switch"]); L.new(dist.outputs["Rotation"], sw.inputs["True"])
+    L.new(g6.outputs["Allinea alla normale"], sw.inputs["Switch"])
     rrot = node("FunctionNodeRandomValue", 2050, 50, f6, data_type="FLOAT_VECTOR"); L.new(g6.outputs["Rotazione casuale"], rrot.inputs["Max"]); L.new(s2.outputs[0], rrot.inputs["Seed"])
     e2r = node("FunctionNodeEulerToRotation", 2300, 50, f6)
     rot = node("FunctionNodeRotateRotation", 2550, 200, f6, rotation_space="LOCAL")
@@ -276,7 +355,9 @@ def build_nodes(ng):
     scl = math_("MULTIPLY", 2800, -300, f6); L.new(one.outputs[0], scl.inputs[0]); L.new(g6.outputs["Scala"], scl.inputs[1])
     iop = node("GeometryNodeInstanceOnPoints", 2800, 500, f6)
     iop.inputs["Pick Instance"].default_value = True
-    L.new(dele.outputs[0], iop.inputs["Points"]); L.new(g6.outputs["Collection"], ci.inputs["Collection"]); L.new(ci.outputs[0], iop.inputs["Instance"])
+    fp_rot, fp_set = footprint(N, L, node, math_, f6, oi, dist, scl.outputs[0], 1500, -700)
+    L.new(fp_rot, sw.inputs["True"]); L.new(dele.outputs[0], fp_set.inputs["Geometry"])
+    L.new(fp_set.outputs[0], iop.inputs["Points"]); L.new(g6.outputs["Collection"], ci.inputs["Collection"]); L.new(ci.outputs[0], iop.inputs["Instance"])
     L.new(ridx.outputs[0], iop.inputs["Instance Index"]); L.new(rot.outputs[0], iop.inputs["Rotation"]); L.new(scl.outputs[0], iop.inputs["Scale"])
     comb = node("ShaderNodeCombineXYZ", 2800, 100, f6); L.new(g6.outputs["Surface Offset"], comb.inputs["Z"])
     tr = node("GeometryNodeTranslateInstances", 3050, 500, f6, label="Surface Offset (locale)")
@@ -335,6 +416,19 @@ def z2_fill(cl):
                 continue
             u = int((PROJ_X - x) * px_per_m); r = int((PROJ_Y - y) * px_per_m)
             v[max(r - 3, 0):r + 3, max(u - 3, 0):u + 3] = 1.0
+    return v
+
+# Fuori dal rivestimento di massi: (x, z Unity, raggio in m). Generatore e stazione O2 della Z2.
+CLIFF_EXCLUDE = [(49.5, -142.0, 7.0), (51.2, -131.8, 5.0)]
+
+def cliff_fill():
+    """Bianco ovunque (lo stamp decide), nero nei cerchi di CLIFF_EXCLUDE."""
+    v = np.ones((MASK_RES, MASK_RES), dtype=np.float32)
+    px = MASK_RES / PROJ_SIZE
+    rr, cc = np.mgrid[0:MASK_RES, 0:MASK_RES]
+    for ux, uz, rad in CLIFF_EXCLUDE:  # Blender (x, y) = (-ux, -uz)
+        u, r = (PROJ_X + ux) * px, (PROJ_Y + uz) * px
+        v[(cc - u) ** 2 + (rr - r) ** 2 <= (rad * px) ** 2] = 0.0
     return v
 
 # ---------------------------------------------------------------- strati
@@ -419,6 +513,15 @@ def main():
     m_pens = mask("Mask_Pens", lambda: z2_fill(cl))
     layer("SCT_Rocks_Small", rs, ng, cl, {"Collection": src["ScatterSources_RocksSmall"], "Maschera": m_rocks, "Densità": 0.004, "Seed": 1})
     layer("SCT_Rocks_Medium", rm, ng, cl, {"Collection": src["ScatterSources_RocksMedium"], "Maschera": m_rocks, "Densità": 0.004, "Seed": 2, "Surface Offset": -0.15})
+    # massi sui pendii scolpiti dagli stamp: niente maschera, l'area è l'attributo stamp del terreno
+    large = bpy.data.collections.get("ScatterSources_RocksLarge")
+    if large is not None:
+        m_cliff = mask("Mask_RocksCliff", cliff_fill)
+        rc = layer("SCT_Rocks_Cliff", collection("Scatter_Rocks_Cliff", rocks), ng, cl, {
+            "Collection": large, "Area da stamp": True, "Maschera": m_cliff, "Densità": 0.12, "Distanza minima": 2.5, "Seed": 6,
+            "Pendenza min": math.radians(47), "Pendenza max": math.radians(95),
+            "Scala": 0.89, "Scala casuale": 1.0, "Rotazione casuale": (0.0, math.radians(60), math.tau), "Surface Offset": -7.15})
+        set_input(rc.modifiers["Scatter"], "Maschera", m_cliff)  # strato creato prima della maschera di esclusione
     layer("SCT_Pens", flora, ng, cl, {"Collection": src["ScatterSources_Pens"], "Maschera": m_pens, "Densità": 0.003, "Seed": 3,
                                        "Regola": "Lontano", "Bersaglio": rocks, "Distanza min": 0.3})
     # bambù e spugne attorno alle rocce, come il dressing a mano del crinale

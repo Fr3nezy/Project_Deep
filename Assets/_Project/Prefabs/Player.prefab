@@ -6906,6 +6906,7 @@ GameObject:
   - component: {fileID: 7204199989990012631}
   - component: {fileID: 536422760283156005}
   - component: {fileID: 8025537559635154055}
+  - component: {fileID: 1579079931162946635}
   m_Layer: 8
   m_Name: PlayerCapsule
   m_TagString: Player
@@ -7343,6 +7344,28 @@ MonoBehaviour:
   vignetteIntensity: 0.5
   volumePriority: 110
   volumeLayer: 0
+--- !u!114 &1579079931162946635
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4673811610790503242}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95937081924e9ea448f7b4b6de8ca198, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.TubeWormDisturbance
+  creatureManager: {fileID: 0}
+  diverHeight: 1
+  diverRadius: 2.2
+  creatureRadius: 2.5
+  radiusPerSpeed: 0.8
+  maxRadius: 5
+  stampSpacing: 1
+  spacingPerSpeed: 0.6
+  pointLifetime: 7.5
+  creatureRange: 30
 --- !u!1 &4982009560996173641
 GameObject:
   m_ObjectHideFlags: 0

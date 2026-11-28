@@ -77,6 +77,8 @@ namespace Deeploration.Environment
         private bool used;
 
         public string PromptText => promptText;
+        /// <summary>Portello della capsula da cui esce il diver.</summary>
+        public HatchDoor Hatch => hatch;
 
         /// <summary>Altezza degli occhi del diver in piedi, la stessa che usa l'uscita.</summary>
         public float EyeHeight => eyeHeight;

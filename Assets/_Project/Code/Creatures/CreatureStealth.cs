@@ -215,7 +215,9 @@ namespace Deeploration.Creatures
                 if (!manager.HasPlayer ||
                     (manager.PlayerPosition - cachedTransform.position).sqrMagnitude > far * far)
                     StartLeaving(now);
-                else if (attackPhase == AttackPhase.Approach && now - attackStartTime > attackGiveUpTime)
+                // Sub nel riparo: lo perde prima dello scatto e torna alla perdita d'interesse normale.
+                else if (attackPhase != AttackPhase.Strike && IsPlayerSheltered() ||
+                         attackPhase == AttackPhase.Approach && now - attackStartTime > attackGiveUpTime)
                 {
                     lastSeen = manager.PlayerPosition;
                     lastStimulusTime = now;
@@ -380,6 +382,7 @@ namespace Deeploration.Creatures
         private bool TrySeeLight(out Vector3 point)
         {
             point = default;
+            if (IsPlayerSheltered()) return false;
             var stimuli = manager.Stimuli;
             CreatureProfile profile = creature.Profile;
             Vector3 eye = Eye();
@@ -405,7 +408,7 @@ namespace Deeploration.Creatures
         /// <summary>True se il corpo del sub è nel cono, entro <c>motionSightRange</c>, a vista e si muove.</summary>
         private bool DiverMovingInSight()
         {
-            if (!manager.HasPlayer || diverSpeed <= motionThreshold) return false;
+            if (!manager.HasPlayer || diverSpeed <= motionThreshold || IsPlayerSheltered()) return false;
             Vector3 eye = Eye();
             Vector3 toTorso = manager.PlayerPosition + Vector3.up * TorsoHeight - eye;
             float distance = toTorso.magnitude;
@@ -413,6 +416,8 @@ namespace Deeploration.Creatures
                    InView(ViewAxis(eye), toTorso, distance, Mathf.Cos(viewHalfAngle * Mathf.Deg2Rad)) &&
                    LineClear(eye, toTorso, distance);
         }
+
+        private bool IsPlayerSheltered() => manager.HasPlayer && ShelterVolume.IsSheltered(manager.PlayerPosition);
 
         // Posizione dei piedi del sub, non la camera: girare la camera non è movimento. Tempo reale fra due
         // ragionamenti, così il LOD (un ragionamento ogni 4 o 16 frame) non inventa movimento.

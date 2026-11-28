@@ -17,6 +17,8 @@ namespace Deeploration.Interaction
         [SerializeField] private float triggerAngle = 55f;
         [Tooltip("Leva bloccata finché HelmetComms non finisce questa battuta. Vuoto = libera da subito.")]
         [SerializeField] private SubtitleLine unlockAfterLine;
+        [Tooltip("Leva bloccata dall'avvio finché qualcuno non chiama Unlock() (per esempio un'altra leva).")]
+        [SerializeField] private bool startLocked;
         public UnityEvent onPulled = new UnityEvent();
         [Tooltip("Sbloccata e mai toccata per questi secondi dalla fine dell'ultima battuta di HelmetComms: lancia onReminder (per esempio una battuta di H.E.L.M.) e riconta. 0 = mai.")]
         [SerializeField, Min(0f)] private float reminderSeconds = 12f;
@@ -40,7 +42,7 @@ namespace Deeploration.Interaction
             hinge = GetComponent<HingeJoint>();
             body = GetComponent<Rigidbody>();
             grabbable = GetComponent<Grabbable>();
-            SetLocked(unlockAfterLine != null);
+            SetLocked(startLocked || unlockAfterLine != null);
         }
 
         private void OnEnable() => HelmetComms.LineFinished += OnLineFinished;

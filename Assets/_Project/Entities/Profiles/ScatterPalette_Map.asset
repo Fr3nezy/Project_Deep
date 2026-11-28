@@ -61,3 +61,35 @@ MonoBehaviour:
     prefab: {fileID: 3349895621087545961, guid: cda32013befb91b4ba222c71b45d761d, type: 3}
     rotationOffset: {x: 0, y: 0, z: 0}
     enabled: 1
+  - sourceName: SM_TubeWorm_A
+    prefab: {fileID: 2305828360989966387, guid: 10a00383d37ce3848b424f60ef8807a1, type: 3}
+    rotationOffset: {x: 0, y: 180, z: 0}
+    enabled: 1
+  - sourceName: SM_TubeWorm_B
+    prefab: {fileID: 2721915879222032020, guid: d1e582e8a7900a14b91dc5356911c1c7, type: 3}
+    rotationOffset: {x: 0, y: 180, z: 0}
+    enabled: 1
+  - sourceName: SM_TubeWorm_C
+    prefab: {fileID: 610074140445111567, guid: 7a5fffb41392c7a41b9e6b7e1c56b6e7, type: 3}
+    rotationOffset: {x: 0, y: 180, z: 0}
+    enabled: 1
+  - sourceName: SM_TubeWorm_D
+    prefab: {fileID: 6070257362386353307, guid: 43d3b8c18eec30944ac83228e3a95863, type: 3}
+    rotationOffset: {x: 0, y: 180, z: 0}
+    enabled: 1
+  - sourceName: SM_TubeWorm_E
+    prefab: {fileID: 1066399901868381481, guid: d2a83ec52df7eaf488ec1b6b93387fb6, type: 3}
+    rotationOffset: {x: 0, y: 180, z: 0}
+    enabled: 1
+  - sourceName: SM_TubeWormLow_A
+    prefab: {fileID: 5572523176658294959, guid: dd33b52c8705b8a4c8ef52d2ec8be6f5, type: 3}
+    rotationOffset: {x: 0, y: 180, z: 0}
+    enabled: 1
+  - sourceName: SM_TubeWormLow_B
+    prefab: {fileID: 4523218642125777404, guid: 97cd557644eb1904b9dfd81056dabb3e, type: 3}
+    rotationOffset: {x: 0, y: 180, z: 0}
+    enabled: 1
+  - sourceName: SM_TubeWormLow_C
+    prefab: {fileID: 5280204275749093508, guid: 9e44c5ca8087af14ca312ae58659c756, type: 3}
+    rotationOffset: {x: 0, y: 180, z: 0}
+    enabled: 1

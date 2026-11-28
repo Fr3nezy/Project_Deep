@@ -68,7 +68,8 @@ namespace Deeploration.DevTools
             }
             wakeUp = FindAnyObjectByType<PlayerWakeUpSequence>();
             hatchExit = FindAnyObjectByType<HatchExit>();
-            hatchDoor = FindAnyObjectByType<HatchDoor>();
+            // Il portello della capsula, non uno qualsiasi: in Z2 c'è anche il vano della cella dell'escavatore.
+            hatchDoor = hatchExit != null ? hatchExit.Hatch : null;
             instruments = FindAnyObjectByType<HelmetInstruments>();
 
             points.AddRange(FindObjectsByType<DevWarpPoint>(FindObjectsSortMode.None));

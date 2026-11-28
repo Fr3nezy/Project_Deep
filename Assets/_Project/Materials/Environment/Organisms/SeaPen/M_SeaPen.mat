@@ -14,7 +14,8 @@ Material:
   m_ValidKeywords:
   - _ALPHATEST_ON
   - _CORAL_TOUCH_GLOW
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _SLOPECONFORM_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
@@ -60,11 +61,21 @@ Material:
     - _PulseSpeed: 0.3
     - _PulseStrength: 0
     - _PulseTail: 0.15
+    - _PushClear: 0
     - _PushRadius: 0.7
+    - _PushReach: 0
     - _PushStrength: 0.22
     - _Refraction: 0.02
+    - _Retract: 0
+    - _RetractClose: 0.15
+    - _RetractFront: 4
+    - _RetractHold: 1.5
+    - _RetractIdle: 0.15
+    - _RetractJitter: 0.5
+    - _RetractOpen: 4
     - _RimPower: 3
     - _RimStrength: 0
+    - _SlopeConform: 1
     - _Smoothness: 0.25
     - _SwayAmount: 0.04
     - _SwayFrequency: 0.25
