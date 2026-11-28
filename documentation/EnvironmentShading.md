@@ -1,5 +1,5 @@
 # Environment Shading — fondale, rocce e fusione tra mesh
-Ultima verifica: 2026-10-09
+Ultima verifica: 2026-11-28 (pareti triplanari del terreno)
 
 ## Scopo e confini
 Fa sì che fondale e rocce condividano lo stesso fango e che rocce che si compenetrano si fondano senza bordo di luce, **senza modificare le mesh**: ogni roccia si può spostare e la fusione si ricalcola da sola.
@@ -11,7 +11,7 @@ Stato: **implementato e verificato** in `SCN_EnvDemo` con due istanze di `SM_Med
 
 ## File e componenti
 - `Assets/_Project/Materials/Shaders/EnvCommon.hlsl`: codice condiviso (Custom Function di Shader Graph in modalità File): `TerrainSurface_float`, `RockSurface_float`, campionamento del fango, SDF dei proxy.
-- `Assets/_Project/Materials/Shaders/SG_Terrain_Lit.shadergraph` (shader `Deeplonauts/SG_Terrain_Lit`): fondale con World UV, stochastic tiling e macro variation.
+- `Assets/_Project/Materials/Shaders/SG_Terrain_Lit.shadergraph` (shader `Deeplonauts/SG_Terrain_Lit`): fondale con World UV, stochastic tiling e macro variation. Dal 2026-11-28 sulle pareti ripide la proiezione è triplanare: il grafo passa a `TerrainSurface_float` anche `NormalWS`, `TangentWS` e `BitangentWS` (nodi Normal/Tangent/Bitangent Vector in World), e con World UV attivo e peso dall'alto sotto 0.99 si sommano due proiezioni laterali (ZY e XY, stocastiche come quella dall'alto, macro noise sugli stessi piani) con pesi `abs(normale)^4`; le normali laterali passano dal mondo al tangent space della mesh. In piano il risultato è identico a prima e i campioni in più non si pagano. Con World UV spento (`M_Terrain_Master`) nulla cambia.
 - `Assets/_Project/Materials/Shaders/SG_Rock_Blend.shadergraph` (shader `Deeplonauts/SG_Rock_Blend`): roccia con mappe di Painter su UV della mesh, fusa nel fango dalle maschere.
 - `Assets/_Project/Code/Environment/GroundMaterialPublisher.cs`: pubblica il materiale del terreno come proprietà globali.
 - `Assets/_Project/Code/Environment/GroundBlendProbe.cs`: per roccia, raycast sul suolo e proxy SDF propri e dei vicini.
@@ -122,6 +122,8 @@ Layer `Seafloor` (10, in `ProjectSettings/TagManager.asset`): ci stanno solo i c
 - In Scene View, durante la compilazione asincrona degli shader le rocce compaiono ciano: attendere.
 
 ## Verifica
+Pareti triplanari (2026-11-28): shader compilato senza errori né warning; render 1280×720 di due pareti alte 36–37 m del canyon (Z2, (45.8, 5.9, −174.6) e (84.6, 0.1, −174.3)) prima e dopo, confrontati da un subagente: prima strisce verticali stirate, dopo spariti, niente giunzioni nette, bump invertiti o zone nere; con le proiezioni laterali a campione singolo il motivo si ripeteva a righe, risolto rendendole stocastiche. Resta una parete un po' più uniforme e qualche banda verticale tenue. Non visto in Play né misurato il costo (fino a 3 × 4 campioni in più per pixel di parete).
+
 Eseguita il 2026-10-07 in Unity 6000.3.19f1 (URP 17.3.0):
 - compilazione C# senza errori; `SG_Rock_Blend` senza messaggi dello shader;
 - le due rocce risultano vicine l'una dell'altra (`_RockNeighborParams.w = 1`) e ricevono proxy e parametri;

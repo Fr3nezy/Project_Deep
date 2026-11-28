@@ -117,7 +117,7 @@ void TerrainSurface_float(
     float SmoothnessMin, float SmoothnessMax, UnityTexture2D AOMap, float AOStrength,
     float2 Tiling, float2 Offset, bool UseWorldUV, float WorldTileSize,
     bool StochasticTiling, float StochasticSharpness, float MacroStrength, float MacroScale,
-    float4 UV, float3 PositionWS,
+    float4 UV, float3 PositionWS, float3 NormalWS, float3 TangentWS, float3 BitangentWS,
     out float3 BaseColor, out float3 NormalTS, out float Metallic, out float Smoothness, out float Occlusion)
 {
     float2 uv = UseWorldUV ? PositionWS.xz / max(WorldTileSize, 0.001) + Offset : UV.xy * Tiling + Offset;
@@ -126,14 +126,50 @@ void TerrainSurface_float(
     EnvStochastic s = EnvStochasticSetup(uv, StochasticTiling, StochasticSharpness);
 
     float3 col = EnvSample(TEXTURE2D_ARGS(BaseMap.tex, BaseMap.samplerstate), s, dx, dy).rgb;
-    col *= lerp(1 - MacroStrength, 1 + MacroStrength, EnvMacroNoise(PositionWS.xz, MacroScale));
-    BaseColor = EnvGrade(col, Tint.rgb, Brightness, Saturation, Contrast);
-
-    NormalTS = EnvSampleNormal(TEXTURE2D_ARGS(NormalMap.tex, NormalMap.samplerstate), s, dx, dy, NormalStrength);
+    float3 n = EnvSampleNormal(TEXTURE2D_ARGS(NormalMap.tex, NormalMap.samplerstate), s, dx, dy, NormalStrength);
     float4 ms = EnvSample(TEXTURE2D_ARGS(MetallicSmoothness.tex, MetallicSmoothness.samplerstate), s, dx, dy);
+    float ao = EnvSample(TEXTURE2D_ARGS(AOMap.tex, AOMap.samplerstate), s, dx, dy).g;
+    float macroN = EnvMacroNoise(PositionWS.xz, MacroScale);
+
+    // World UV on steep walls: the XZ projection stretches into vertical streaks, so blend in two side
+    // projections (stochastic like the top one, else the walls tile visibly) weighted by the normal.
+    // Flat ground (w.y ~ 1) is unchanged and skips the extra samples.
+    float3 w = pow(abs(NormalWS), 4);
+    w /= max(dot(w, 1), 1e-5);
+    if (UseWorldUV && w.y < 0.99)
+    {
+        float tile = max(WorldTileSize, 0.001);
+        float2 uvX = PositionWS.zy / tile + Offset;   // faces looking along X
+        float2 uvZ = PositionWS.xy / tile + Offset;   // faces looking along Z
+        float2 dxX = ddx(uvX), dyX = ddy(uvX), dxZ = ddx(uvZ), dyZ = ddy(uvZ);
+        EnvStochastic sX = EnvStochasticSetup(uvX, StochasticTiling, StochasticSharpness);
+        EnvStochastic sZ = EnvStochasticSetup(uvZ + 0.37, StochasticTiling, StochasticSharpness);
+        float3 colX = EnvSample(TEXTURE2D_ARGS(BaseMap.tex, BaseMap.samplerstate), sX, dxX, dyX).rgb;
+        float3 colZ = EnvSample(TEXTURE2D_ARGS(BaseMap.tex, BaseMap.samplerstate), sZ, dxZ, dyZ).rgb;
+        float3 nX = EnvSampleNormal(TEXTURE2D_ARGS(NormalMap.tex, NormalMap.samplerstate), sX, dxX, dyX, NormalStrength);
+        float3 nZ = EnvSampleNormal(TEXTURE2D_ARGS(NormalMap.tex, NormalMap.samplerstate), sZ, dxZ, dyZ, NormalStrength);
+        float4 msX = EnvSample(TEXTURE2D_ARGS(MetallicSmoothness.tex, MetallicSmoothness.samplerstate), sX, dxX, dyX);
+        float4 msZ = EnvSample(TEXTURE2D_ARGS(MetallicSmoothness.tex, MetallicSmoothness.samplerstate), sZ, dxZ, dyZ);
+        float aoX = EnvSample(TEXTURE2D_ARGS(AOMap.tex, AOMap.samplerstate), sX, dxX, dyX).g;
+        float aoZ = EnvSample(TEXTURE2D_ARGS(AOMap.tex, AOMap.samplerstate), sZ, dxZ, dyZ).g;
+
+        // side projections to world (sign keeps the bump facing outwards), then into the mesh tangent frame
+        float3x3 toTS = float3x3(TangentWS, BitangentWS, NormalWS);
+        float3 nXT = mul(toTS, float3(nX.z * sign(NormalWS.x), nX.y, nX.x));
+        float3 nZT = mul(toTS, float3(nZ.x, nZ.y, nZ.z * sign(NormalWS.z)));
+
+        col = colX * w.x + col * w.y + colZ * w.z;
+        n = normalize(nXT * w.x + n * w.y + nZT * w.z);
+        ms = msX * w.x + ms * w.y + msZ * w.z;
+        ao = aoX * w.x + ao * w.y + aoZ * w.z;
+        macroN = EnvMacroNoise(PositionWS.zy, MacroScale) * w.x + macroN * w.y + EnvMacroNoise(PositionWS.xy, MacroScale) * w.z;
+    }
+
+    col *= lerp(1 - MacroStrength, 1 + MacroStrength, macroN);
+    BaseColor = EnvGrade(col, Tint.rgb, Brightness, Saturation, Contrast);
+    NormalTS = n;
     Metallic = ms.r;
     Smoothness = lerp(SmoothnessMin, SmoothnessMax, ms.a);
-    float ao = EnvSample(TEXTURE2D_ARGS(AOMap.tex, AOMap.samplerstate), s, dx, dy).g;
     Occlusion = lerp(1, ao, AOStrength);
 }
 
