@@ -147,6 +147,30 @@ MonoBehaviour:
     m_Key: HELM_O2_10S
     m_Metadata:
       m_Items: []
+  - m_Id: 1866531817381888
+    m_Key: HELM_GEN_01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866532756905984
+    m_Key: HELM_EXC_01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866533692235776
+    m_Key: HELM_TUBES_01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866534631759872
+    m_Key: HELM_HIDE_01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866535588061184
+    m_Key: HELM_DARK_01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866536515002368
+    m_Key: HELM_GEN_02
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

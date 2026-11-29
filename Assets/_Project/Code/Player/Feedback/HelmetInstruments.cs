@@ -97,6 +97,11 @@ namespace Deeploration.Player
         [SerializeField, Range(2f, 45f)] private float photocellHintAngle = 15f;
 
         // Playtest 2026-11-26: il CRT è nell'angolo, l'occhio va richiamato con una spia (il lampeggio dello schermo non bastava).
+        [Header("Riparo")]
+        [Tooltip("Icona sul CRT finché il sub è in un cespuglio (DiverFlashlight.Hidden): occhio chiuso. Precede gli avvisi a sguardo, non quelli a tempo.")]
+        [SerializeField] private Texture2D hiddenIcon;
+        [SerializeField] private string hiddenTitle = "HIDDEN";
+
         [Header("Spie di richiamo")]
         [Tooltip("Spia nell'angolo del CRT (quad, scritto _BaseColor ed _EmissionColor): lampeggia finché è a schermo un avviso " +
                  "(a tempo o a sguardo: presa, tasto E, fotocellula). Opzionale.")]
@@ -176,7 +181,7 @@ namespace Deeploration.Player
         private float noticeUntil = -1f;
         private bool redWasUnlocked;
         private bool noticeRed;
-        private enum LookHint { None, Grab, Use, Photocell }
+        private enum LookHint { None, Hidden, Grab, Use, Photocell }
         private LookHint shownHint;
         private string shownHintKey;
         private readonly System.Collections.Generic.HashSet<string> seenHints = new();
@@ -566,7 +571,8 @@ namespace Deeploration.Player
             if (noticeRoot != null && noticeUntil < 0f && crtU >= 1f)
             {
                 Grabbable target = grab != null && grab.Held == null ? grab.FindTarget(out _) : null;
-                if (target != null) { hint = LookHint.Grab; key = "grab:" + target.ItemId; }
+                if (flashlight != null && flashlight.Hidden) hint = LookHint.Hidden;
+                else if (target != null) { hint = LookHint.Grab; key = "grab:" + target.ItemId; }
                 else if (useTarget != null && interaction != null && ReferenceEquals(interaction.CurrentTarget, useTarget)) hint = LookHint.Use;
                 else if (firstPhotocell != null && flashlight != null && flashlight.RedUnlocked && mode != FlashlightMode.Red &&
                          !firstPhotocell.Triggered && firstPhotocell.Powered && LooksAt(firstPhotocell.transform.position)) hint = LookHint.Photocell;
@@ -582,6 +588,7 @@ namespace Deeploration.Player
             shownHint = hint;
             switch (hint)
             {
+                case LookHint.Hidden: noticeRed = false; FillNotice(hiddenIcon, hiddenTitle); break;
                 case LookHint.Grab: noticeRed = false; FillNotice(grabIcon, grabTitle); break;
                 case LookHint.Use: noticeRed = true; FillNotice(useIcon, useTitle); break;
                 case LookHint.Photocell: noticeRed = true; FillNotice(redKeyIcon, photocellTitle); break;

@@ -164,6 +164,31 @@ MonoBehaviour:
     m_Localized: Attenzione. Ossigeno critico. Dieci secondi.
     m_Metadata:
       m_Items: []
+  - m_Id: 1866531817381888
+    m_Localized: "Generatore della Torre. Zero celle su due. La Torre \xE8 al buio."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866532756905984
+    m_Localized: "La cava \xE8 stata evacuata. L'escavatore no. Assorbe ancora corrente."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866533692235776
+    m_Localized: "Colonia di vermi tubicoli. Entraci: nascondono un sub. L\xEC dentro
+      le luci si spengono."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866534631759872
+    m_Localized: Fermo. Ti ha perso.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866535588061184
+    m_Localized: Luci spente. Adesso cacciano.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866536515002368
+    m_Localized: Due su due. Anello basso della Torre attivo.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

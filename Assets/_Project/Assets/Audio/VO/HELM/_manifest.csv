@@ -29,3 +29,9 @@ HELM_O2_50,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\
 HELM_O2_25,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_O2_25.wav,4.65,helm,en,scafo,robosoft3,Oxygen at twenty-five percent. Locate a refill station.
 HELM_O2_30S,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_O2_30S.wav,2.94,helm,en,scafo,robosoft3,Thirty seconds of oxygen remaining.
 HELM_O2_10S,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_O2_10S.wav,4.13,helm,en,scafo,robosoft3,Warning. Oxygen critical. Ten seconds.
+HELM_GEN_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_GEN_01.wav,4.65,helm,en,scafo,robosoft3,Tower generator. Zero of two cells. The Tower is dark.
+HELM_EXC_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_EXC_01.wav,5.69,helm,en,scafo,robosoft3,The quarry was evacuated. The excavator was not. It still draws power.
+HELM_TUBES_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_TUBES_01.wav,6.30,helm,en,scafo,robosoft3,Tube worm colony. Step inside, and they hide a diver. Your lights go dark in there.
+HELM_HIDE_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_HIDE_01.wav,2.38,helm,en,scafo,robosoft3,Hold. It lost you.
+HELM_DARK_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_DARK_01.wav,2.62,helm,en,scafo,robosoft3,Lights out. Now they hunt.
+HELM_GEN_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM\HELM_GEN_02.wav,3.07,helm,en,scafo,robosoft3,Two of two. Tower lower ring online.

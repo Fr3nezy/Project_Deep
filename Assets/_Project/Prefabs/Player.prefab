@@ -7214,10 +7214,12 @@ MonoBehaviour:
   flickerSeconds: 4
   humClip: {fileID: 0}
   humVolume: 0.35
+  shelterProbe: {fileID: 0}
   currentMode: 0
   currentRelief: 1
   redHeat: 0
   redOverheated: 0
+  hidden: 0
 --- !u!114 &404671512499247287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8660,6 +8662,8 @@ MonoBehaviour:
   photocellTitle: TO USE RED LIGHT
   photocellHintDistance: 10
   photocellHintAngle: 15
+  hiddenIcon: {fileID: 2800000, guid: 4dbf56807013cdf4fbd4e26b65a26a86, type: 3}
+  hiddenTitle: HIDDEN
   crtAttentionLamp: {fileID: 904507821307661458}
   oxygenAttentionLamp: {fileID: 6718698940100834982}
   oxygenComms: {fileID: 0}

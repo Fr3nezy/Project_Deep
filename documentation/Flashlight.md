@@ -1,5 +1,5 @@
 # Diver Flashlight
-Ultima verifica: 2026-11-22
+Ultima verifica: 2026-11-29 (torcia spenta nei cespugli di tubicoli, verificata in Play)
 
 ## Scopo e confini
 Gestisce la torcia montata sullo scafandro del diver, permettendo la commutazione ciclica tra le modalità di illuminazione subacquea implementate (`Full`, `Low`, `Red`).
@@ -73,7 +73,10 @@ flowchart TD
   - **Debug (sola lettura)**:
     - `FlashlightMode currentMode`: Modalità corrente.
     - `float currentRelief`: Quota di sollievo corrente.
-    - `float redHeat` (0-1), `bool redOverheated`.
+    - `float redHeat` (0-1), `bool redOverheated`, `bool hidden`.
+  - **Riparo** (dal 2026-11-29, decisione di Manu: nei tubicoli la luce rimbalza e dà fastidio, il buio rende il nascondiglio leggibile):
+    - `Transform shelterProbe` (default: `null` → transform del `DiverController` genitore, altrimenti questo oggetto): punto testato a ogni frame con `ShelterVolume.IsHiding` (piedi del sub, lo stesso punto usato dal viperfish).
+    - Dentro un cespuglio (`hidden` vero) fascio ed `emergencyLight` sono spenti come stato temporaneo: il modo non cambia, F e R cambiano il modo ma la luce riparte solo all'uscita. Il rosso non si scalda (si raffredda). Gli stimoli per le creature (`DiverStimulusSource`) seguono il modo e non `spotLight.enabled`: è solo un effetto visivo, nel riparo il viperfish li ignora comunque; i lanternfish continuano a vederli.
 - **API pubbliche**:
   ```csharp
   FlashlightMode CurrentMode { get; }
@@ -82,6 +85,8 @@ flowchart TD
   bool RedUnlocked { get; }
   float RedHeat { get; } // 0 freddo, 1 surriscaldato
   event Action<FlashlightMode> OnModeChanged;
+  bool Hidden { get; }             // sub in un cespuglio (ShelterVolume.IsHiding), dal 2026-11-29
+  event Action<bool> OnHiddenChanged; // true all'ingresso, false all'uscita
   void CycleMode();
   void SetMode(FlashlightMode mode);
   void UnlockRed(); // sblocca il rosso e riapplica la luce (se si è già in Red il fascio si accende)

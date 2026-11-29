@@ -1,5 +1,5 @@
 # Comms
-Ultima verifica: 2026-11-26
+Ultima verifica: 2026-11-29
 
 ## Scopo e confini
 Schermo comunicazioni del casco: le battute di H.E.L.M. e BATHY appaiono su un pannello montato su una cerniera dentro il casco, che si ribalta verso il giocatore quando c'è un messaggio, scrive a macchina il nome di chi parla e la battuta, suona la voce se c'è e si richiude. È il sottotitolo diegetico del gioco (GDD: voci solo in inglese, testo in italiano e inglese) e sostituisce, per il gameplay, i sottotitoli su Timeline del prologo (`SubtitlePanel`/`SubtitleTrack`, deprecati, vedi [Prologue.md](Prologue.md)).
@@ -99,9 +99,9 @@ Enum, in ordine crescente (GDD, «Concorrenza degli avvisi»):
 ### FaunaCommsCue
 - **Responsabilità e ciclo di vita**: componente di scena. `OnEnable`/`OnDisable` si iscrivono a `CreatureStealth.AnyAlertChanged` (evento statico: le creature sono in pool). Alla prima transizione verso `Investigate` o `Attack` (qualunque livello diverso da `Neutral`), se il giocatore tiene in mano una cella accesa, manda `line` a `HelmetComms.Say(line, CommsPriority.Critical)` e non lo rifà (con `once`).
 - **Cella accesa**: `PlayerGrab.Held` con `Grabbable.IsHeld` vero e che emette davvero uno stimolo: il componente chiama `Grabbable.EmitStimuli` su una lista di prova e cerca uno stimolo `WeakLight` con `FromPlayer`. Si usa `IsHeld`, non `AlertsCreatures` (vero anche per una cella lanciata e ancora in moto). Un `Grabbable` con `stimulusReach` 0 non è una cella e non fa scattare.
-- **Campi Inspector**: `SubtitleLine line` (`null`; senza, non fa nulla), `bool once` (`true`): una volta sola per partita.
+- **Campi Inspector**: `SubtitleLine line` (`null`; senza, non fa nulla), `bool once` (`true`): una volta sola per partita. `SubtitleLine hideLine` (`null`, dal 2026-11-29): battuta critica la prima volta che il sub entra in un cespuglio (`DiverFlashlight.OnHiddenChanged` a vero) mentre almeno una `CreatureStealth` è in `Investigate` o `Attack` (ricerca in scena all'ingresso); una volta per partita, indipendente da `once`.
 - **API pubbliche**: nessuna.
-- **Riferimenti obbligatori**: `HelmetComms` e `PlayerGrab` cercati in scena al primo bisogno; senza `HelmetComms` `Debug.LogError`.
+- **Riferimenti obbligatori**: `HelmetComms` e `PlayerGrab` cercati in scena al primo bisogno; senza `HelmetComms` `Debug.LogError`. `DiverFlashlight` cercato in `OnEnable`: senza, `hideLine` non parte.
 
 ## Setup in Unity
 1. Istanziare `SM_CommsPanel.fbx` come figlio di `Helmet` con transform locale nullo (il FBX è esportato nello spazio del casco, in posa aperta).
@@ -117,8 +117,20 @@ Enum, in ordine crescente (GDD, «Concorrenza degli avvisi»):
 - Voci di H.E.L.M. in `Assets/_Project/Assets/Audio/VO/HELM/` (`<id>.wav`, `robot.py` preset `helm`), sorgente `_lines_z0.csv` e `_manifest.csv` di `robot.py` accanto. Per rigenerarle: `python Z:\_PROJECTS\GitHub\HarnessSystem\skills\voce\robot.py batch _lines_z0.csv -d <questa cartella>`.
 - Battute FAUNA PROTOCOL (Z2, **bozze da rifinire con Manu**, 2026-11-24), en e it nella tabella `Comms`, un `SubtitleLine` per chiave con voce collegata: `HELM_FAUNA_01` «Fauna protocol.» / «Protocollo fauna.»; `HELM_FAUNA_02` «Thaladyne reminds you: the fauna is not company property. You are.» / «La Thaladyne ricorda: la fauna non è proprietà aziendale. Tu sì.»; `HELM_DROP_01` «Drop the cell. Hold still.» / «Molla la cella. Resta fermo.». Voci generate con `_lines_z2.csv` (stessa cartella HELM); `_manifest.csv` di `robot.py` viene sovrascritto a ogni batch: le righe Z0 e Z2 sono state riunite a mano, rilanciando un batch bisogna rifarlo. Montate in scena il 2026-11-24 (sotto).
 - `SCN_Gameplay`, `Zones/Z3_Viperfish/Comms_Z2` (zona Z2, la gerarchia usa ancora il vecchio nome):
-  - `Comms_Fauna`: `BoxCollider` trigger 8×4×8 m a (45.2, −19.5, −129.3), davanti al cartello FAUNA PROTOCOL (`SignPost_Fauna`, 49.2, −129.0; vedi [Environment.md](Environment.md)); `CommsTrigger` con `lines` = `HELM_FAUNA_01`, `HELM_FAUNA_02`, `priority` Dialogue, `once` vero, `playOnGaze` vero, `gazeTarget` = `Sign_FAUNA_PROTOCOL`, `gazeSeconds` 1, `gazeAngle` 10. Il `Housing` del cartello ha un `BoxCollider` non trigger (verificato), quindi la linea libera conta.
-  - `FaunaCommsCue`: `line` = `HELM_DROP_01`, `once` vero.
+  - `Comms_Fauna`: `BoxCollider` trigger 8×4×8 m a (45.2, −19.5, −129.3), davanti alla vecchia posizione del cartello FAUNA PROTOCOL (`SignPost_Fauna`, 49.2, −129.0; vedi [Environment.md](Environment.md)). **Da controllare:** al 2026-11-29 il palo è a (60.48, −20.32, −132.19), circa 15 m a est del box, che non è stato spostato; `CommsTrigger` con `lines` = `HELM_FAUNA_01`, `HELM_FAUNA_02`, `priority` Dialogue, `once` vero, `playOnGaze` vero, `gazeTarget` = `Sign_FAUNA_PROTOCOL`, `gazeSeconds` 1, `gazeAngle` 10. Il `Housing` del cartello ha un `BoxCollider` non trigger (verificato), quindi la linea libera conta.
+  - `FaunaCommsCue`: `line` = `HELM_DROP_01`, `once` vero, `hideLine` = `HELM_HIDE_01` (dal 2026-11-29).
+- Battute del puzzle della Z2 (2026-11-29, **placeholder approvati da Manu**), en e it nella tabella `Comms`, voci da `_lines_z2_puzzle.csv` (generate a parte e righe aggiunte a mano a `_manifest.csv`, come per Z0 e Z2), tutte sotto `Z2_Viperfish/Comms_Z2`:
+
+  | Battuta | Trigger | EN / IT | Voce |
+  |---|---|---|---|
+  | `HELM_GEN_01` | `Comms_Generator`, box 24×10×24 m sul generatore (nella zona sicura), sguardo su `Centrale_Socket` 0.8 s entro 12° | «Tower generator. Zero of two cells. The Tower is dark.» / «Generatore della Torre. Zero celle su due. La Torre è al buio.»; rivela il marker di `Centrale_Socket` | 4.65 s |
+  | `HELM_EXC_01` | `Comms_Excavator` (senza collider), `Play` da `onSocketed` delle due `PowerSocket` del generatore, `once` | «The quarry was evacuated. The excavator was not. It still draws power.» / «La cava è stata evacuata. L'escavatore no. Assorbe ancora corrente.»; rivela il marker nuovo su `Escavatore_Cella` (`T_Marker_Power`, `dismissWithinDistance` 4 m: `dismissWhenHeld` sulla cella lo spegnerebbe subito, perché la cella è inserita dall'avvio) | 5.69 s |
+  | `HELM_TUBES_01` | `Comms_Tubes`, dal 2026-11-29 box 10×10×26 m a (22.5, −16.5, −133) sull'arrivo dalla chiusa Z2, sguardo su `GazeTarget_TubeWorm` (figlio con `SphereCollider` trigger r 1.2 m a (25.4, −19.4, −142.6), sul cespuglio `SM_TubeWorm_D` di `Z2_EntryTubes` più vicino a chi arriva dalla chiusa, vedi [Environment.md](Environment.md); spostato lì dopo che Manu ha ridistribuito i cespugli); prima box a (52, −18, −156) su un cespuglio dello scatter | «Tube worm colony. Step inside, and they hide a diver. Your lights go dark in there.» / «Colonia di vermi tubicoli. Entraci: nascondono un sub. Lì dentro le luci si spengono.» (riscritta il 2026-11-29, voce rigenerata con lo stesso preset) | 6.30 s |
+  | `HELM_HIDE_01` | `FaunaCommsCue.hideLine` (critica) | «Hold. It lost you.» / «Fermo. Ti ha perso.» | 2.38 s |
+  | `HELM_DARK_01` | `Comms_Dark` (senza collider, critica), `Play` da `onUnsocketed` della `PowerSocket` di `Escavatore_Cella` | «Lights out. Now they hunt.» / «Luci spente. Adesso cacciano.» | 2.62 s |
+  | `HELM_GEN_02` | `Comms_Generator_Done` (senza collider), `Play` da `SocketGroup.onAllSocketed` di `Centrale_Socket` | «Two of two. Tower lower ring online.» / «Due su due. Anello basso della Torre attivo.» | 3.07 s |
+
+  Verificato in Play il 2026-11-29 (input e sguardo simulati da codice, eventi dei socket invocati a mano): le sei battute partono, `HIDE_01` una volta sola, i due marker compaiono con la battuta; 0 errori. Dal punto di prova a ovest del generatore il generatore copre il cespuglio: `TUBES_01` parte guardandolo da nord. Non ascoltate in gioco.
 - `SCN_Gameplay`, `Z0_Tutorial/Comms_Z0`. Dal 2026-11-24 sera il briefing è **scandito lungo il percorso** (Manu: prima ~40 s di parlato di fila al risveglio, si arrivava alle zone con H.E.L.M. che parlava ancora). Timeline (durate voce da `_manifest.csv`, più ~1 s fra battute per bip, ribaltamento e `gapSeconds`):
 
   | Momento | Trigger | Battute | Parlato |

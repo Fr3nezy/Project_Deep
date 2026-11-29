@@ -1,5 +1,5 @@
 # Darkness Stress
-Ultima verifica: 2026-09-12
+Ultima verifica: 2026-11-29 (niente stress da buio nei cespugli, verificato in Play)
 
 ## Scopo e confini
 Rende l'oscurità la condizione ambientale di baseline di *Deeplonauts*. Fuori dalle isole luminose artificiali o naturali, il diver accumula stress continuo; le zone illuminate e la torcia personale (`DiverFlashlight`) forniscono sollievo graduale.
@@ -38,7 +38,7 @@ flowchart TD
   - `float EffectiveLightRelief { get; }`: Massimo tra sollievo ambientale e sollievo torcia.
   - `void RegisterLightZone(StressLightZone zone)`: Invocato all'ingresso in una zona luminosa.
   - `void UnregisterLightZone(StressLightZone zone)`: Invocato all'uscita dalla zona.
-  - `float GetStressPerSecond()`: Se `EffectiveLightRelief >= 0.95f`, restituisce `minimumStressPerSecond` (0f), consentendo a `StressSystem` di avviare il recovery. Altrimenti interpola tra `darkStressPerSecond` e `minimumStressPerSecond`.
+  - `float GetStressPerSecond()`: Dal 2026-11-29, con `flashlight.Hidden` vero (sub in un cespuglio di tubicoli) restituisce `minimumStressPerSecond`: il buio scelto non mette ansia (Manu). Se `EffectiveLightRelief >= 0.95f`, restituisce `minimumStressPerSecond` (0f), consentendo a `StressSystem` di avviare il recovery. Altrimenti interpola tra `darkStressPerSecond` e `minimumStressPerSecond`.
 - **Riferimenti obbligatori e comportamento se mancanti**:
   - Se `flashlight` non è presente, il calcolo si basa esclusivamente sulle `StressLightZone`.
 

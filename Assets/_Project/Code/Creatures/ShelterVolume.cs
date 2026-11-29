@@ -13,6 +13,10 @@ namespace Deeploration.Creatures
     {
         private static readonly List<ShelterVolume> active = new List<ShelterVolume>();
 
+        [Tooltip("Cespuglio: dentro la torcia del sub si spegne e il CRT del casco mostra HIDDEN (DiverFlashlight.Hidden). " +
+                 "Falso per le zone sicure, che proteggono senza togliere la luce.")]
+        [SerializeField] private bool hidesDiver = true;
+
         private Collider volumeCollider;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -30,10 +34,16 @@ namespace Deeploration.Creatures
         private void OnDisable() => active.Remove(this);
 
         /// <summary>Vero se almeno un volume di riparo attivo contiene <paramref name="position"/>.</summary>
-        public static bool IsSheltered(Vector3 position)
+        public static bool IsSheltered(Vector3 position) => Contains(position, false);
+
+        /// <summary>Vero se <paramref name="position"/> è dentro un riparo con hidesDiver (cespuglio, non zona sicura).</summary>
+        public static bool IsHiding(Vector3 position) => Contains(position, true);
+
+        private static bool Contains(Vector3 position, bool onlyHiding)
         {
             for (int i = 0; i < active.Count; i++)
             {
+                if (onlyHiding && !active[i].hidesDiver) continue;
                 Collider col = active[i].volumeCollider;
                 if (col == null || !col.enabled) continue;
                 if (!col.bounds.Contains(position)) continue;

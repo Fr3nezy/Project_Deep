@@ -1,4 +1,5 @@
 using System;
+using Deeploration.Creatures;
 using UnityEngine;
 using UnityEngine.Serialization;
 #if ENABLE_INPUT_SYSTEM
@@ -71,11 +72,16 @@ namespace Deeploration.Player
         [SerializeField] private AudioClip humClip;
         [SerializeField, Range(0f, 1f)] private float humVolume = 0.35f;
 
+        [Header("Riparo")]
+        [Tooltip("Punto testato contro i ShelterVolume con hidesDiver (piedi del sub, come per il viperfish). Vuoto: DiverController del genitore, altrimenti questo oggetto.")]
+        [SerializeField] private Transform shelterProbe;
+
         [Header("Debug (sola lettura)")]
         [SerializeField] private FlashlightMode currentMode;
         [SerializeField] private float currentRelief;
         [SerializeField, Range(0f, 1f)] private float redHeat;
         [SerializeField] private bool redOverheated;
+        [SerializeField] private bool hidden;
 
         private Color beamColor;
         private AudioSource hum;
@@ -89,8 +95,12 @@ namespace Deeploration.Player
         /// <summary>Luce del fascio (può essere null). Posizione e direzione servono agli stimoli delle creature.</summary>
         public Light SpotLight => spotLight;
         public bool BeamPowered => beamPowered;
+        /// <summary>Sub dentro un cespuglio (ShelterVolume.IsHiding): fascio e spia spenti, modo invariato.</summary>
+        public bool Hidden => hidden;
 
         public event Action<FlashlightMode> OnModeChanged;
+        /// <summary>Entrata (true) e uscita (false) da un cespuglio.</summary>
+        public event Action<bool> OnHiddenChanged;
 
         private void Awake()
         {
@@ -100,6 +110,11 @@ namespace Deeploration.Player
             }
             if (spotLight != null) beamColor = spotLight.color;
             if (stress == null) stress = FindAnyObjectByType<StressSystem>();
+            if (shelterProbe == null)
+            {
+                DiverController diver = GetComponentInParent<DiverController>();
+                shelterProbe = diver != null ? diver.transform : transform;
+            }
 
             hum = gameObject.AddComponent<AudioSource>();
             hum.clip = humClip != null ? humClip : SynthHum();
@@ -134,14 +149,26 @@ namespace Deeploration.Player
             }
             if (pressed) CycleMode();
 
+            UpdateHidden();
             UpdateRedHeat();
+        }
+
+        // Solo effetto visivo: gli stimoli per le creature seguono il modo (nel riparo il viperfish li ignora comunque).
+        private void UpdateHidden()
+        {
+            bool now = ShelterVolume.IsHiding(shelterProbe.position);
+            if (now == hidden) return;
+            hidden = now;
+            ApplyLight();
+            OnHiddenChanged?.Invoke(hidden);
         }
 
         // Il rosso regge redMaxSeconds (meno se stressati): il ronzio cala, il fascio sfarfalla e a fine corsa il
         // modulo torna da solo alla luce bassa. Si raffredda solo spento.
         private void UpdateRedHeat()
         {
-            bool redActive = currentMode == FlashlightMode.Red && redUnlocked;
+            // Spento nel cespuglio: si raffredda.
+            bool redActive = currentMode == FlashlightMode.Red && redUnlocked && !hidden;
             if (redActive)
             {
                 float stress01 = stress != null ? stress.NormalizedStress : 0f;
@@ -228,21 +255,17 @@ namespace Deeploration.Player
 
             ApplyLight();
 
-            if (emergencyLight != null)
-            {
-                emergencyLight.enabled = mode == FlashlightMode.Red;
-            }
-
             OnModeChanged?.Invoke(currentMode);
         }
 
         private void ApplyLight()
         {
+            if (emergencyLight != null) emergencyLight.enabled = currentMode == FlashlightMode.Red && !hidden;
             if (spotLight == null) return;
 
             bool red = currentMode == FlashlightMode.Red;
             // Senza modulo (risveglio in capsula) il rosso è la sola spia d'emergenza: fascio spento, la fotocellula non scatta.
-            spotLight.enabled = beamPowered && (!red || redUnlocked);
+            spotLight.enabled = beamPowered && !hidden && (!red || redUnlocked);
             spotLight.color = red ? redColor : beamColor;
             spotLight.intensity = red ? redIntensity : currentMode == FlashlightMode.Full ? fullIntensity : lowIntensity;
             spotLight.range = red ? redRange : currentMode == FlashlightMode.Full ? fullRange : lowRange;

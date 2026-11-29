@@ -55,6 +55,10 @@ namespace Deeploration.Player
             if (!enabled)
                 return 0f;
 
+            // Nel cespuglio il buio è scelto: niente ansia da buio.
+            if (flashlight != null && flashlight.Hidden)
+                return minimumStressPerSecond;
+
             float effectiveRelief = GetEffectiveLightRelief();
 
             // Se il rilievo è quasi totale (>= 0.95), restituisce minimumStressPerSecond (default 0)

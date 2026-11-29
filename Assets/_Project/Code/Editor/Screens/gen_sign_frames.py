@@ -1,7 +1,8 @@
 """Fotogrammi placeholder dei cartelli CRT animati (bianco su trasparente, 256x128, 6 fotogrammi).
 
 Stile delle icone T_Screen_*: contorno spesso con estremità arrotondate. Disegnati a 4x e ridotti per l'antialias.
-Uso: python gen_sign_frames.py  (scrive in Assets/_Project/Assets/Models/Screens/Animated/)
+Uso: python gen_sign_frames.py [lights] [red] [fauna] [attracts]  (scrive in Assets/_Project/Assets/Models/Screens/Animated/;
+senza argomenti rigenera tutto, con argomenti solo quei cartelli: non sovrascrivere fotogrammi già ridisegnati a mano)
 Da sostituire con i disegni di Manu tenendo gli stessi nomi file.
 """
 import math
@@ -59,21 +60,6 @@ def rays(d, cx, cy, r0, r1, count=8, width=STROKE):
         line(d, [(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1)], width)
 
 
-def hexagon(d, cx, cy, r):
-    poly(d, [(cx + math.cos(math.pi / 3 * i) * r, cy + math.sin(math.pi / 3 * i) * r) for i in range(6)])
-
-
-def torch(d, cx, cy, red):
-    """Icona della modalità torcia: esagono con raggi; la rossa ha 3 bande dentro e raggi corti (T_TorchMode_Red)."""
-    hexagon(d, cx, cy, 14)
-    if red:
-        for dy in (-6, 0, 6):
-            line(d, [(cx - 8, cy + dy), (cx + 8, cy + dy)], int(STROKE * 0.6))
-        rays(d, cx, cy, 20, 26)
-    else:
-        rays(d, cx, cy, 20, 34)
-
-
 def save(img, name):
     img = img.resize((W, H), Image.LANCZOS)
     out = Image.new("RGBA", (W, H), (255, 255, 255, 0))
@@ -100,28 +86,14 @@ def light_attracts():
         save(img, "T_Sign_LightAttracts_%02d" % i)
 
 
-def red_light():
-    """Fauna e luce rossa: il pesce va verso il cono della torcia bianca; la torcia diventa rossa e il pesce passa oltre
-    sopra la torcia, senza girarsi: non la vede (non scappa)."""
-    tx, ty = 40, H / 2
-    # (x del pesce, y del pesce, direzione, torcia rossa)
-    steps = [(220, ty, -1, False), (175, ty, -1, False), (130, ty, -1, False), (115, ty - 10, -1, True), (75, ty - 30, -1, True), (20, ty - 38, -1, True)]
-    for i, (fx, fy, facing, red) in enumerate(steps):
-        img, d = canvas()
-        torch(d, tx, ty, red)
-        if not red:
-            line(d, [(tx + 36, ty - 8), (W - 8, ty - 44)], int(STROKE * 0.6))
-            line(d, [(tx + 36, ty + 8), (W - 8, ty + 44)], int(STROKE * 0.6))
-        fish(d, fx, fy, 18, facing)
-        save(img, "T_Sign_RedLight_%02d" % i)
-
-
 # --- FAUNA PROTOCOL: cartello di sicurezza Thaladyne a vignette numerate con ✓/✕ (Flusso-Slice, 2026-11-24) ---
 
 ASSETS = os.path.join(os.path.dirname(__file__), "..", "..", "..", "Assets")
 ICONS = {
     "full": os.path.join(ASSETS, "Models", "Photocell", "Screen", "T_TorchMode_Full.png"),
+    "low": os.path.join(ASSETS, "Models", "Photocell", "Screen", "T_TorchMode_Low.png"),
     "red": os.path.join(ASSETS, "Models", "Photocell", "Screen", "T_TorchMode_Red.png"),
+    "eye": os.path.join(ASSETS, "Models", "Photocell", "Screen", "T_PhotocellScreen_Eye_0.png"),
     "cell": os.path.join(ASSETS, "Models", "Screens", "T_Screen_Cell_Full.png"),
 }
 FONT = os.path.join(ASSETS, "Fonts", "VT323-Regular.ttf")
@@ -129,9 +101,17 @@ GROUND = 118
 WORKER_X = 50
 
 
-def icon(img, key, cx, cy, size):
-    """Incolla un'icona vera del progetto (alfa), così torcia e cella sono identiche a quelle del casco e dei CRT."""
-    a = Image.open(ICONS[key]).convert("RGBA").getchannel("A").resize((int(size * S), int(size * S)), Image.LANCZOS)
+def icon(img, key, cx, cy, size, crop=False):
+    """Incolla un'icona vera del progetto (alfa), così torcia e cella sono identiche a quelle del casco e dei CRT.
+    crop: ritaglia prima il bordo vuoto (l'occhio del CRT occupa solo una striscia della sua texture)."""
+    a = Image.open(ICONS[key]).convert("RGBA").getchannel("A")
+    if crop:
+        a = a.crop(a.getbbox())
+        side = max(a.size)
+        sq = Image.new("L", (side, side), 0)
+        sq.paste(a, ((side - a.width) // 2, (side - a.height) // 2))
+        a = sq
+    a = a.resize((int(size * S), int(size * S)), Image.LANCZOS)
     img.paste(255, (int((cx - size / 2) * S), int((cy - size / 2) * S)), a)
 
 
@@ -237,6 +217,85 @@ def vignette(number, torch_mode, held, cell_ground, fish_steps, ok):
     return frames
 
 
+def tube_bush(d, cx):
+    """Cespuglio di tubicoli: tubi dritti dal fondale con il pennacchio tondo in cima, disegnati sopra l'operaio."""
+    w = int(STROKE * 0.4)
+    for k, dx in enumerate(range(-26, 27, 9)):
+        top = GROUND - 62 - (k * 7) % 16
+        line(d, [(cx + dx, GROUND), (cx + dx * 1.15, top)], w)
+        r = 3.2 * S
+        x, y = (cx + dx * 1.15) * S, (top - 3) * S
+        d.ellipse((x - r, y - r, x + r, y + r), outline=255, width=w)
+
+
+def light_frames(mode, fish_steps):
+    """Cartello delle luci: icona e scritta del CRT del casco (FULL/LOW/RED), il fascio di quella modalità e un pesce.
+    Full: cono lungo, il pesce lontano lo vede e arriva (portata per la fauna 25 m); Low: cono corto pieno, il pesce
+    passa senza girarsi (8 m); Red: cono corto tratteggiato come nel FAUNA PROTOCOL, il pesce passa sopra (non lo vede)."""
+    from PIL import ImageFont
+    font = ImageFont.truetype(FONT, 22 * S)
+    frames = []
+    for i, (fx, fy, facing) in enumerate(fish_steps + fish_steps[-1:]):
+        img, d = canvas()
+        line(d, [(4, GROUND), (W - 4, GROUND)], int(STROKE * 0.4))
+        worker(d, WORKER_X, False)
+        icon(img, mode, 18, 46, 30)
+        d.text((4 * S, 64 * S), mode.upper(), font=font, fill=255)
+        if mode == "full":
+            line(d, [(WORKER_X + 12, 62), (W - 24, 30)], int(STROKE * 0.45))
+            line(d, [(WORKER_X + 12, 66), (W - 24, 100)], int(STROKE * 0.45))
+        elif mode == "low":
+            line(d, [(WORKER_X + 12, 62), (WORKER_X + 60, 54)], int(STROKE * 0.45))
+            line(d, [(WORKER_X + 12, 66), (WORKER_X + 60, 74)], int(STROKE * 0.45))
+        else:
+            dashed(d, (WORKER_X + 12, 62), (WORKER_X + 92, 46))
+            dashed(d, (WORKER_X + 12, 66), (WORKER_X + 92, 82))
+        fish(d, fx, fy, 13, facing)
+        frames.append(img)
+    return frames
+
+
+def lights():
+    """Cartello del tutorial fuori dalla capsula (2026-11-29): ogni luce del CRT è un'icona; Full e Low, il rosso ha il
+    suo cartello vicino al modulo (decisione di Manu)."""
+    cycles = {
+        "Full": light_frames("full", [(236, 40, -1), (212, 46, -1), (188, 52, -1), (166, 58, -1)]),
+        "Low": light_frames("low", [(150, 30, +1), (178, 28, +1), (206, 26, +1), (234, 24, +1)]),
+    }
+    for key, frames in cycles.items():
+        for i, img in enumerate(frames):
+            save(img, "T_Lights_%s_%02d" % (key, i))
+
+
+def red_light():
+    """Cartello del modulo luce rossa: stesso vocabolario del cartello delle luci (stessi nomi dei vecchi fotogrammi,
+    mai montati)."""
+    for i, img in enumerate(light_frames("red", [(236, 70, -1), (190, 50, -1), (140, 34, -1), (96, 30, -1), (52, 30, -1)])):
+        save(img, "T_Sign_RedLight_%02d" % i)
+
+
+def hidden_vignette():
+    """C tubicoli (2026-11-29): l'operaio dentro il cespuglio, luce spenta (occhio chiuso del CRT, stato HIDDEN);
+    il viperfish arriva a caccia e se ne va ✓."""
+    from PIL import ImageFont
+    font = ImageFont.truetype(FONT, 22 * S)
+    steps = [(236, 72, -1, 0.0), (200, 70, -1, 0.0), (172, 68, -1, 0.0), (162, 74, -1, 0.0), (192, 84, +1, 0.0), (234, 90, +1, 0.0)]
+    frames = []
+    for i, (fx, fy, facing, jaw) in enumerate(steps + steps[-1:]):
+        img, d = canvas()
+        line(d, [(4, GROUND), (W - 4, GROUND)], int(STROKE * 0.4))
+        worker(d, WORKER_X + 40, False)
+        tube_bush(d, WORKER_X + 40)
+        # occhio e scritta come sul CRT del casco nello stato nascosto (HelmetInstruments.hiddenIcon, «HIDDEN»)
+        icon(img, "eye", 28, 44, 44, crop=True)
+        d.text((4 * S, 66 * S), "HIDDEN", font=font, fill=255)
+        viperfish(d, fx, fy, 80, facing, jaw)
+        if i >= len(steps) - 1:
+            mark(d, True)
+        frames.append(img)
+    return frames
+
+
 def fauna_protocol():
     """A luce rossa: torcia bianca ✕ (il viperfish punta il cono e apre la bocca), rossa ✓ (passa oltre senza girarsi).
     B cella: in mano ✕, anche con la rossa ✕, a terra e operaio fermo ✓ (il pesce resta sulla cella; se se ne va sembra
@@ -254,19 +313,23 @@ def fauna_protocol():
             vignette(3, "red", False, "drop", [(244, 70, -1, 0.0), (222, 72, -1, 0.0), (186, 80, -1, 0.0), (176, 86, -1, 0.0), (178, 84, -1, 0.0)], True),
         ],
     }
+    cycles["C"] = [hidden_vignette()]
     for key, vignettes in cycles.items():
         for i, img in enumerate(f for v in vignettes for f in v):
             save(img, "T_Fauna_%s_%02d" % (key, i))
 
 
 if __name__ == "__main__":
-    light_attracts()
-    red_light()
-    fauna_protocol()
-    # self-check: fotogrammi 256x128 con qualcosa disegnato (12 cartelli, 10 + 16 FAUNA PROTOCOL)
-    names = sorted(f for f in os.listdir(OUT) if f.startswith(("T_Sign_", "T_Fauna_")) and f.endswith(".png"))
-    assert len(names) == 38, names
-    for n in names:
+    import sys
+    jobs = {"attracts": light_attracts, "red": red_light, "fauna": fauna_protocol, "lights": lights}
+    chosen = sys.argv[1:] or list(jobs)
+    t0 = __import__("time").time()
+    for name in chosen:
+        jobs[name]()
+    # self-check: ogni fotogramma scritto ora è 256x128 con qualcosa disegnato
+    written = [f for f in os.listdir(OUT) if f.endswith(".png") and os.path.getmtime(os.path.join(OUT, f)) >= t0 - 1]
+    assert written, chosen
+    for n in written:
         im = Image.open(os.path.join(OUT, n))
         assert im.size == (W, H) and im.getextrema()[3][1] == 255, n
-    print("ok", len(names))
+    print("ok", len(written), sorted(written)[0], "...", sorted(written)[-1])

@@ -156,6 +156,32 @@ MonoBehaviour:
     m_Localized: Warning. Oxygen critical. Ten seconds.
     m_Metadata:
       m_Items: []
+  - m_Id: 1866531817381888
+    m_Localized: Tower generator. Zero of two cells. The Tower is dark.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866532756905984
+    m_Localized: The quarry was evacuated. The excavator was not. It still draws
+      power.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866533692235776
+    m_Localized: Tube worm colony. Step inside, and they hide a diver. Your lights
+      go dark in there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866534631759872
+    m_Localized: Hold. It lost you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866535588061184
+    m_Localized: Lights out. Now they hunt.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1866536515002368
+    m_Localized: Two of two. Tower lower ring online.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
