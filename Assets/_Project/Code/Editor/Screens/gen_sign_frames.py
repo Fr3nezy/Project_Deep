@@ -186,31 +186,32 @@ def dashed(d, a, b, n=7):
 
 def vignette(number, torch_mode, held, cell_ground, fish_steps, ok):
     """Un fotogramma per passo del pesce; l'ultimo ha il ✓/✕ ed è ripetuto per tenerlo a schermo.
+    A sinistra la colonna con icona e scritta della luce (side_panel), a destra numero, operaio, cono e viperfish.
     fish_steps: (x, y, facing, jaw). L'operaio è identico in ogni fotogramma della vignetta; cell_ground "drop" mostra
     la cella in mano solo nel primo fotogramma, così si vede che è la stessa posata a terra (lettura agy)."""
     from PIL import ImageFont
     font = ImageFont.truetype(FONT, 30 * S)
+    wx = SIDE + 28
     frames = []
     for i, (fx, fy, facing, jaw) in enumerate(fish_steps + fish_steps[-1:]):
         img, d = canvas()
-        d.text((6 * S, -2 * S), str(number), font=font, fill=255)
+        d.text(((SIDE + 6) * S, -2 * S), str(number), font=font, fill=255)
         line(d, [(4, GROUND), (W - 4, GROUND)], int(STROKE * 0.4))
+        side_panel(img, d, torch_mode, torch_mode.upper())
         holding = held or (cell_ground == "drop" and i == 0)
-        worker(d, WORKER_X, holding)
-        if torch_mode:
-            icon(img, torch_mode, 18, 64, 32)
+        worker(d, wx, holding)
         if torch_mode == "full":
-            line(d, [(WORKER_X + 12, 62), (W - 40, 34)], int(STROKE * 0.45))
-            line(d, [(WORKER_X + 12, 66), (W - 40, 96)], int(STROKE * 0.45))
+            line(d, [(wx + 12, 62), (W - 24, 34)], int(STROKE * 0.45))
+            line(d, [(wx + 12, 66), (W - 24, 96)], int(STROKE * 0.45))
         elif torch_mode == "red":
             # cono corto e tratteggiato: sul CRT ambra il rosso non si vede, senza cono l'icona si legge «luce spenta» (lettura agy)
-            dashed(d, (WORKER_X + 12, 62), (WORKER_X + 92, 46))
-            dashed(d, (WORKER_X + 12, 66), (WORKER_X + 92, 82))
+            dashed(d, (wx + 12, 62), (wx + 92, 46))
+            dashed(d, (wx + 12, 66), (wx + 92, 82))
         if holding:
-            lit_cell(img, d, WORKER_X + 20, 86, 26, i)
+            lit_cell(img, d, wx + 20, 86, 26, i)
         elif cell_ground:
-            lit_cell(img, d, 126, GROUND - 14, 26, i, True)
-        viperfish(d, fx, fy, 80, facing, jaw)
+            lit_cell(img, d, wx + 53, GROUND - 14, 26, i, True)
+        viperfish(d, fx, fy, 64, facing, jaw)
         if i >= len(fish_steps) - 1:
             mark(d, ok)
         frames.append(img)
@@ -228,29 +229,45 @@ def tube_bush(d, cx):
         d.ellipse((x - r, y - r, x + r, y + r), outline=255, width=w)
 
 
-def light_frames(mode, fish_steps):
-    """Cartello delle luci: icona e scritta del CRT del casco (FULL/LOW/RED), il fascio di quella modalità e un pesce.
-    Full: cono lungo, il pesce lontano lo vede e arriva (portata per la fauna 25 m); Low: cono corto pieno, il pesce
-    passa senza girarsi (8 m); Red: cono corto tratteggiato come nel FAUNA PROTOCOL, il pesce passa sopra (non lo vede)."""
+SIDE = 84  # colonna sinistra dei cartelli delle luci: icona e scritta grandi, separate dalla scena (schizzo di Manu 2026-11-29)
+
+
+def side_panel(img, d, key, label, crop=False):
+    """Colonna a sinistra: icona del CRT del casco grande, scritta grande sotto, linea verticale che la separa."""
     from PIL import ImageFont
-    font = ImageFont.truetype(FONT, 22 * S)
+    icon(img, key, SIDE / 2, 40, 54, crop)
+    font = ImageFont.truetype(FONT, 40 * S)
+    while font.getbbox(label)[2] > (SIDE - 10) * S:
+        font = ImageFont.truetype(FONT, font.size - S)
+    d.text((SIDE / 2 * S, 76 * S), label, font=font, fill=255, anchor="ma")
+    line(d, [(SIDE, 6), (SIDE, GROUND)], int(STROKE * 0.4))
+
+
+def light_frames(mode, fish_steps, ok):
+    """Cartello delle luci: a sinistra icona e scritta del CRT del casco (FULL/LOW/RED), a destra il fascio di quella
+    modalità e un pesce. Full: cono lungo, il pesce lontano lo vede e arriva (portata per la fauna 25 m); Low: cono corto
+    pieno, il pesce passa senza girarsi (8 m); Red: cono corto tratteggiato come nel FAUNA PROTOCOL, il pesce passa sopra
+    (non lo vede). ok: ✓/✕ sull'ultimo fotogramma come nel FAUNA PROTOCOL (lettura agy del 2026-11-29: senza, non era
+    chiaro se il pesce che arriva fosse un pericolo)."""
+    wx = SIDE + 28
     frames = []
     for i, (fx, fy, facing) in enumerate(fish_steps + fish_steps[-1:]):
         img, d = canvas()
         line(d, [(4, GROUND), (W - 4, GROUND)], int(STROKE * 0.4))
-        worker(d, WORKER_X, False)
-        icon(img, mode, 18, 46, 30)
-        d.text((4 * S, 64 * S), mode.upper(), font=font, fill=255)
+        side_panel(img, d, mode, mode.upper())
+        worker(d, wx, False)
         if mode == "full":
-            line(d, [(WORKER_X + 12, 62), (W - 24, 30)], int(STROKE * 0.45))
-            line(d, [(WORKER_X + 12, 66), (W - 24, 100)], int(STROKE * 0.45))
+            line(d, [(wx + 12, 62), (W - 24, 34)], int(STROKE * 0.45))
+            line(d, [(wx + 12, 66), (W - 24, 100)], int(STROKE * 0.45))
         elif mode == "low":
-            line(d, [(WORKER_X + 12, 62), (WORKER_X + 60, 54)], int(STROKE * 0.45))
-            line(d, [(WORKER_X + 12, 66), (WORKER_X + 60, 74)], int(STROKE * 0.45))
+            line(d, [(wx + 12, 62), (wx + 56, 55)], int(STROKE * 0.45))
+            line(d, [(wx + 12, 66), (wx + 56, 73)], int(STROKE * 0.45))
         else:
-            dashed(d, (WORKER_X + 12, 62), (WORKER_X + 92, 46))
-            dashed(d, (WORKER_X + 12, 66), (WORKER_X + 92, 82))
+            dashed(d, (wx + 12, 62), (wx + 92, 46))
+            dashed(d, (wx + 12, 66), (wx + 92, 82))
         fish(d, fx, fy, 13, facing)
+        if i >= len(fish_steps) - 1:
+            mark(d, ok)
         frames.append(img)
     return frames
 
@@ -259,8 +276,8 @@ def lights():
     """Cartello del tutorial fuori dalla capsula (2026-11-29): ogni luce del CRT è un'icona; Full e Low, il rosso ha il
     suo cartello vicino al modulo (decisione di Manu)."""
     cycles = {
-        "Full": light_frames("full", [(236, 40, -1), (212, 46, -1), (188, 52, -1), (166, 58, -1)]),
-        "Low": light_frames("low", [(150, 30, +1), (178, 28, +1), (206, 26, +1), (234, 24, +1)]),
+        "Full": light_frames("full", [(236, 46, -1), (218, 52, -1), (200, 58, -1), (184, 62, -1)], False),
+        "Low": light_frames("low", [(140, 32, +1), (160, 30, +1), (182, 28, +1), (202, 28, +1)], True),
     }
     for key, frames in cycles.items():
         for i, img in enumerate(frames):
@@ -270,26 +287,23 @@ def lights():
 def red_light():
     """Cartello del modulo luce rossa: stesso vocabolario del cartello delle luci (stessi nomi dei vecchi fotogrammi,
     mai montati)."""
-    for i, img in enumerate(light_frames("red", [(236, 70, -1), (190, 50, -1), (140, 34, -1), (96, 30, -1), (52, 30, -1)])):
+    for i, img in enumerate(light_frames("red", [(236, 70, -1), (204, 52, -1), (172, 38, -1), (140, 32, -1), (108, 30, -1)], True)):
         save(img, "T_Sign_RedLight_%02d" % i)
 
 
 def hidden_vignette():
     """C tubicoli (2026-11-29): l'operaio dentro il cespuglio, luce spenta (occhio chiuso del CRT, stato HIDDEN);
     il viperfish arriva a caccia e se ne va ✓."""
-    from PIL import ImageFont
-    font = ImageFont.truetype(FONT, 22 * S)
-    steps = [(236, 72, -1, 0.0), (200, 70, -1, 0.0), (172, 68, -1, 0.0), (162, 74, -1, 0.0), (192, 84, +1, 0.0), (234, 90, +1, 0.0)]
+    steps = [(242, 72, -1, 0.0), (217, 70, -1, 0.0), (197, 68, -1, 0.0), (190, 74, -1, 0.0), (211, 84, +1, 0.0), (241, 90, +1, 0.0)]
     frames = []
     for i, (fx, fy, facing, jaw) in enumerate(steps + steps[-1:]):
         img, d = canvas()
         line(d, [(4, GROUND), (W - 4, GROUND)], int(STROKE * 0.4))
-        worker(d, WORKER_X + 40, False)
-        tube_bush(d, WORKER_X + 40)
         # occhio e scritta come sul CRT del casco nello stato nascosto (HelmetInstruments.hiddenIcon, «HIDDEN»)
-        icon(img, "eye", 28, 44, 44, crop=True)
-        d.text((4 * S, 66 * S), "HIDDEN", font=font, fill=255)
-        viperfish(d, fx, fy, 80, facing, jaw)
+        side_panel(img, d, "eye", "HIDDEN", crop=True)
+        worker(d, SIDE + 40, False)
+        tube_bush(d, SIDE + 40)
+        viperfish(d, fx, fy, 64, facing, jaw)
         if i >= len(steps) - 1:
             mark(d, True)
         frames.append(img)
@@ -301,16 +315,16 @@ def fauna_protocol():
     B cella: in mano ✕, anche con la rossa ✕, a terra e operaio fermo ✓ (il pesce resta sulla cella; se se ne va sembra
     respinto, lettura agy):
     da CreatureStealth, la cella in mano allerta sempre e dopo averla mollata il pesce attacca se il sub si muove."""
-    attack = [(222, 74, -1, 0.0), (184, 72, -1, 0.0), (150, 72, -1, 0.2), (128, 74, -1, 0.7)]
+    attack = [(232, 74, -1, 0.0), (212, 72, -1, 0.0), (194, 72, -1, 0.2), (182, 74, -1, 0.7)]
     cycles = {
         "A": [
             vignette(1, "full", False, False, attack, False),
-            vignette(2, "red", False, False, [(222, 40, -1, 0.0), (168, 40, -1, 0.0), (120, 40, -1, 0.0), (82, 40, -1, 0.0)], True),
+            vignette(2, "red", False, False, [(232, 40, -1, 0.0), (194, 40, -1, 0.0), (160, 40, -1, 0.0), (134, 40, -1, 0.0)], True),
         ],
         "B": [
             vignette(1, "full", True, False, attack, False),
             vignette(2, "red", True, False, attack, False),
-            vignette(3, "red", False, "drop", [(244, 70, -1, 0.0), (222, 72, -1, 0.0), (186, 80, -1, 0.0), (176, 86, -1, 0.0), (178, 84, -1, 0.0)], True),
+            vignette(3, "red", False, "drop", [(248, 70, -1, 0.0), (232, 72, -1, 0.0), (207, 80, -1, 0.0), (200, 86, -1, 0.0), (201, 84, -1, 0.0)], True),
         ],
     }
     cycles["C"] = [hidden_vignette()]
