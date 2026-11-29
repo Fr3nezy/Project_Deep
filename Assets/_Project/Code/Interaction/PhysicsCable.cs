@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Deeploration.Creatures;
 using UnityEngine;
 
 namespace Deeploration.Interaction
@@ -6,9 +8,11 @@ namespace Deeploration.Interaction
     /// Cavo fisico tra un ancoraggio fisso (rocchetto) e una spina trascinabile (<see cref="Grabbable"/>):
     /// particelle Verlet con vincoli solo in trazione, collisioni a sfera sul mondo e attrito sul fondale.
     /// Quando il percorso supera maxLength tira la spina verso il cavo: oltre PlayerGrab.maxForce la presa si stacca da sola.
+    /// Disegnato come tubo 3D (mesh rigenerata ogni frame). Trascinato sul fondo fa rumore per le creature
+    /// in proporzione alla velocità del tratto che striscia.
     /// </summary>
-    [RequireComponent(typeof(LineRenderer))]
-    public sealed class PhysicsCable : MonoBehaviour
+    [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+    public sealed class PhysicsCable : MonoBehaviour, IStimulusSource
     {
         [Header("Estremi")]
         [Tooltip("Punto fisso da cui esce il cavo. Vuoto = questo transform.")]
@@ -45,19 +49,41 @@ namespace Deeploration.Interaction
         [Tooltip("Forza massima sulla spina, in N. Sopra PlayerGrab.maxForce (400) il cavo vince e la presa si stacca.")]
         [SerializeField, Min(0f)] private float maxTension = 900f;
 
+        [Header("Tubo")]
+        [Tooltip("Raggio visivo del tubo, in metri.")]
+        [SerializeField, Min(0.005f)] private float tubeRadius = 0.03f;
+        [Tooltip("Lati della sezione del tubo.")]
+        [SerializeField, Range(3, 16)] private int tubeSides = 6;
+
+        [Header("Rumore")]
+        [Tooltip("Manager delle creature che riceve il rumore. Vuoto = il primo in scena.")]
+        [SerializeField] private CreatureManager creatures;
+        [Tooltip("Metri di portata del rumore per ogni m/s del tratto di cavo che striscia sul fondo. 0 = muto.")]
+        [SerializeField, Min(0f)] private float noisePerSpeed = 4f;
+        [Tooltip("Velocità (m/s) sotto la quale il cavo che striscia non fa rumore.")]
+        [SerializeField, Min(0f)] private float quietSpeed = 0.3f;
+
         [Header("Debug (sola lettura)")]
         [SerializeField] private float currentLength;
+        [SerializeField] private float noiseRadius;
 
         /// <summary>Lunghezza del percorso attuale del cavo, in metri.</summary>
         public float CurrentLength => currentLength;
         /// <summary>Metri oltre maxLength (0 se il cavo è lento).</summary>
         public float Excess => Mathf.Max(0f, currentLength - RestLength);
         public Grabbable Plug => plug;
+        /// <summary>Portata attuale del rumore del cavo, in metri (0 = silenzioso).</summary>
+        public float NoiseRadius => noiseRadius;
 
         private Vector3[] pos;
         private Vector3[] prev;
         private float seg;
-        private LineRenderer line;
+        private Vector3[] stepStart;
+        private bool[] touching;
+        private Vector3 noisePoint;
+        private Mesh tube;
+        private Vector3[] tubeVertices;
+        private Vector3[] tubeNormals;
         private SphereCollider probe;
         private readonly RaycastHit[] hits = new RaycastHit[8];
         private readonly Collider[] overlaps = new Collider[8];
@@ -68,13 +94,13 @@ namespace Deeploration.Interaction
         private void Awake()
         {
             if (anchor == null) anchor = transform;
-            line = GetComponent<LineRenderer>();
-            line.useWorldSpace = true;
             int count = Mathf.Max(2, Mathf.CeilToInt(maxLength / segmentLength) + 1);
             seg = maxLength / (count - 1);
             pos = new Vector3[count];
             prev = new Vector3[count];
-            line.positionCount = count;
+            stepStart = new Vector3[count];
+            touching = new bool[count];
+            BuildTube(count);
             // Sfera di prova per ComputePenetration: trigger su Ignore Raycast, fuori da ogni query del cavo e del gioco.
             var probeObject = new GameObject("CableProbe") { hideFlags = HideFlags.HideAndDontSave, layer = 2 };
             probeObject.transform.SetParent(transform, false);
@@ -100,6 +126,7 @@ namespace Deeploration.Interaction
             float dt = Time.fixedDeltaTime;
             int last = pos.Length - 1;
             Vector3 drop = Vector3.down * (gravity * dt * dt);
+            System.Array.Copy(pos, stepStart, pos.Length);
 
             for (int i = 1; i < last; i++)
             {
@@ -111,7 +138,8 @@ namespace Deeploration.Interaction
             pos[last] = prev[last] = PlugPoint;
 
             for (int k = 0; k < iterations; k++) SolveSegments(last);
-            for (int i = 1; i < last; i++) Collide(i);
+            for (int i = 1; i < last; i++) { touching[i] = false; Collide(i); }
+            UpdateNoise(last, dt);
 
             currentLength = 0f;
             for (int i = 0; i < last; i++) currentLength += Vector3.Distance(pos[i], pos[i + 1]);
@@ -159,6 +187,7 @@ namespace Deeploration.Interaction
                 Vector3 slide = Vector3.ProjectOnPlane(pos[i] - contact, normal);
                 prev[i] = Vector3.Lerp(prev[i], contact, friction);
                 pos[i] = contact + slide;
+                touching[i] = true;
             }
             Depenetrate(i);
         }
@@ -176,6 +205,7 @@ namespace Deeploration.Interaction
                         out Vector3 direction, out float depth)) continue;
                 pos[i] += direction * (depth + skin);
                 prev[i] = Vector3.Lerp(prev[i], pos[i], friction);
+                touching[i] = true;
             }
         }
 
@@ -190,14 +220,112 @@ namespace Deeploration.Interaction
             body.AddForceAtPosition(toward.normalized * force, PlugPoint);
         }
 
+        // Il tratto più veloce fra quelli che toccano una superficie decide portata e punto del rumore.
+        private void UpdateNoise(int last, float dt)
+        {
+            float fastest = 0f;
+            for (int i = 1; i < last; i++)
+            {
+                if (!touching[i]) continue;
+                float speed = (pos[i] - stepStart[i]).magnitude / dt;
+                if (speed <= fastest) continue;
+                fastest = speed;
+                noisePoint = pos[i];
+            }
+            noiseRadius = fastest > quietSpeed ? (fastest - quietSpeed) * noisePerSpeed : 0f;
+        }
+
+        private void OnEnable()
+        {
+            if (creatures == null) creatures = FindAnyObjectByType<CreatureManager>();
+            if (creatures != null) creatures.AddSource(this);
+        }
+
+        private void OnDisable()
+        {
+            if (creatures != null) creatures.RemoveSource(this);
+            noiseRadius = 0f;
+        }
+
+        /// <summary>Rumore del cavo che striscia: lo muove il sub, quindi conta come suo (FromPlayer).</summary>
+        public void EmitStimuli(List<CreatureStimulus> output)
+        {
+            if (noiseRadius > 0.05f) output.Add(CreatureStimulus.Noise(noisePoint, noiseRadius, true));
+        }
+
+        private void OnDestroy()
+        {
+            if (tube != null) Destroy(tube);
+        }
+
+        private void BuildTube(int count)
+        {
+            int sides = tubeSides, ring = sides + 1; // un vertice doppio per anello chiude la cucitura delle UV
+            tubeVertices = new Vector3[count * ring];
+            tubeNormals = new Vector3[count * ring];
+            var uv = new Vector2[count * ring];
+            var triangles = new int[(count - 1) * sides * 6];
+            for (int i = 0, t = 0; i < count; i++)
+            {
+                for (int k = 0; k < ring; k++) uv[i * ring + k] = new Vector2(k / (float)sides, i * seg);
+                if (i == count - 1) continue;
+                for (int k = 0; k < sides; k++)
+                {
+                    int a = i * ring + k, b = a + ring;
+                    triangles[t++] = a; triangles[t++] = b; triangles[t++] = a + 1;
+                    triangles[t++] = a + 1; triangles[t++] = b; triangles[t++] = b + 1;
+                }
+            }
+            tube = new Mesh { name = "PhysicsCable (generata)", hideFlags = HideFlags.DontSave };
+            tube.MarkDynamic();
+            tube.vertices = tubeVertices;
+            tube.uv = uv;
+            tube.triangles = triangles;
+            GetComponent<MeshFilter>().sharedMesh = tube;
+        }
+
         private void LateUpdate()
         {
             if (plug == null) return;
             int last = pos.Length - 1;
-            line.SetPositions(pos);
             // Estremi sui transform interpolati: il punto dell'ultimo passo fisico resterebbe indietro di un frame.
-            line.SetPosition(0, anchor.position);
-            line.SetPosition(last, PlugPoint);
+            pos[0] = anchor.position;
+            Vector3 plugEnd = PlugPoint, lastPhysics = pos[last];
+            pos[last] = plugEnd;
+            WriteTube(last);
+            pos[last] = lastPhysics;
+        }
+
+        // Sezioni orientate col trasporto parallelo: il tubo non si attorciglia quando il cavo gira.
+        private void WriteTube(int last)
+        {
+            Matrix4x4 toLocal = transform.worldToLocalMatrix;
+            int sides = tubeSides, ring = sides + 1;
+            Vector3 tangent = (pos[1] - pos[0]).normalized;
+            Vector3 normal = Vector3.Cross(tangent, Mathf.Abs(tangent.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            for (int i = 0; i <= last; i++)
+            {
+                Vector3 next = i < last ? pos[i + 1] - pos[i] : pos[i] - pos[i - 1];
+                Vector3 back = i > 0 ? pos[i] - pos[i - 1] : next;
+                Vector3 t = (next.normalized + back.normalized);
+                if (t.sqrMagnitude < 1e-8f) t = tangent;
+                t.Normalize();
+                normal = Vector3.ProjectOnPlane(normal, t);
+                if (normal.sqrMagnitude < 1e-8f) normal = Vector3.Cross(t, Vector3.right);
+                normal.Normalize();
+                tangent = t;
+                Vector3 binormal = Vector3.Cross(t, normal);
+                for (int k = 0; k < ring; k++)
+                {
+                    float angle = k * (Mathf.PI * 2f / sides);
+                    Vector3 dir = normal * Mathf.Cos(angle) + binormal * Mathf.Sin(angle);
+                    tubeVertices[i * ring + k] = toLocal.MultiplyPoint3x4(pos[i] + dir * tubeRadius);
+                    tubeNormals[i * ring + k] = toLocal.MultiplyVector(dir).normalized;
+                }
+            }
+            tube.vertices = tubeVertices;
+            tube.normals = tubeNormals;
+            tube.RecalculateBounds();
         }
 
 #if UNITY_EDITOR

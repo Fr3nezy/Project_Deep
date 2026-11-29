@@ -841,6 +841,13 @@ Fauna della Z3 (cava, 2026-11-21), figli di `Creatures`:
 - Fauna dell'hub (Z1 Center), stessa ricetta, sui gruppi di rocce, spugne e bambù dipinti in Blender: `Nest_Lanternfish_Z1_Centro_N` (-8, -9, -109), `_Centro_E` (9, -11.8, -138), `_Centro_O` (-22, -13.7, -140), `_Centro_SO` (-26, -15, -152); pendenza fra 5° e 15°.
 - Non verificato in Play: tenuta del pool con i 300 lanternfish in più, viperfish nei varchi, banco a schermo.
 
+Blocking Z3 Lizardfish (2026-11-29, proposta di Claude non approvata da Manu), figli di `Creatures/Z2_Lizardfish` (numerazione vecchia della scena), tutti `spawnRadius` 2, `maxHeightAboveNest` 1.5, `fadeInAfter` 0:
+- `Nest_Lizardfish_Z3_A_centro` (−80, −22.31, −184), `count` 1, `leashRadius` 12; `Nest_Lizardfish_Z3_B_bunker` (−106, −20.88, −195), `count` 1, `leashRadius` 9 (spostato di 5 m a est il 2026-11-29 insieme al bunker).
+- `Nest_Isopod_Z3_A_nord` (−92, −18.93, −168) e `Nest_Isopod_Z3_B_sud` (−98, −19.73, −205), `count` 3, `leashRadius` 8.
+- Zone di scavo in `Zones/Z2_Lizardfish/Z3_Fango`: `BurrowZone_Z3_A_centro` (−80, −22.91, −184) `size` (26, 22); `BurrowZone_Z3_B_bunker` (−106, −20.69, −195) `size` (18, 18), fuori dalla pianta del bunker (x −126…−116).
+- Anche il vecchio nido di prova `Nest_Lizardfish` (−3, 3.1, 6) in Z0 è figlio di questo gruppo. Con le due `BurrowZone` attive in scena `InZone` vale solo dentro le zone: quella lucertola nasce sul fondale sotto il nido e non si sposta più (nessun posto valido). Da decidere con Manu se tenerla, toglierla o darle una zona.
+- Verificato in Play il 2026-11-29 da codice: i quattro nidi riempiti con `SpawnAll` via reflection (in Play non si riempivano da soli perché la camera era ancora nella capsula, fuori nebbia ma in vista, e `fadeInAfter` 0); lucertole nate insabbiate sotto il fondale nelle zone, isopodi attorno ai nidi. Uscita naturale dei nidi col sub sul posto non verificata.
+
 Nel prefab `Player` (2026-10-13): `DiverStimulusSource` sul `PlayerCapsule` con i default del codice; dal 2026-10-15 anche `DiverBiteReceiver`, con i default del codice; spia `PlayerCapsule/TorchPivot/EmergencyLight` assegnata a `DiverFlashlight` (vedi [Flashlight.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Flashlight.md)).
 
 ## Estensione del sistema

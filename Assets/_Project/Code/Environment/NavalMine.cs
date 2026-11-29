@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using Deeploration.Creatures;
 using Deeploration.Player;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -64,6 +66,14 @@ namespace Deeploration.Environment
         [SerializeField, Min(0f)] private float rearmDelay = 4f;
         public UnityEvent onDetonated = new UnityEvent();
 
+        [Header("Creature")]
+        [Tooltip("Specie che fa scoppiare la mina toccandola (es. la lucertola alla chiusa 3). Vuoto = solo il diver.")]
+        [SerializeField] private CreatureProfile triggerProfile;
+        [Tooltip("Se scoppiata da una creatura ricompare dopo rearmDelay. Falso = resta scoppiata (porta aperta).")]
+        [SerializeField] private bool rearmAfterCreature;
+        [Tooltip("Solo quando la fa scoppiare una creatura, prima di onDetonated: qui va ciò che il diver non deve aprire morendo.")]
+        public UnityEvent onCreatureDetonated = new UnityEvent();
+
         private const float TeleportDistance = 3f; // spostamento del diver in un frame oltre il quale è un respawn, non una nuotata
         private const float MaxDiverSpeed = 8f;
 
@@ -78,6 +88,7 @@ namespace Deeploration.Environment
         private Vector2 wakeVelocity;
         private float phase;
         private bool detonated;
+        private CreatureManager creatures;
 
         public bool IsDetonated => detonated;
         public float ChainLength => chainLength;
@@ -116,6 +127,7 @@ namespace Deeploration.Environment
 
             float dt = Time.deltaTime;
             if (diver != null && dt > 0f) UpdateDiver(dt);
+            if (triggerProfile != null && !detonated) UpdateCreatures();
 
             // Spring smorzata: la scia la spinge, la molla la riporta al centro.
             wakeVelocity += (-springStiffness * wakeTilt - springDamping * wakeVelocity) * dt;
@@ -155,6 +167,29 @@ namespace Deeploration.Environment
             {
                 float proximity = 1f - distance / wakeRadius;
                 wakeVelocity += new Vector2(velocity.x, velocity.z) * (wakeStrength * proximity * proximity * dt);
+            }
+        }
+
+        // Creature della specie triggerProfile: contatto della sfera del corpo con la testa o con la catena.
+        private void UpdateCreatures()
+        {
+            if (creatures == null) creatures = FindAnyObjectByType<CreatureManager>();
+            if (creatures == null) return;
+            Vector3 center = HeadCenter(out float headRadius);
+            Vector3 a = swayPivot.position, b = head != null ? head.position : center;
+            IReadOnlyList<Creature> list = creatures.ActiveCreatures;
+            for (int i = 0; i < list.Count; i++)
+            {
+                Creature c = list[i];
+                if (c.Profile != triggerProfile) continue;
+                Vector3 p = c.transform.position;
+                float body = triggerProfile.bodyRadius;
+                bool hitsHead = Vector3.Distance(p, center) - headRadius - body <= contactPadding;
+                bool hitsChain = Vector3.Distance(p, ClosestOnSegment(a, b, p)) - chainRadius - body <= contactPadding;
+                if (!hitsHead && !hitsChain) continue;
+                onCreatureDetonated.Invoke();
+                Detonate(rearmAfterCreature);
+                return;
             }
         }
 
