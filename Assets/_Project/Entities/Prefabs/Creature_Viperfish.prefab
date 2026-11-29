@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 721600411018682210}
   - component: {fileID: 7324908563919795432}
   - component: {fileID: 6658622122578999515}
+  - component: {fileID: 7525764306196563269}
   m_Layer: 9
   m_Name: Creature_Viperfish
   m_TagString: Untagged
@@ -133,12 +134,14 @@ MonoBehaviour:
   huntMood: 0.8
   fleeDim: 0.4
   responsiveness: 2
-  neutralColor: {r: 1, g: 3, b: 10, a: 1}
+  neutralColor: {r: 1.5, g: 6, b: 2.4, a: 1}
   neutralPulse: {x: 0.25, y: 0.3}
-  investigateColor: {r: 10, g: 5, b: 0.8, a: 1}
-  investigatePulse: {x: 0.8, y: 0.4}
-  attackColor: {r: 16, g: 1.5, b: 1.5, a: 1}
-  attackPulse: {x: 2.5, y: 0.5}
+  investigateColor: {r: 2.5, g: 10, b: 4, a: 1}
+  investigatePulse: {x: 1.2, y: 0.6}
+  investigateSharpness: 4
+  attackColor: {r: 4, g: 16, b: 6.4, a: 1}
+  attackPulse: {x: 3, y: 0.8}
+  attackSharpness: 6
   levelBlendTime: 0.3
 --- !u!114 &721600411018682210
 MonoBehaviour:
@@ -204,6 +207,7 @@ MonoBehaviour:
   maxSightRange: 25
   motionSightRange: 12
   motionThreshold: 0.3
+  awayAngle: 60
   giveUpTime: 5
   inspectDistance: 5.5
   investigateSpeed: 1.2
@@ -216,9 +220,34 @@ MonoBehaviour:
   windupTime: 0.8
   strikeSpeed: 6
   strikeMaxDuration: 1.5
-  repelCooldown: 15
   biteCooldown: 20
   fleeDuration: 3
+  dartSpeedMultiplier: 2
+  dartPauseSpeed: 0.35
+  dartDuration: {x: 0.25, y: 0.5}
+  dartPause: {x: 0.2, y: 0.7}
+  dartJitter: 1.5
+--- !u!114 &7525764306196563269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2489802120106906889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 559a6468d931aad4c91f3da4b6f6f091, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Creatures.CreatureStealthAudio
+  rattleClip: {fileID: 8300000, guid: 0a639dd27251dcd46bd228bb7b540074, type: 3}
+  attackClip: {fileID: 8300000, guid: 974f3ececf6637649a72b6117cb68edd, type: 3}
+  windupClip: {fileID: 8300000, guid: d684eb0b9d9c5074ba03f72a9d5d7424, type: 3}
+  strikeClip: {fileID: 8300000, guid: 8d5c3894625358d4898e02bd2119f56e, type: 3}
+  volume: 0.8
+  investigateVolume: 0.6
+  pitchRange: {x: 0.95, y: 1.1}
+  lowPassCutoff: 1400
+  maxDistance: 30
 --- !u!1001 &7100336103650734969
 PrefabInstance:
   m_ObjectHideFlags: 0

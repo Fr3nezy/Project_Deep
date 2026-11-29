@@ -338,14 +338,17 @@ namespace Deeploration.Creatures
         private bool guidedHasFocus;
         private bool guidedPersonalSpace;
         private bool guidedIgnoreCeiling;
+        // Scatto guidato: virata e accelerazione moltiplicate come nello spavento (avvicinamento a scatti del viperfish).
+        private bool guidedBurst;
 
         /// <summary>
         /// Nuoto guidato: la creatura nuota verso <paramref name="target"/> con evitamento, quota e fondale di sempre,
         /// mostrando <paramref name="apparentState"/> e <paramref name="apparentAggression"/> a mascella, esca e
-        /// fotofori. Finché è guidata non ragiona da sola (niente <c>Think</c>).
+        /// fotofori. Finché è guidata non ragiona da sola (niente <c>Think</c>). Con <paramref name="burst"/> vira e
+        /// accelera come nello scatto di fuga.
         /// </summary>
         internal void Guide(Vector3 target, float swimSpeed, CreatureState apparentState, float apparentAggression,
-            Vector3? focus, bool personalSpace = true, bool ignoreCeiling = false)
+            Vector3? focus, bool personalSpace = true, bool ignoreCeiling = false, bool burst = false)
         {
             guided = true;
             guidedTarget = target;
@@ -354,6 +357,7 @@ namespace Deeploration.Creatures
             guidedFocus = focus ?? default;
             guidedPersonalSpace = personalSpace;
             guidedIgnoreCeiling = ignoreCeiling;
+            guidedBurst = burst;
             state = apparentState;
             aggression = Mathf.Clamp01(apparentAggression);
             preyTarget = null;
@@ -1203,7 +1207,7 @@ namespace Deeploration.Creatures
 
             // Scatto di fuga: per startleDuration secondi vira e accelera molto più in fretta.
             // Lo slancio usa lo stesso scatto: virata e accelerazione moltiplicate, corpo che si piega di più.
-            bool startled = Time.time - startleTime < profile.startleDuration || lunging;
+            bool startled = Time.time - startleTime < profile.startleDuration || lunging || guided && guidedBurst;
             float acceleration = profile.acceleration;
             if (startled)
             {

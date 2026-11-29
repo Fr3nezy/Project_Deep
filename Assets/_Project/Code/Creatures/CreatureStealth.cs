@@ -9,7 +9,7 @@ namespace Deeploration.Creatures
     /// <see cref="Creature"/> da sola (vaga attorno al nido, caccia); in Indaga e Attacco, e mentre si allontana dopo
     /// aver perso interesse, la guida con <see cref="Creature.Guide"/>. <see cref="Creature.Tick"/> chiama
     /// <see cref="Step"/> a ogni frame, con il flag di ragionamento del LOD del manager.
-    /// Spec: docs/specs/ViperfishStealth.md. Attacco provvisorio: insegue il casco senza carica né morso (passo 4).
+    /// Spec: docs/specs/ViperfishStealth.md.
     /// </summary>
     [DisallowMultipleComponent, RequireComponent(typeof(Creature))]
     public sealed class CreatureStealth : MonoBehaviour
@@ -23,6 +23,9 @@ namespace Deeploration.Creatures
         [SerializeField, Min(0f)] private float motionSightRange = 12f;
         [Tooltip("Velocità del sub (m/s) oltre la quale conta come movimento.")]
         [SerializeField, Min(0f)] private float motionThreshold = 0.3f;
+        [Tooltip("Semi-angolo (°) attorno alla direzione «via dal pesce»: in Indaga il sub che si allontana così non lo fa " +
+                 "attaccare; verso di lui o di lato sì.")]
+        [SerializeField, Range(0f, 90f)] private float awayAngle = 60f;
 
         [Header("Indagine")]
         [Tooltip("Secondi senza stimoli validi dopo cui perde interesse e torna Neutrale.")]
@@ -37,7 +40,8 @@ namespace Deeploration.Creatures
         [Header("Attacco")]
         [Tooltip("Velocità (m/s) verso il sub in Attacco.")]
         [SerializeField, Min(0.1f)] private float approachSpeed = 3.5f;
-        [Tooltip("Secondi di Attacco senza riuscire a caricare dopo cui torna a indagare.")]
+        [Tooltip("Secondi di Avvicinamento senza vedere il casco (linea di vista libera) dopo cui torna a indagare. " +
+                 "Finché lo vede non rinuncia.")]
         [SerializeField, Min(0f)] private float attackGiveUpTime = 8f;
         [Tooltip("Altezza del casco sopra i piedi del sub (m).")]
         [SerializeField, Min(0f)] private float helmetHeight = 1.3f;
@@ -56,6 +60,18 @@ namespace Deeploration.Creatures
         [Tooltip("Durata della fuga (s) dopo un morso.")]
         [SerializeField, Min(0.5f)] private float fleeDuration = 3f;
 
+        [Header("Avvicinamento a scatti")]
+        [Tooltip("Velocità degli scatti rispetto a approachSpeed.")]
+        [SerializeField, Min(1f)] private float dartSpeedMultiplier = 2f;
+        [Tooltip("Velocità delle pause fra uno scatto e l'altro rispetto a approachSpeed.")]
+        [SerializeField, Range(0f, 1f)] private float dartPauseSpeed = 0.35f;
+        [Tooltip("Durata di uno scatto (s): minimo e massimo, scelta a caso.")]
+        [SerializeField] private Vector2 dartDuration = new Vector2(0.25f, 0.5f);
+        [Tooltip("Durata della pausa dopo uno scatto (s): minimo e massimo, scelta a caso.")]
+        [SerializeField] private Vector2 dartPause = new Vector2(0.2f, 0.7f);
+        [Tooltip("Scarto laterale massimo (m) del bersaglio di ogni scatto: la traiettoria a zig-zag.")]
+        [SerializeField, Min(0f)] private float dartJitter = 1.5f;
+
         // Fuga: distanza dal casco del punto di fuga (m) e direzioni provate, in gradi dalla direzione opposta al sub.
         private const float FleeDistance = 8f;
         private static readonly float[] FleeAngles = { 0f, 45f, -45f, 90f, -90f, 135f, -135f };
@@ -70,6 +86,12 @@ namespace Deeploration.Creatures
         private const float OrbitStep = 40f;
         // Quota del giro sopra il punto indagato (m).
         private const float InspectLift = 0.5f;
+        // Margine (°) oltre frontAngle prima che carica e scatto si annullino: piccoli giri di testa non li fermano.
+        private const float FrontAngleMargin = 20f;
+        // Seno massimo dell'inclinazione della camera seguita in Avvicinamento: si mette nella luce, non sopra la testa.
+        private const float MaxLookPitch = 0.6f;
+        // Discesa massima (m) del punto sotto il casco quando il sub guarda in basso: resta all'altezza del petto.
+        private const float MaxLookDrop = 0.6f;
 
         private Creature creature;
         private CreatureManager manager;
@@ -97,15 +119,22 @@ namespace Deeploration.Creatures
         private Vector3 leavePoint;
         private float leaveStartTime;
         private float orbitSign = 1f;
+        private bool darting;
+        private float dartSwitchTime;
+        private Vector3 dartOffset;
 
         // Movimento del sub: ultimo campione e velocità misurata sul tempo reale fra due ragionamenti.
         private bool hasDiverSample;
         private Vector3 lastDiverPosition;
         private float lastDiverSampleTime;
         private float diverSpeed;
+        private Vector3 diverVelocity;
 
         /// <summary>Livello d'allerta attuale.</summary>
         public StealthAlert Alert => alert;
+
+        /// <summary>Vero durante carica e scatto (dopo <see cref="OnWindup"/>, fino al morso o al ritorno ad Approach).</summary>
+        public bool IsCharging => alert == StealthAlert.Attack && attackPhase != AttackPhase.Approach;
 
         /// <summary>Ultimo punto in cui ha visto una luce del sub (il punto indagato).</summary>
         public Vector3 LastSeenPoint => lastSeen;
@@ -118,6 +147,12 @@ namespace Deeploration.Creatures
         /// (creatura, nuovo livello). Non si azzera da solo: chi si iscrive deve disiscriversi in OnDisable.
         /// </summary>
         public static event Action<CreatureStealth, StealthAlert> AnyAlertChanged;
+
+        /// <summary>All'inizio della carica, subito prima dello scatto: il momento in cui il sub può ancora reagire.</summary>
+        public event Action OnWindup;
+
+        /// <summary>Quando lo scatto arriva sul casco e il morso conta (pesce sullo schermo).</summary>
+        public event Action OnBite;
 
         /// <summary>Prepara il driver alla creatura appena uscita dal pool.</summary>
         internal void Begin(Creature owner, CreatureManager creatureManager, Vector3 homePosition, float leash)
@@ -142,6 +177,9 @@ namespace Deeploration.Creatures
             orbitSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
             hasDiverSample = false;
             diverSpeed = 0f;
+            diverVelocity = Vector3.zero;
+            darting = false;
+            dartSwitchTime = 0f;
         }
 
         /// <summary>Un passo: percezione e scelte nei frame di ragionamento, guida del nuoto a ogni frame.</summary>
@@ -216,8 +254,15 @@ namespace Deeploration.Creatures
                     (manager.PlayerPosition - cachedTransform.position).sqrMagnitude > far * far)
                     StartLeaving(now);
                 // Sub nel riparo: lo perde prima dello scatto e torna alla perdita d'interesse normale.
-                else if (attackPhase != AttackPhase.Strike && IsPlayerSheltered() ||
-                         attackPhase == AttackPhase.Approach && now - attackStartTime > attackGiveUpTime)
+                else if (attackPhase != AttackPhase.Strike && IsPlayerSheltered())
+                {
+                    lastSeen = manager.PlayerPosition;
+                    lastStimulusTime = now;
+                    SetAlert(StealthAlert.Investigate);
+                }
+                // Finché vede il casco non rinuncia: il tempo conta solo da quando la roccia lo nasconde.
+                else if (attackPhase == AttackPhase.Approach && SeesHelmet()) attackStartTime = now;
+                else if (attackPhase == AttackPhase.Approach && now - attackStartTime > attackGiveUpTime)
                 {
                     lastSeen = manager.PlayerPosition;
                     lastStimulusTime = now;
@@ -240,25 +285,13 @@ namespace Deeploration.Creatures
                     float horizDist = toFish.magnitude;
                     Vector3 toFishDir = horizDist > 0.01f ? toFish / horizDist : cachedTransform.forward;
 
-                    Vector3 look;
-                    if (manager.ViewCamera != null)
-                    {
-                        look = manager.ViewCamera.transform.forward;
-                        look.y = 0f;
-                        look = look.sqrMagnitude > 0.001f ? look.normalized : toFishDir;
-                    }
-                    else
-                    {
-                        if (!missingCameraWarned)
-                        {
-                            missingCameraWarned = true;
-                            Debug.LogWarning("[CreatureStealth] ViewCamera mancante su CreatureManager: uso direzione sub->pesce.", this);
-                        }
-                        look = toFishDir;
-                    }
+                    Vector3 look = FlatLook(toFishDir);
 
                     approachTarget = FindApproachTarget(helmet, toFishDir, look, pos);
-                    creature.Guide(approachTarget, approachSpeed, CreatureState.Stalk, 1f, helmet);
+                    StepDart(now, pos);
+                    creature.Guide(approachTarget + (darting ? dartOffset : Vector3.zero),
+                        approachSpeed * (darting ? dartSpeedMultiplier : dartPauseSpeed), CreatureState.Stalk, 1f,
+                        helmet, burst: darting);
 
                     Vector3 eye = Eye();
                     Vector3 toHelmet = helmet - eye;
@@ -270,11 +303,18 @@ namespace Deeploration.Creatures
                         attackPhase = AttackPhase.Windup;
                         phaseStartTime = now;
                         attackStartTime = now;
+                        OnWindup?.Invoke();
                     }
                     break;
                 }
                 case AttackPhase.Windup:
                 {
+                    // Mai da dietro: se il sub si gira durante la carica, torna a riportarsi davanti.
+                    if (!InFrontOfPlayer(helmet, pos, frontAngle + FrontAngleMargin))
+                    {
+                        BackToApproach(now);
+                        break;
+                    }
                     Vector3 toHelmet = helmet - pos;
                     Vector3 step = toHelmet.sqrMagnitude > 0.001f ? toHelmet.normalized * 0.3f : cachedTransform.forward * 0.3f;
                     creature.Guide(pos + step, 0.3f, CreatureState.Stalk, 1f, helmet);
@@ -287,24 +327,101 @@ namespace Deeploration.Creatures
                 }
                 case AttackPhase.Strike:
                 {
+                    if (!InFrontOfPlayer(helmet, pos, frontAngle + FrontAngleMargin))
+                    {
+                        BackToApproach(now);
+                        break;
+                    }
                     creature.Guide(helmet, strikeSpeed, CreatureState.Strike, 1f, helmet,
                         personalSpace: false, ignoreCeiling: true);
                     // Dal centro del corpo: la bocca è avanti di bodyRadius. Con il solo biteReach lo scatto che
                     // arriva di sbieco passava a 0.6 m dal casco senza mordere e gli girava attorno.
                     if (Vector3.Distance(pos, helmet) < creature.Profile.biteReach + creature.Profile.bodyRadius)
                     {
-                        creature.BiteDiverGuided();
-                        StartFlee(now, biteCooldown);
+                        // Il morso conta solo se il pesce è sullo schermo; fuori è uno scatto mancato, non gli passa
+                        // attraverso la testa.
+                        if (OnScreen(pos))
+                        {
+                            creature.BiteDiverGuided();
+                            OnBite?.Invoke();
+                            StartFlee(now, biteCooldown);
+                        }
+                        else BackToApproach(now);
                     }
-                    else if (now - phaseStartTime >= strikeMaxDuration)
-                    {
-                        attackPhase = AttackPhase.Approach;
-                        phaseStartTime = now;
-                        attackStartTime = now;
-                    }
+                    else if (now - phaseStartTime >= strikeMaxDuration) BackToApproach(now);
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Alterna scatti (veloci, con virata rapida e uno scarto laterale a caso) e pause brevi: l'avvicinamento
+        /// diventa imprevedibile, la carica resta sempre uguale.
+        /// </summary>
+        private void StepDart(float now, Vector3 pos)
+        {
+            if (now < dartSwitchTime) return;
+            darting = !darting;
+            Vector2 range = darting ? dartDuration : dartPause;
+            dartSwitchTime = now + UnityEngine.Random.Range(Mathf.Min(range.x, range.y), Mathf.Max(range.x, range.y));
+            if (!darting) return;
+            Vector3 toTarget = approachTarget - pos;
+            toTarget.y = 0f;
+            Vector3 side = toTarget.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, toTarget.normalized) : cachedTransform.right;
+            dartOffset = side * UnityEngine.Random.Range(-dartJitter, dartJitter) +
+                         Vector3.up * UnityEngine.Random.Range(-0.5f, 0.5f) * dartJitter * 0.4f;
+            // Lo scarto non deve portarlo dentro la roccia.
+            if (Physics.Linecast(approachTarget, approachTarget + dartOffset, manager.ObstacleMask, QueryTriggerInteraction.Ignore))
+                dartOffset = Vector3.zero;
+        }
+
+        private bool SeesHelmet()
+        {
+            Vector3 eye = Eye();
+            Vector3 toHelmet = manager.PlayerPosition + Vector3.up * helmetHeight - eye;
+            return LineClear(eye, toHelmet, toHelmet.magnitude);
+        }
+
+        private void BackToApproach(float now)
+        {
+            attackPhase = AttackPhase.Approach;
+            phaseStartTime = now;
+            attackStartTime = now;
+        }
+
+        /// <summary>Direzione orizzontale in cui guarda la camera del sub; senza camera la direzione sub→pesce.</summary>
+        private Vector3 FlatLook(Vector3 toFishDir)
+        {
+            if (manager.ViewCamera == null)
+            {
+                if (!missingCameraWarned)
+                {
+                    missingCameraWarned = true;
+                    Debug.LogWarning("[CreatureStealth] ViewCamera mancante su CreatureManager: uso direzione sub->pesce.", this);
+                }
+                return toFishDir;
+            }
+            Vector3 look = manager.ViewCamera.transform.forward;
+            look.y = 0f;
+            return look.sqrMagnitude > 0.001f ? look.normalized : toFishDir;
+        }
+
+        /// <summary>Il pesce sta entro <paramref name="angle"/> gradi dalla direzione in cui guarda il sub (in pianta).</summary>
+        private bool InFrontOfPlayer(Vector3 helmet, Vector3 pos, float angle)
+        {
+            Vector3 toFish = pos - helmet;
+            toFish.y = 0f;
+            if (toFish.sqrMagnitude < 0.0001f) return true;
+            toFish.Normalize();
+            return Vector3.Angle(FlatLook(toFish), toFish) <= angle;
+        }
+
+        /// <summary>Il pesce è davanti alla camera e dentro i bordi laterali dello schermo; senza camera vale sempre.</summary>
+        private bool OnScreen(Vector3 pos)
+        {
+            if (manager.ViewCamera == null) return true;
+            Vector3 viewport = manager.ViewCamera.WorldToViewportPoint(pos);
+            return viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f;
         }
 
         private Vector3 FindApproachTarget(Vector3 helmet, Vector3 toFishDir, Vector3 look, Vector3 currentPos)
@@ -312,7 +429,12 @@ namespace Deeploration.Creatures
             float delta = Vector3.SignedAngle(toFishDir, look, Vector3.up);
             float step = Mathf.Abs(delta) > 150f ? orbitSign * 60f : Mathf.Clamp(delta, -60f, 60f);
             Vector3 desiredDir = Quaternion.AngleAxis(step, Vector3.up) * toFishDir;
-            Vector3 candidate = helmet + desiredDir * frontDistance;
+            // Segue la torcia anche in alto e in basso: si mette nel fascio, davanti al visore.
+            // In basso al massimo MaxLookDrop: guardando a terra il punto finirebbe sotto i piedi.
+            float lift = manager.ViewCamera != null
+                ? Mathf.Clamp(manager.ViewCamera.transform.forward.y * frontDistance, -MaxLookDrop, MaxLookPitch * frontDistance)
+                : 0f;
+            Vector3 candidate = helmet + desiredDir * frontDistance + Vector3.up * lift;
             if (!Physics.Linecast(helmet, candidate, manager.ObstacleMask, QueryTriggerInteraction.Ignore))
             {
                 lastFreeApproach = candidate;
@@ -409,6 +531,12 @@ namespace Deeploration.Creatures
         private bool DiverMovingInSight()
         {
             if (!manager.HasPlayer || diverSpeed <= motionThreshold || IsPlayerSheltered()) return false;
+            // Si allontana da lui: lo lascia andare (la luce fuori portata gli farà perdere interesse).
+            Vector3 fromFish = manager.PlayerPosition - cachedTransform.position;
+            fromFish.y = 0f;
+            Vector3 flatVelocity = new Vector3(diverVelocity.x, 0f, diverVelocity.z);
+            if (flatVelocity.sqrMagnitude > 1e-4f && fromFish.sqrMagnitude > 1e-4f &&
+                Vector3.Angle(flatVelocity, fromFish) <= awayAngle) return false;
             Vector3 eye = Eye();
             Vector3 toTorso = manager.PlayerPosition + Vector3.up * TorsoHeight - eye;
             float distance = toTorso.magnitude;
@@ -427,12 +555,14 @@ namespace Deeploration.Creatures
             {
                 hasDiverSample = false;
                 diverSpeed = 0f;
+                diverVelocity = Vector3.zero;
                 return;
             }
             Vector3 position = manager.PlayerPosition;
-            diverSpeed = hasDiverSample && now > lastDiverSampleTime
-                ? (position - lastDiverPosition).magnitude / (now - lastDiverSampleTime)
-                : 0f;
+            diverVelocity = hasDiverSample && now > lastDiverSampleTime
+                ? (position - lastDiverPosition) / (now - lastDiverSampleTime)
+                : Vector3.zero;
+            diverSpeed = diverVelocity.magnitude;
             lastDiverPosition = position;
             lastDiverSampleTime = now;
             hasDiverSample = true;

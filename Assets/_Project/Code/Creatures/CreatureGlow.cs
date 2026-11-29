@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Deeploration.Creatures
@@ -9,6 +10,8 @@ namespace Deeploration.Creatures
     /// rosso acceso che lampeggia. In caccia l'umore non scende sotto <c>huntMood</c>, anche lontano dal sub. Il colore e l'intensità cambiano insieme, così il segnale si legge anche dove il
     /// rosso si confonde (luce rossa della torcia, daltonismo). I colori sono moltiplicatori lineari, come
     /// l'_EmissionColor salvato nel materiale: (8, 8, 8) = mappa per 8.
+    /// Con <see cref="CreatureStealth"/> (dal 2026-11-28, palette per appartenenza): un solo colore della specie in
+    /// tutti i livelli, il livello si legge da ritmo, forma e intensità della pulsazione; il rosso solo nello slancio.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CreatureGlow : MonoBehaviour
@@ -53,23 +56,29 @@ namespace Deeploration.Creatures
         [SerializeField, Min(0.1f)] private float responsiveness = 2f;
 
         [Header("Livelli stealth (quando presente CreatureStealth)")]
-        [Tooltip("Colore HDR in allerta Neutrale (blu).")]
-        [SerializeField, ColorUsage(false, true)] private Color neutralColor = new Color(1f, 3f, 10f);
+        [Tooltip("Colore HDR in allerta Neutrale: lo stesso colore della specie degli altri livelli, più tenue.")]
+        [SerializeField, ColorUsage(false, true)] private Color neutralColor = new Color(1.5f, 6f, 2.4f);
 
         [Tooltip("Pulsazione in Neutrale: x = frequenza (Hz), y = profondità (0..1).")]
         [SerializeField] private Vector2 neutralPulse = new Vector2(0.25f, 0.3f);
 
-        [Tooltip("Colore HDR in allerta Indaga (ambra).")]
-        [SerializeField, ColorUsage(false, true)] private Color investigateColor = new Color(10f, 5f, 0.8f);
+        [Tooltip("Colore HDR in allerta Indaga: stesso colore, più acceso.")]
+        [SerializeField, ColorUsage(false, true)] private Color investigateColor = new Color(2.5f, 10f, 4f);
 
         [Tooltip("Pulsazione in Indaga: x = frequenza (Hz), y = profondità (0..1).")]
-        [SerializeField] private Vector2 investigatePulse = new Vector2(0.8f, 0.4f);
+        [SerializeField] private Vector2 investigatePulse = new Vector2(1.2f, 0.6f);
 
-        [Tooltip("Colore HDR in allerta Attacco (rosso).")]
-        [SerializeField, ColorUsage(false, true)] private Color attackColor = new Color(16f, 1.5f, 1.5f);
+        [Tooltip("Nettezza degli impulsi in Indaga: 1 = onda morbida, di più = lampi brevi separati dal buio.")]
+        [SerializeField, Min(1f)] private float investigateSharpness = 4f;
+
+        [Tooltip("Colore HDR in allerta Attacco: stesso colore, il più acceso. Il rosso resta allo slancio (strikeColor).")]
+        [SerializeField, ColorUsage(false, true)] private Color attackColor = new Color(4f, 16f, 6.4f);
 
         [Tooltip("Pulsazione in Attacco: x = frequenza (Hz), y = profondità (0..1).")]
-        [SerializeField] private Vector2 attackPulse = new Vector2(2.5f, 0.5f);
+        [SerializeField] private Vector2 attackPulse = new Vector2(3f, 0.8f);
+
+        [Tooltip("Nettezza degli impulsi in Attacco (vedi investigateSharpness).")]
+        [SerializeField, Min(1f)] private float attackSharpness = 6f;
 
         [Tooltip("Tempo (s) di transizione di colore e ritmo al cambio di livello.")]
         [SerializeField, Min(0.01f)] private float levelBlendTime = 0.3f;
@@ -82,6 +91,10 @@ namespace Deeploration.Creatures
         private Color currentColor;
         private float currentFrequency;
         private float currentDepth;
+        private float currentSharpness = 1f;
+
+        /// <summary>A ogni picco della pulsazione (anche fuori schermo): il ritmo per il suono a tempo coi fotofori.</summary>
+        public event Action OnPulse;
 
         private void Awake()
         {
@@ -93,10 +106,11 @@ namespace Deeploration.Creatures
         private void OnEnable()
         {
             mood = 0f;
-            phase = Random.value * Mathf.PI * 2f;
+            phase = UnityEngine.Random.value * Mathf.PI * 2f;
             currentColor = neutralColor;
             currentFrequency = neutralPulse.x;
             currentDepth = neutralPulse.y;
+            currentSharpness = 1f;
         }
 
         private void LateUpdate()
@@ -108,6 +122,7 @@ namespace Deeploration.Creatures
             Color color;
             float frequency;
             float depth;
+            float sharpness = 1f;
             if (stealth != null)
             {
                 Color targetColor = stealth.Alert switch
@@ -126,14 +141,23 @@ namespace Deeploration.Creatures
                 currentColor = Color.Lerp(currentColor, targetColor, blend);
                 currentFrequency = Mathf.Lerp(currentFrequency, targetPulse.x, blend);
                 currentDepth = Mathf.Lerp(currentDepth, targetPulse.y, blend);
+                float targetSharpness = stealth.Alert switch
+                {
+                    StealthAlert.Investigate => investigateSharpness,
+                    StealthAlert.Attack => attackSharpness,
+                    _ => 1f
+                };
+                currentSharpness = Mathf.Lerp(currentSharpness, targetSharpness, blend);
                 color = currentColor;
                 frequency = currentFrequency;
                 depth = currentDepth;
+                sharpness = currentSharpness;
                 if (state == CreatureState.Hunt)
                 {
                     color = neutralColor;
                     frequency = neutralPulse.x;
                     depth = neutralPulse.y;
+                    sharpness = 1f;
                 }
             }
             else
@@ -165,9 +189,14 @@ namespace Deeploration.Creatures
                     break;
             }
 
+            // Picco della sinusoide a π/2 + 2πk: un evento per ogni picco attraversato in questo frame.
+            float before = Mathf.Floor((phase - Mathf.PI * 0.5f) / (2f * Mathf.PI));
             phase += frequency * 2f * Mathf.PI * dt;
+            if (Mathf.Floor((phase - Mathf.PI * 0.5f) / (2f * Mathf.PI)) > before) OnPulse?.Invoke();
             if (phase > 1000f) phase -= 2f * Mathf.PI * 159f;
             float wave = Mathf.Sin(phase);
+            // Sharpness 1 = sinusoide; di più = picchi stretti e buio fra uno e l'altro (stessa media di picco).
+            if (sharpness > 1.01f) wave = 2f * Mathf.Pow(0.5f + 0.5f * wave, sharpness) - 1f;
             if (strobe) wave = wave >= 0f ? 1f : -1f;
             float pulse = Mathf.Max(0.05f, 1f + depth * wave) * scale;
 

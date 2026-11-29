@@ -10,7 +10,7 @@
 Il viperfish della Z2 (Outpost minerario) diventa la sentinella di un puzzle stealth: il giocatore porta tre celle nucleari ai loro punti attraverso un prato di penne a chiazze, e due viperfish pattugliano la zona. Il predatore non ti sente più al buio: ti **vede**, solo nel suo campo visivo, quando c'è luce del sub (fascio, flash, cella presa o appena mossa, scia del prato) o quando ti muovi mentre ti sta già cercando. Il suo stato si legge sui fotofori, in modo diegetico: **neutrale** blu, **indaga** ambra, **attacco** rosso, ognuno con la sua pulsazione. Se resti immobile al buio o in rosso perde interesse e se ne va; se ti vede muovere ti si porta davanti e carica: il flash pieno nella finestra giusta lo respinge, altrimenti morde. Usato da: giocatore (lettura dei fotofori, luce rossa, flash), designer dall'Inspector (raggi, tempi, colori, zona di pattuglia). Design nel vault: `Flusso-Slice.md`, sezione «Chiusa 2 · tre celle sul prato del viperfish».
 
 ## Goals
-- `G1` **Tre stati leggibili.** Il viperfish è sempre in uno di tre livelli d'allerta (Neutrale, Indaga, Attacco) e i fotofori mostrano colore e ritmo di quel livello entro 0.5 s dal cambio: blu e pulsazione lenta, ambra e pulsazione media, rosso e lampeggio rapido. Mascella, esca e occhi seguono il livello (bocca socchiusa e occhi sul punto in Indaga, bocca aperta e occhi sul casco in Attacco).
+- `G1` **Tre stati leggibili.** Il viperfish è sempre in uno di tre livelli d'allerta (Neutrale, Indaga, Attacco) e i fotofori mostrano il ritmo di quel livello entro 0.5 s dal cambio. **Aggiornato il 2026-11-28 (palette per appartenenza, Art Direction):** un solo colore della specie, verde-acqua tendente al verde (diverso dal ciano dei lanternfish), in tutti i livelli: respiro lento e tenue, lampi brevi a 1.2 Hz, lampi serrati e più accesi a 3 Hz; il rosso solo nello slancio. Il sonaglio (`CreatureStealthAudio`) suona a ogni picco della pulsazione, quindi il livello si legge anche a orecchio. *Prima: blu e pulsazione lenta, ambra e pulsazione media, rosso e lampeggio rapido.* Mascella, esca e occhi seguono il livello (bocca socchiusa e occhi sul punto in Indaga, bocca aperta e occhi sul casco in Attacco).
 - `G2` **Vede solo nel campo visivo.** Uno stimolo luminoso del sub lo allerta solo se la **sorgente** è dentro il suo cono visivo (semi-angolo `viewHalfAngle`, default 60°, attorno al muso), entro la portata dello stimolo (quella che già calcola la sorgente, tagliata a `maxSightRange` 25 m) e in linea di vista libera. Per il fascio della torcia basta vedere la lampada: non serve che il fascio lo colpisca. Il rumore non lo allerta in nessuno stato.
 - `G3` **Cosa lo allerta.** Il fascio (Full, Low), qualunque flash, la cella nucleare **presa** oppure **in movimento entro 10 s dall'ultimo rilascio**, la scia del prato sotto il sub (portata della sorgente, 6 m). Una cella ferma, una cella che si assesta da sola, le luci dell'ambiente e la luce rossa non lo allertano. La cella lo mostra a colpo d'occhio: celeste spento quando non allerta, azzurro saturo e acceso quando allerta (2026-11-16, `Grabbable.AlertsCreatures`); il suono verrà dopo, sullo stesso segnale.
 - `G4` **Indaga.** Da Neutrale uno stimolo valido lo porta in Indaga: nuota a `investigateSpeed` verso l'ultimo punto visto, entro `inspectDistance` ci gira attorno guardandolo. Ogni nuovo stimolo valido aggiorna il punto; con due stimoli insieme sceglie il più vicino.
@@ -18,7 +18,7 @@ Il viperfish della Z2 (Outpost minerario) diventa la sentinella di un puzzle ste
 - `G6` **Movimento = attacco.** In Indaga, se vede il corpo del sub (cono, linea di vista, entro `motionSightRange` 12 m) muoversi oltre `motionThreshold` m/s (default 0.3, misurata sul tempo reale fra due controlli), passa ad Attacco. In Neutrale il movimento al buio non lo allerta. Girare la camera non è movimento.
 - `G7` **Attacca solo di fronte.** In Attacco nuota a `approachSpeed` (più veloce della camminata del sub) verso un punto davanti alla camera del sub, girandogli attorno senza passargli attraverso. **Entra** in Carica solo se è entro ±`frontAngle` (default 45°) dallo sguardo orizzontale del sub e con linea di vista libera fra testa e casco. Se il punto davanti è dentro la roccia prova angoli vicini e distanze più corte.
 - `G8` **Carica e flash.** In Carica resta fermo davanti al sub per `windupTime` s (default 0.8) poi scatta al casco; girare la camera durante la Carica non la annulla. Un **flash pieno** (sweet spot) durante Carica o Scatto lo respinge: fugge, torna Neutrale, niente attacchi per `repelCooldown` s (default 15). Flash debole o passaggio a Full non lo respingono. Se lo Scatto non colpisce entro 1.5 s torna in Attacco. Il morso ha gli effetti di oggi (`DiverBiteReceiver`), poi fuga e niente attacchi per `biteCooldown` s (default 20).
-- `G9` **Pattuglia di zona e uscite.** Ogni viperfish pattuglia attorno al proprio nido (punto di casa e raggio). L'Attacco finisce se per `attackGiveUpTime` s (default 8) non riesce a entrare in Carica (torna Indaga sull'ultimo punto) o se il sub è oltre 2 × `motionSightRange` (torna Neutrale). Due viperfish in due zone separate.
+- `G9` **Pattuglia di zona e uscite.** Ogni viperfish pattuglia attorno al proprio nido (punto di casa e raggio). L'Attacco finisce se per `attackGiveUpTime` s (default 8) non vede il casco (torna Indaga sull'ultimo punto; **dal 2026-11-28** finché lo vede non rinuncia, prima rinunciava dopo 8 s senza Carica) o se il sub è oltre 2 × `motionSightRange` (torna Neutrale). Due viperfish in due zone separate.
 - `G10` **Caccia ai lanternfish.** In Neutrale caccia ancora i lanternfish (`Hunt` di oggi), anche vicino a una cella ferma; si sazia e si allontana. Quando ne mangia uno compare una nuvola di sangue (particelle in un sistema condiviso, niente oggetti creati a runtime), oltre alla dissolvenza in bocca di oggi.
 - `G11` **Scala +35%.** Scala 1.35 sulla radice del prefab, distanze ricalibrate (valori in Componenti), morso e manovre corretti.
 
@@ -84,7 +84,7 @@ Il viperfish della Z2 (Outpost minerario) diventa la sentinella di un puzzle ste
 
 | ID | Goal | Dato / Quando | Atteso |
 |---|---|---|---|
-| T1 | G1 | Neutrale → Indaga → Attacco | Blu lento → ambra medio → rosso rapido, ogni cambio entro 0.5 s; bocca e occhi seguono |
+| T1 | G1 | Neutrale → Indaga → Attacco | Stesso verde-acqua: respiro lento → lampi a 1.2 Hz → lampi serrati a 3 Hz, ogni cambio entro 0.5 s; bocca e occhi seguono (dal 2026-11-28; prima blu → ambra → rosso) |
 | T2 | G2 | Torcia Full accesa alle spalle del viperfish, 10 m | Resta Neutrale |
 | T3 | G2 | Torcia Full nel suo cono a 10 m, tubatura in mezzo | Resta Neutrale |
 | T4 | G2, G4 | Torcia Full nel suo cono a 10 m, vista libera, fascio puntato a terra | Indaga, nuota verso la lampada |
@@ -100,7 +100,7 @@ Il viperfish della Z2 (Outpost minerario) diventa la sentinella di un puzzle ste
 | T14 | G6 | In Indaga, sub gira solo la camera | Resta Indaga |
 | T15 | G6 | Viperfish fuori inquadratura (LOD Mid), sub fermo | Nessun falso movimento: resta Indaga |
 | T16 | G7 | In Attacco, sub di spalle | Il viperfish gli gira attorno fino davanti, senza attraversarlo; nessuna carica da dietro |
-| T17 | G7, G9 | Sub che si gira di continuo per tenerlo alle spalle | Resta in Attacco girandogli attorno; dopo 8 s senza carica torna Indaga |
+| T17 | G7, G9 | Sub che si gira di continuo per tenerlo alle spalle | Resta in Attacco girandogli attorno finché lo vede (dal 2026-11-28; prima tornava Indaga dopo 8 s) |
 | T18 | G7 | Sub con la faccia contro una parete | Carica da un angolo vicino o a distanza più corta; altrimenti dopo 8 s torna Indaga |
 | T19 | G8 | Flash pieno durante la Carica | Fugge, Neutrale, niente attacchi per 15 s |
 | T20 | G8 | Flash debole o passaggio a Full durante la Carica | Il morso va a segno |
@@ -131,12 +131,26 @@ Il viperfish della Z2 (Outpost minerario) diventa la sentinella di un puzzle ste
 —
 
 Decise da Manu il 2026-11-14 (proposte approvate):
-1. **Sub che lo tiene alle spalle** (T17): resta in Attacco girandogli attorno e dopo 8 s senza riuscire a caricare torna Indaga.
+1. **Sub che lo tiene alle spalle** (T17): resta in Attacco girandogli attorno finché lo vede (deciso con Manu il 2026-11-28: le uscite sono il riparo nei tubicoli o il morso).
 2. **Flash fuori dall'attacco** (T24): in Neutrale e Indaga il flash lo allerta (Indaga sul punto del lampo); solo durante Carica e Scatto lo respinge.
 3. **Fotofori durante la caccia ai lanternfish**: colore di Neutrale, più luminosi.
-4. **Colore di Neutrale**: blu, distinto dal Cherenkov delle celle e dai lanternfish dalla pulsazione lenta.
+4. **Colore**: superato il 2026-11-28, un solo verde-acqua per tutti i livelli (vedi G1).
 
 ## Registro
 - 1.0 2026-11-14: prima versione, rivista con la critica di Antigravity (Argon, conversazione `cd5399f9`); approvata da Manu lo stesso giorno.
 - 1.1 2026-11-16: passi 3-5 implementati; inspectDistance 5.5 e investigateSpeed 1.2 su richiesta di Manu.
 - 1.2 2026-11-16: passi 6-7 implementati (scala 1.35, profilo ricalibrato, sangue in CreatureManager.Eat); passo 8 rimandato (nido di prova nel Crinale).
+
+## Revisione del 2026-11-28 (feedback dei docenti)
+
+Decisa con Manu dopo il feedback del docente di sound design («poco spaventoso, serve un movimento più scattante e imprevedibile») e del coordinatore di Art Direction (palette per appartenenza; un suono dell'immaginario collettivo che faccia capire subito il pericolo).
+
+- **Indaga:** se il sub si allontana dal pesce (entro 60° dalla direzione opposta) il movimento non lo fa attaccare e lo perde; verso di lui o di lato entro 12 m sì.
+- **Attacco:** non rinuncia finché vede il casco; si porta nel fascio della torcia (segue anche l'inclinazione della camera), ma il morso resta sul visore con gli effetti di sempre. Uscite: riparo nei tubicoli, morso con cooldown, distanza.
+- **Scatti:** avvicinamento a scatti e pause con zig-zag; niente finte cariche, la carica resta sempre uguale.
+- **Luce:** un solo colore della specie, stato dal ritmo della pulsazione, rosso solo nello slancio.
+- **Suono:** sonaglio a tempo coi fotofori, abbassato di tono e attutito: deve ricordare il serpente a sonagli solo vagamente. Clip sintetizzate provvisorie, sostituibili da Inspector.
+
+**Suoni (2026-11-29, playtest di Manu):** timbro per stato da registrazioni Freesound: sonaglio secco in Indaga, sibilo di serpente in Attacco, sibilo crescente nella carica, colpo sul morso (sibilo + impact + morso, impact 6 dB sotto il morso; evento `OnBite`). Passa-basso solo con la distanza. Zona sicura all'ingresso della Z2 con `ShelterVolume`.
+
+Dettagli e verifica: `documentation/Creatures.md` (`CreatureStealth`, `CreatureGlow`, `CreatureStealthAudio`).
