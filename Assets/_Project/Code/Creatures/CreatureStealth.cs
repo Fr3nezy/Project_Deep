@@ -136,6 +136,10 @@ namespace Deeploration.Creatures
         /// <summary>Vero durante carica e scatto (dopo <see cref="OnWindup"/>, fino al morso o al ritorno ad Approach).</summary>
         public bool IsCharging => alert == StealthAlert.Attack && attackPhase != AttackPhase.Approach;
 
+        /// <summary>Vero se il sub è entro <paramref name="distance"/> metri (falso senza sub o prima di Begin).</summary>
+        public bool IsPlayerWithin(float distance) =>
+            manager != null && manager.HasPlayer && (manager.PlayerPosition - transform.position).sqrMagnitude <= distance * distance;
+
         /// <summary>Ultimo punto in cui ha visto una luce del sub (il punto indagato).</summary>
         public Vector3 LastSeenPoint => lastSeen;
 

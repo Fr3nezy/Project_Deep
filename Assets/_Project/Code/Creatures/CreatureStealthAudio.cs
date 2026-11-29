@@ -5,9 +5,10 @@ namespace Deeploration.Creatures
     /// <summary>
     /// Voce del predatore stealth (viperfish): a ogni picco della pulsazione dei fotofori (<see cref="CreatureGlow.OnPulse"/>)
     /// suona un grano, così il livello d'allerta si legge dallo stesso ritmo con gli occhi e con le orecchie, e dal
-    /// timbro: muto in Neutrale, sonaglio secco in Indaga, sibilo di serpente in Attacco; all'inizio della carica un
+    /// timbro: in Neutrale un fruscio basso solo entro <c>presenceDistance</c> (si sente che è vicino), sonaglio secco in Indaga, sibilo di serpente in Attacco; all'inizio della carica un
     /// sibilo che cresce fino al morso, sul morso il colpo (morso e impact mixati in una clip); in carica e scatto i grani tacciono. Il passa-basso
-    /// (<c>lowPassCutoff</c>) cresce solo con la distanza: da vicino il sibilo tiene le alte frequenze. Clip vuota =
+    /// va da <c>nearCutoff</c> da vicino a <c>lowPassCutoff</c> a <c>maxDistance</c>, poi un riverbero subacqueo; corpo, acqua e taglio
+    /// degli alti stanno già nelle clip (viperfish_sfx.py). Clip vuota =
     /// suono sintetizzato (il colpo resta muto). Sul prefab accanto a <see cref="CreatureStealth"/> e
     /// <see cref="CreatureGlow"/>; regge il pool (iscrizione in OnEnable/OnDisable).
     /// </summary>
@@ -23,13 +24,24 @@ namespace Deeploration.Creatures
         [SerializeField] private AudioClip windupClip;
         [Tooltip("Sul morso: morso e impact mixati in una clip, subito dopo il sibilo della carica. Vuoto = muto.")]
         [SerializeField] private AudioClip strikeClip;
+        [Tooltip("In Neutrale, a ogni picco della pulsazione lenta (circa ogni 4 s), solo entro presenceDistance: fruscio basso " +
+                 "che dice che è vicino senza confondersi col sonaglio di Indaga. Vuoto = muto in Neutrale.")]
+        [SerializeField] private AudioClip presenceClip;
         [SerializeField, Range(0f, 1f)] private float volume = 0.8f;
         [Tooltip("Volume del sonaglio in Indaga rispetto all'Attacco.")]
         [SerializeField, Range(0f, 1f)] private float investigateVolume = 0.6f;
-        [Tooltip("Tono di ogni grano, scelto a caso fra minimo e massimo (variazione fra grani).")]
-        [SerializeField] private Vector2 pitchRange = new Vector2(0.95f, 1.1f);
-        [Tooltip("Frequenza di taglio (Hz) del passa-basso a maxDistance; da vicino il filtro è aperto (22 kHz).")]
+        [Tooltip("Volume del fruscio di presenza in Neutrale rispetto all'Attacco.")]
+        [SerializeField, Range(0f, 1f)] private float presenceVolume = 0.5f;
+        [Tooltip("Distanza (m) entro cui il fruscio di presenza suona in Neutrale.")]
+        [SerializeField, Min(1f)] private float presenceDistance = 12f;
+        [Tooltip("Tono di ogni grano, scelto a caso fra minimo e massimo: solo variazione fra grani, il tono è già abbassato nelle clip (viperfish_sfx.py).")]
+        [SerializeField] private Vector2 pitchRange = new Vector2(0.95f, 1.05f);
+        [Tooltip("Frequenza di taglio (Hz) del passa-basso da vicino. Gli alti sono già tagliati nelle clip: qui solo la distanza.")]
+        [SerializeField, Range(200f, 22000f)] private float nearCutoff = 8000f;
+        [Tooltip("Frequenza di taglio (Hz) del passa-basso a maxDistance.")]
         [SerializeField, Range(200f, 22000f)] private float lowPassCutoff = 1400f;
+        [Tooltip("Livello del riverbero subacqueo (mB, -10000 = spento; il preset Underwater di Unity usa 1700, molto bagnato). Il resto viene dal preset.")]
+        [SerializeField, Range(-10000f, 2000f)] private float reverbLevel = 0f;
         [Tooltip("Distanza (m) oltre cui non si sente.")]
         [SerializeField, Min(1f)] private float maxDistance = 30f;
 
@@ -40,6 +52,7 @@ namespace Deeploration.Creatures
         private CreatureGlow glow;
         private AudioSource source;
         private AudioLowPassFilter lowPass;
+        private AudioReverbFilter reverb;
 
         private void Awake()
         {
@@ -53,7 +66,9 @@ namespace Deeploration.Creatures
             source.maxDistance = maxDistance;
             source.dopplerLevel = 0f;
             lowPass = gameObject.AddComponent<AudioLowPassFilter>();
-            ApplyDistanceLowPass();
+            // Dopo il passa-basso: i filtri lavorano nell'ordine dei componenti, il riverbero riceve il suono già attutito.
+            reverb = gameObject.AddComponent<AudioReverbFilter>();
+            ApplyFilters();
             if (synthRattle == null)
             {
                 synthRattle = SynthRattle("Viperfish_Rattle", 0.22f, 0f);
@@ -78,18 +93,31 @@ namespace Deeploration.Creatures
 
         private void OnValidate()
         {
-            if (lowPass != null) ApplyDistanceLowPass();
+            if (lowPass != null) ApplyFilters();
         }
 
         // Curva del filtro sulla distanza normalizzata (0 = sorgente, 1 = maxDistance), cutoff normalizzato su 22 kHz.
-        private void ApplyDistanceLowPass() =>
-            lowPass.customCutoffCurve = AnimationCurve.Linear(0f, 1f, 1f, lowPassCutoff / 22000f);
+        private void ApplyFilters()
+        {
+            lowPass.customCutoffCurve = AnimationCurve.Linear(0f, nearCutoff / 22000f, 1f, lowPassCutoff / 22000f);
+            reverb.reverbPreset = AudioReverbPreset.Underwater;
+            // Con un preset attivo i campi singoli sono ignorati: User tiene i valori del preset e accetta il livello.
+            reverb.reverbPreset = AudioReverbPreset.User;
+            reverb.reverbLevel = reverbLevel;
+        }
 
         private void HandlePulse()
         {
             StealthAlert alert = stealth.Alert;
             // In carica e scatto parlano solo il sibilo della carica e il colpo: i grani li coprirebbero.
-            if (alert == StealthAlert.Neutral || stealth.IsCharging) return;
+            if (stealth.IsCharging) return;
+            if (alert == StealthAlert.Neutral)
+            {
+                if (presenceClip == null || !stealth.IsPlayerWithin(presenceDistance)) return;
+                source.pitch = Random.Range(Mathf.Min(pitchRange.x, pitchRange.y), Mathf.Max(pitchRange.x, pitchRange.y));
+                source.PlayOneShot(presenceClip, volume * presenceVolume);
+                return;
+            }
             source.pitch = Random.Range(Mathf.Min(pitchRange.x, pitchRange.y), Mathf.Max(pitchRange.x, pitchRange.y));
             AudioClip rattle = rattleClip != null ? rattleClip : synthRattle;
             if (alert == StealthAlert.Attack) source.PlayOneShot(attackClip != null ? attackClip : rattle, volume);

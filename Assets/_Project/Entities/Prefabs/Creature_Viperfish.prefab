@@ -243,10 +243,15 @@ MonoBehaviour:
   attackClip: {fileID: 8300000, guid: 974f3ececf6637649a72b6117cb68edd, type: 3}
   windupClip: {fileID: 8300000, guid: d684eb0b9d9c5074ba03f72a9d5d7424, type: 3}
   strikeClip: {fileID: 8300000, guid: 8d5c3894625358d4898e02bd2119f56e, type: 3}
-  volume: 0.8
+  presenceClip: {fileID: 8300000, guid: 058dbd956f9b6f344910186205c85307, type: 3}
+  volume: 0.6
   investigateVolume: 0.6
-  pitchRange: {x: 0.95, y: 1.1}
+  presenceVolume: 0.5
+  presenceDistance: 12
+  pitchRange: {x: 0.95, y: 1.05}
+  nearCutoff: 8000
   lowPassCutoff: 1400
+  reverbLevel: 0
   maxDistance: 30
 --- !u!1001 &7100336103650734969
 PrefabInstance:
