@@ -17,6 +17,8 @@ namespace Deeploration.Interaction
     {
         [SerializeField] private Camera playerCamera;
         [SerializeField] private KeyCode grabKey = KeyCode.Mouse0;
+        [Tooltip("Tasto di lancio dell'oggetto tenuto (Input Manager vecchio; col New Input System è il tasto destro).")]
+        [SerializeField] private KeyCode throwKey = KeyCode.Mouse1;
 
         [Tooltip("Distanza massima dalla camera per afferrare (m).")]
         [SerializeField, Min(0.5f)] private float grabDistance = 3f;
@@ -118,8 +120,30 @@ namespace Deeploration.Interaction
             pressed |= Input.GetKeyDown(grabKey);
             releasedKey |= Input.GetKeyUp(grabKey);
 #endif
+            bool throwPressed = false;
+#if ENABLE_INPUT_SYSTEM
+            if (Mouse.current != null) throwPressed |= Mouse.current.rightButton.wasPressedThisFrame;
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            throwPressed |= Input.GetKeyDown(throwKey);
+#endif
             if (pressed && held == null) TryGrab();
+            if (throwPressed) Throw();
             if (releasedKey) Release();
+        }
+
+        /// <summary>
+        /// Lancia l'oggetto tenuto lungo lo sguardo, se ha <see cref="Grabbable.ThrowSpeed"/> &gt; 0 (non leve e
+        /// cerniere). Ritorna true se l'ha lanciato.
+        /// </summary>
+        public bool Throw()
+        {
+            if (held == null || jointed || held.ThrowSpeed <= 0f) return false;
+            Rigidbody body = held.Body;
+            float speed = held.ThrowSpeed;
+            Release();
+            body.AddForce(playerCamera.transform.forward * speed, ForceMode.VelocityChange);
+            return true;
         }
 
         /// <summary>Afferra il Grabbable sotto il crosshair, se c'è entro grabDistance. Ritorna true se l'ha preso.</summary>

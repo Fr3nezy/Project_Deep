@@ -68,8 +68,8 @@ MonoBehaviour:
   tubeRadius: 0.03
   tubeSides: 6
   creatures: {fileID: 0}
-  noisePerSpeed: 4
-  quietSpeed: 0.3
+  noisePerSpeed: 8
+  quietSpeed: 2
   currentLength: 0
   noiseRadius: 0
 --- !u!33 &3576164977410747508

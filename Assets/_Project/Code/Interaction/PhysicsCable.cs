@@ -59,9 +59,9 @@ namespace Deeploration.Interaction
         [Tooltip("Manager delle creature che riceve il rumore. Vuoto = il primo in scena.")]
         [SerializeField] private CreatureManager creatures;
         [Tooltip("Metri di portata del rumore per ogni m/s del tratto di cavo che striscia sul fondo. 0 = muto.")]
-        [SerializeField, Min(0f)] private float noisePerSpeed = 4f;
-        [Tooltip("Velocità (m/s) sotto la quale il cavo che striscia non fa rumore.")]
-        [SerializeField, Min(0f)] private float quietSpeed = 0.3f;
+        [SerializeField, Min(0f)] private float noisePerSpeed = 8f;
+        [Tooltip("Velocità (m/s) sotto la quale il cavo che striscia non fa rumore. 2 = muto camminando con la spina (tratti a 1.5-1.8 m/s), rumoroso correndo (2.3-3.4) o a strattoni.")]
+        [SerializeField, Min(0f)] private float quietSpeed = 2f;
 
         [Header("Debug (sola lettura)")]
         [SerializeField] private float currentLength;

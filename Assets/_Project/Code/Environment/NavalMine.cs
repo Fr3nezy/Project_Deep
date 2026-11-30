@@ -71,6 +71,8 @@ namespace Deeploration.Environment
         [SerializeField] private CreatureProfile triggerProfile;
         [Tooltip("Se scoppiata da una creatura ricompare dopo rearmDelay. Falso = resta scoppiata (porta aperta).")]
         [SerializeField] private bool rearmAfterCreature;
+        [Tooltip("Metri aggiunti al contatto per le creature (testa e catena); non tocca il contatto mortale del diver.")]
+        [SerializeField, Min(0f)] private float creaturePadding;
         [Tooltip("Solo quando la fa scoppiare una creatura, prima di onDetonated: qui va ciò che il diver non deve aprire morendo.")]
         public UnityEvent onCreatureDetonated = new UnityEvent();
 
@@ -170,7 +172,8 @@ namespace Deeploration.Environment
             }
         }
 
-        // Creature della specie triggerProfile: contatto della sfera del corpo con la testa o con la catena.
+        // Creature della specie triggerProfile: contatto della sfera del corpo con la testa o con la catena, solo
+        // durante uno scatto (Strike): nuotando o scavando per conto suo non apre la porta da sola.
         private void UpdateCreatures()
         {
             if (creatures == null) creatures = FindAnyObjectByType<CreatureManager>();
@@ -181,11 +184,11 @@ namespace Deeploration.Environment
             for (int i = 0; i < list.Count; i++)
             {
                 Creature c = list[i];
-                if (c.Profile != triggerProfile) continue;
+                if (c.Profile != triggerProfile || c.State != CreatureState.Strike) continue;
                 Vector3 p = c.transform.position;
                 float body = triggerProfile.bodyRadius;
-                bool hitsHead = Vector3.Distance(p, center) - headRadius - body <= contactPadding;
-                bool hitsChain = Vector3.Distance(p, ClosestOnSegment(a, b, p)) - chainRadius - body <= contactPadding;
+                bool hitsHead = Vector3.Distance(p, center) - headRadius - body <= creaturePadding;
+                bool hitsChain = Vector3.Distance(p, ClosestOnSegment(a, b, p)) - chainRadius - body <= creaturePadding;
                 if (!hitsHead && !hitsChain) continue;
                 onCreatureDetonated.Invoke();
                 Detonate(rearmAfterCreature);

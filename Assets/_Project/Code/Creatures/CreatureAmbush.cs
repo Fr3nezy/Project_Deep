@@ -159,6 +159,10 @@ namespace Deeploration.Creatures
 
         private Vector3 noisePoint;
         private float noiseTime = float.NegativeInfinity;
+        private Vector3 lurePoint;
+        private float lureTime = float.NegativeInfinity;
+        private bool lureStrike;
+        private Vector3 lureLungeHead;
         private float cooldownUntil;
         private float warnUntil;
         private float nextTapTime;
@@ -201,6 +205,12 @@ namespace Deeploration.Creatures
 
         /// <summary>Istante dell'ultimo rumore sentito; -infinito se nessuno.</summary>
         public float LastNoiseTime => noiseTime;
+
+        /// <summary>Ultimo punto d'esca sentito (NoiseLure).</summary>
+        public Vector3 LastLurePoint => lurePoint;
+
+        /// <summary>True durante uno scatto (o la sua allerta) sull'esca invece che sul sub.</summary>
+        public bool IsLureStrike => lureStrike;
 
         /// <summary>Portata massima indizio lontano (m).</summary>
         public float FarClueDistance => farClueDistance;
@@ -248,7 +258,8 @@ namespace Deeploration.Creatures
             profile = owner.Profile;
             home = homePosition;
             leash = leashRadius;
-            noiseTime = float.NegativeInfinity;
+            noiseTime = lureTime = float.NegativeInfinity;
+            lureStrike = false;
             cooldownUntil = warnUntil = 0f;
             float now = Time.time;
             nextTapTime = now + Random.Range(tapInterval.x, tapInterval.y);
@@ -289,6 +300,7 @@ namespace Deeploration.Creatures
 
         // shortcut: sente solo il rumore del sub (FromPlayer); con la dimostrazione dell'isopode dovrà sentire anche
         // le creature, ma il viperfish che caccia emette rumore ogni 0.15 s e la farebbe scattare di continuo.
+        // Unica eccezione: il rumore non del sub rivolto solo alla sua specie (OnlySpecies) è un'esca (NoiseLure).
         private void Listen(float now)
         {
             Vector3 ear = new Vector3(position.x, floorY, position.z);
@@ -296,15 +308,82 @@ namespace Deeploration.Creatures
             for (int i = 0; i < stimuli.Count; i++)
             {
                 CreatureStimulus s = stimuli[i];
-                if (s.Category != StimulusCategory.Noise || !s.FromPlayer) continue;
+                if (s.Category != StimulusCategory.Noise) continue;
+                bool lure = !s.FromPlayer && ReferenceEquals(s.OnlySpecies, profile);
+                if (!s.FromPlayer && !lure) continue;
                 float reach = s.Radius * profile.hearingSensitivity;
                 if (FlatDistance(s.Position, ear) > reach) continue;
-                noisePoint = s.Position;
-                noiseTime = now;
+                if (lure)
+                {
+                    lurePoint = s.Position;
+                    lureTime = now;
+                }
+                else
+                {
+                    noisePoint = s.Position;
+                    noiseTime = now;
+                }
             }
         }
 
         private bool Heard(float now) => now - noiseTime <= noiseMemory;
+
+        // Il rumore del sub vince sull'esca.
+        private bool HeardLure(float now) => !Heard(now) && now - lureTime <= noiseMemory;
+
+        // Esca a portata dall'emersione e scatto libero fino a lei: niente controllo d'inquadratura, il sub guarda da lontano.
+        private bool CanStrikeLureFrom(Vector3 emerge) =>
+            FlatDistance(emerge, lurePoint) <= strikeRange && LurePathClear(emerge);
+
+        private Vector3 LureHead => lurePoint + Vector3.up * 0.4f;
+
+        // Come PathClear, ma si ferma prima dell'esca: il collider dell'esca e il fondale sotto di lei non contano.
+        private bool LurePathClear(Vector3 emerge)
+        {
+            Vector3 from = emerge + Vector3.up * 0.4f;
+            Vector3 delta = LureHead - from;
+            float distance = delta.magnitude - LureClearance;
+            if (distance <= 0f) return true;
+            return !Physics.SphereCast(from, profile.bodyRadius * 0.5f, delta.normalized, out _, distance,
+                manager.ObstacleMask, QueryTriggerInteraction.Ignore);
+        }
+
+        private const float LureClearance = 0.8f;
+
+        // La testa arriva oltre l'esca di mouthOffset: è la radice (il corpo) a finire sopra l'esca, e la radice è ciò
+        // che toccano le mine (NavalMine). Così una mina accanto all'esca scoppia davvero.
+        private void StrikeLure(float now)
+        {
+            lureStrike = true;
+            Vector3 across = lurePoint - position;
+            across.y = 0f;
+            across = across.sqrMagnitude > 1e-4f ? across.normalized : new Vector3(heading.x, 0f, heading.z).normalized;
+            lureLungeHead = LureHead + across * mouthOffset;
+            TriggerAttack(now);
+        }
+
+        // Posto nel fango a portata dell'esca, dal lato da cui arriva la lucertola.
+        private bool TryPlaceNearLure(out Vector3 spot)
+        {
+            spot = default;
+            Vector3 from = position - lurePoint;
+            from.y = 0f;
+            from = from.sqrMagnitude > 1e-4f ? from.normalized : Vector3.forward;
+            for (int r = 0; r < LureRings.Length; r++)
+            for (int i = 0; i < LureAngles.Length; i++)
+            {
+                Vector3 candidate = lurePoint + Quaternion.Euler(0f, LureAngles[i], 0f) * from * (strikeRange * LureRings[r]);
+                if (TryFloor(candidate, out Vector3 floor) && InZone(floor) && LurePathClear(floor))
+                {
+                    spot = floor;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static readonly float[] LureRings = { 0.5f, 0.8f, 0.3f };
+        private static readonly float[] LureAngles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f, 150f, -150f, 180f };
 
         private void StepBuried(float now, bool think)
         {
@@ -313,7 +392,13 @@ namespace Deeploration.Creatures
 
             UpdateBuriedAudio(now, emerge);
 
-            if (think && !Heard(now) && now >= cooldownUntil) Idle(now, emerge);
+            if (think && !Heard(now) && !HeardLure(now) && now >= cooldownUntil) Idle(now, emerge);
+            // L'esca ignora il cooldown: dopo uno scatto sul sub la lancia proprio chi è ancora lì vicino.
+            if (phase == AmbushPhase.Buried && think && HeardLure(now))
+            {
+                GoForLure(now, emerge);
+                return;
+            }
             if (phase != AmbushPhase.Buried || !think || !Heard(now) || now < cooldownUntil) return;
 
             if (CanStrikeFrom(emerge))
@@ -338,6 +423,22 @@ namespace Deeploration.Creatures
                     Play(warnClip, emerge, 0.4f);
                 }
             }
+        }
+
+        // Esca sentita: scatta se è a portata, se no scava fino a un posto nel fango vicino; irraggiungibile = la ignora.
+        private void GoForLure(float now, Vector3 emerge)
+        {
+            if (CanStrikeLureFrom(emerge))
+            {
+                StrikeLure(now);
+                return;
+            }
+            if (TryPlaceNearLure(out Vector3 spot) && FlatDistance(spot, emerge) > 1f)
+            {
+                StartBurrow(spot, burrowSpeed, now);
+                return;
+            }
+            lureTime = float.NegativeInfinity;
         }
 
         // Nessun rumore: ogni tanto cambia nascondiglio (esce e nuota) o si sposta di poco sotto il fango.
@@ -456,13 +557,14 @@ namespace Deeploration.Creatures
                 Enter(AmbushPhase.Buried, now);
                 Vector3 emerge = new Vector3(position.x, floorY, position.z);
                 if (Heard(now) && CanStrikeFrom(emerge)) TriggerAttack(now);
+                else if (HeardLure(now) && CanStrikeLureFrom(emerge)) StrikeLure(now);
             }
         }
 
         private void StepAlert(float now, float deltaTime)
         {
             speed = 0f;
-            Vector3 toNoise = noisePoint - position;
+            Vector3 toNoise = (lureStrike ? lurePoint : noisePoint) - position;
             toNoise.y = 0f;
             if (toNoise.sqrMagnitude > 1e-4f)
                 heading = Vector3.RotateTowards(heading, toNoise.normalized, 4f * Mathf.PI * deltaTime, 0f);
@@ -493,12 +595,14 @@ namespace Deeploration.Creatures
                     bitten = true;
                     Puff(headPos, 35); // nuvola di fango attorno alla testa all'arrivo
                     // niente MarkBite qui: chiuderebbe la mandibola di scatto proprio durante la tenuta a fauci aperte
-                    if (manager.HasPlayer) manager.ReportBite(creature);
+                    if (manager.HasPlayer && !lureStrike) manager.ReportBite(creature);
                 }
             }
 
             Camera cam = manager != null ? manager.ViewCamera : null;
-            Vector3 eye = cam != null ? cam.transform.position
+            // Sull'esca guarda avanti lungo lo scatto; sul sub guarda la camera.
+            Vector3 eye = lureStrike ? headPos + (targetHead - lungeStartPos)
+                : cam != null ? cam.transform.position
                 : (manager != null && manager.HasPlayer ? manager.PlayerPosition + Vector3.up * lungeTargetHeight : headPos + Vector3.forward);
             Vector3 toEye = eye - headPos;
             heading = toEye.sqrMagnitude > 1e-4f ? toEye.normalized : (cam != null ? -cam.transform.forward : Vector3.forward);
@@ -669,6 +773,7 @@ namespace Deeploration.Creatures
 
         private Vector3 GetLungeTargetHead()
         {
+            if (lureStrike) return lureLungeHead;
             Camera cam = manager != null ? manager.ViewCamera : null;
             if (cam != null)
                 return cam.transform.position + cam.transform.forward * faceDistance;
@@ -711,19 +816,26 @@ namespace Deeploration.Creatures
                     float distToTarget = Vector3.Distance(lungeStartPos, targetHead);
                     lungeDuration = Mathf.Max(0.2f, distToTarget / profile.strikeSpeed);
                     Camera camEye = manager != null ? manager.ViewCamera : null;
-                    Vector3 eyePt = camEye != null ? camEye.transform.position : targetHead;
+                    Vector3 eyePt = lureStrike || camEye == null ? targetHead : camEye.transform.position;
                     Vector3 initToEye = eyePt - lungeStartPos;
                     heading = initToEye.sqrMagnitude > 1e-4f ? initToEye.normalized : (camEye != null ? -camEye.transform.forward : Vector3.forward);
                     position = lungeStartPos - heading * mouthOffset;
                     speed = profile.strikeSpeed;
                     Puff(surface, 50); // nuvola grande di sedimento all'emersione fulminea
-                    if (attackClip != null && jumpscareSource != null)
+                    if (lureStrike)
+                    {
+                        // Scatto sull'esca: suono 3D nel punto, niente jumpscare 2D (il sub guarda da lontano)
+                        AudioClip clip = attackClip != null ? attackClip : debugSounds ? jumpscareClip : null;
+                        if (clip != null) AudioSource.PlayClipAtPoint(clip, surface, 1f);
+                    }
+                    else if (attackClip != null && jumpscareSource != null)
                         jumpscareSource.PlayOneShot(attackClip, 1.0f); // suono di design, anche senza debugSounds
                     else if (debugSounds && jumpscareClip != null && jumpscareSource != null)
                         jumpscareSource.PlayOneShot(jumpscareClip, 1.0f); // jumpscare 2D a pieno volume
                     break;
                 case AmbushPhase.Return:
-                    noiseTime = float.NegativeInfinity;
+                    noiseTime = lureTime = float.NegativeInfinity;
+                    lureStrike = false;
                     diveTarget = relocating ? RandomSpot(home, leash) : RandomSpot(position, returnRadius);
                     Vector3 approach = position - diveTarget;
                     approach.y = 0f;

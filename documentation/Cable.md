@@ -46,8 +46,8 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 | `tubeRadius` | float ≥ 0.005 | 0.03 | Raggio del tubo disegnato, m |
 | `tubeSides` | int 3–16 | 6 | Lati del tubo |
 | `creatures` | CreatureManager | null = il primo in scena | Chi riceve il rumore |
-| `noisePerSpeed` | float ≥ 0 | 4 | Metri di raggio del rumore per m/s oltre `quietSpeed` |
-| `quietSpeed` | float ≥ 0 | 0.3 | Sotto questa velocità il cavo che struscia è muto, m/s |
+| `noisePerSpeed` | float ≥ 0 | 8 (4 fino al 2026-11-29) | Metri di raggio del rumore per m/s oltre `quietSpeed` |
+| `quietSpeed` | float ≥ 0 | 2 (0.3 fino al 2026-11-29) | Sotto questa velocità il cavo che struscia è muto, m/s. 2 = muto camminando con la spina, rumoroso correndo o a strattoni (misure in *Verifica*) |
 | `currentLength` | float | — | Debug, sola lettura |
 | `noiseRadius` | float | — | Debug, raggio dell'ultimo rumore |
 
@@ -101,7 +101,8 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 - Spina ferma sul pendio dopo l'alzata (prima cadeva sotto il fondale).
 - Rumore: spinta della spina a 2.9 m/s → `NoiseRadius` 1.04 m in assestamento e uno stimolo `FromPlayer` nel manager.
 - `GrabSocket.Insert` chiamato da codice: spina nella presa, cavo posato 80.8 m su 100, `Excess` 0, eventi della presa partiti.
-- Non verificato: trascinamento a mano per 70 m tra le mine e sul pendio, resa del tubo in Game view, quanto il rumore del cavo svegli davvero le lucertole, rotazione strana della spina (non toccata).
+- Taratura del rumore (2026-11-29, decisione di Manu: il cavo «non deve strusciare continuamente, ma a seconda di come lo sposti», o se si corre): in Play, `Cavo_Z3_Ripetitore` con la spina cinematica trascinata 0.9 m sopra il fondale verso (−1, 0, −0.45) per 7 s a 1.45 m/s (camminata del sub con la spina, ×0.91) e 7 s a 2.55 m/s (corsa), primi 1.5 s di ogni tratto scartati. Velocità della particella più veloce a contatto: camminata mediana 1.49, p99 1.74, massimo 1.76 m/s; corsa mediana 2.62, p90 2.86, p99 3.42, massimo 6.78 (frusta del cavo), mai sotto 2.2. Con `quietSpeed` 0.3 il cavo faceva rumore nel 94% dei frame anche camminando (fino a 6 m). Con 2: camminata muta in tutti i frame misurati, corsa rumorosa in tutti; con `noisePerSpeed` 8 la corsa fa circa 5 m (p90 6.9 m, ×1.5 di udito della lucertola), uno strattone forte di più. Valori nel codice e in `CableReel.prefab`. Riprova coi valori nuovi e la velocità vera con la spina (4 kg, `massForHalfSpeed` 80 della scena → ×0.95): camminata a 1.52 m/s muta in 629 frame su 629; corsa a 2.67 m/s rumorosa in 628 su 628, raggio mediano 5.6 m, p90 6.4 m, massimo 29.6 m (strattone).
+- Non verificato: camminata a mano (la misura usa la spina cinematica, non il sub che nuota), trascinamento a mano per 70 m tra le mine e sul pendio, resa del tubo in Game view, quanto il rumore del cavo svegli davvero le lucertole, rotazione strana della spina (non toccata).
 
 ## Sistemi collegati
 [Interaction.md](Interaction.md), [Environment.md](Environment.md), [Landmark.md](Landmark.md).

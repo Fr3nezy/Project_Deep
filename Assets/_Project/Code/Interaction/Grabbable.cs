@@ -32,6 +32,8 @@ namespace Deeploration.Interaction
         [SerializeField] private GrabMode grabMode = GrabMode.Free;
         [Tooltip("Rigidità della molla che lo tiene dritto (pulsazione, rad/s). Solo KeepUpright.")]
         [SerializeField, Min(0f)] private float uprightFrequency = 8f;
+        [Tooltip("Velocità data dal lancio col tasto destro mentre lo si tiene (m/s). 0 = non si lancia.")]
+        [SerializeField, Min(0f)] private float throwSpeed;
 
         [Header("Fisica in acqua")]
         [Tooltip("Frazione della gravità che agisce sull'oggetto (1 = come fuori dall'acqua).")]
@@ -115,6 +117,8 @@ namespace Deeploration.Interaction
         /// <summary>Slot che tiene l'oggetto, o null. Lo scrive <see cref="GrabSocket"/>.</summary>
         public GrabSocket Holder { get; internal set; }
         public string PromptText => promptText;
+        /// <summary>Velocità del lancio (m/s); 0 = non si lancia.</summary>
+        public float ThrowSpeed => throwSpeed;
         public bool KeepsUpright => grabMode == GrabMode.KeepUpright;
 
         /// <summary>
