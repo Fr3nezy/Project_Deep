@@ -8,17 +8,17 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Leviathan
-  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Shader: {fileID: 4800000, guid: 4f10f6ecfad95624d96a6ef131ef2f99, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _FISH_DITHER
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 1
   m_CustomRenderQueue: -1
-  stringTagMap:
-    RenderType: Opaque
+  stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
   m_LockedProperties: 
@@ -86,8 +86,10 @@ Material:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
+    - _BendAmount: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
+    - _BodyLength: 0.31
     - _BumpScale: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
@@ -95,12 +97,22 @@ Material:
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
+    - _Dither: 1
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 1
+    - _Fade: 1
+    - _FinAmount: 1
+    - _FinAmplitude: 0.4
+    - _FinPhase: 0
+    - _FinWavelength: 10
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
+    - _GlowBoost: 0
+    - _HeadAmplitude: 0.12
+    - _HeadZ: 0.155
+    - _MaxLitBrightness: 8
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
@@ -108,10 +120,17 @@ Material:
     - _ReceiveShadows: 1
     - _Smoothness: 0.45
     - _SmoothnessTextureChannel: 0
+    - _SpecularAAThreshold: 0.2
+    - _SpecularAAVariance: 0.25
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+    - _SwimAmount: 1
+    - _SwimAmplitude: 0
+    - _SwimBend: 0
+    - _SwimPhase: 0
+    - _SwimWaves: 0.8
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1

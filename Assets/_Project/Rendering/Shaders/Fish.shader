@@ -9,6 +9,8 @@
 // the same per-instance values come from the _SchoolDraws buffer written by FishSchool.compute.
 // Surface: Substance Painter "Unity URP (Metallic)" maps: albedo with alpha (fin membranes are clipped,
 // optionally dithered), normal, metallic in R with smoothness in A, emission (photophores).
+// Fins: FinFlutter.hlsl ripples the fin membranes masked by vertex colour R, off by default (_FinAmplitude 0);
+// used by the Leviathan, whose own swim (FishSwim) is zeroed because SwimChain bends it with bones.
 // Fireflies: geometric specular anti-aliasing plus a cap on the lit colour (emission excluded), so the
 // mirror-like body does not flash single pixels under the torch.
 Shader "Deeplonauts/Fish"
@@ -47,6 +49,12 @@ Shader "Deeplonauts/Fish"
         _SwimBend ("Swim Bend (per instance, -1.6..1.6)", Float) = 0
         _GlowBoost ("Glow Boost (per instance, startle flash)", Float) = 0
         _Fade ("Fade (per instance, nest fade-in, 1 = opaque)", Float) = 1
+
+        [Header(Fin Flutter (vertex colour R mask))]
+        _FinAmplitude ("Fin Amplitude at the Edge (m, 0 = off)", Float) = 0
+        _FinWavelength ("Fin Wavelength along Z (m)", Float) = 10
+        _FinPhase ("Fin Phase (rad, driven from C#)", Float) = 0
+        _FinAmount ("Fin Amount (driven from C#)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -78,7 +86,13 @@ Shader "Deeplonauts/Fish"
             half _SpecularAAVariance;
             half _SpecularAAThreshold;
             half _MaxLitBrightness;
+            float _FinAmplitude;
+            float _FinWavelength;
+            float _FinPhase;
+            float _FinAmount;
         CBUFFER_END
+
+        #include "FinFlutter.hlsl"
 
         // Per-instance swim state written by Creature through a MaterialPropertyBlock.
         UNITY_INSTANCING_BUFFER_START(FishProps)
@@ -231,6 +245,7 @@ Shader "Deeplonauts/Fish"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 color : COLOR;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -258,6 +273,7 @@ Shader "Deeplonauts/Fish"
                 float3 positionOS = input.positionOS.xyz;
                 float3 normalOS = input.normalOS;
                 FishSwim(positionOS, normalOS);
+                FinFlutter(input.color.r, positionOS, normalOS);
                 VertexPositionInputs p = GetVertexPositionInputs(positionOS);
                 VertexNormalInputs n = GetVertexNormalInputs(normalOS, input.tangentOS);
                 output.positionCS = p.positionCS;
@@ -349,6 +365,7 @@ Shader "Deeplonauts/Fish"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 color : COLOR;
                 float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -368,6 +385,7 @@ Shader "Deeplonauts/Fish"
                 float3 positionOS = input.positionOS.xyz;
                 float3 normalOS = input.normalOS;
                 FishSwim(positionOS, normalOS);
+                FinFlutter(input.color.r, positionOS, normalOS);
                 float3 positionWS = TransformObjectToWorld(positionOS);
                 float3 normalWS = TransformObjectToWorldNormal(normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -416,6 +434,7 @@ Shader "Deeplonauts/Fish"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 color : COLOR;
                 float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -435,6 +454,7 @@ Shader "Deeplonauts/Fish"
                 float3 positionOS = input.positionOS.xyz;
                 float3 normalOS = input.normalOS;
                 FishSwim(positionOS, normalOS);
+                FinFlutter(input.color.r, positionOS, normalOS);
                 output.positionCS = TransformObjectToHClip(positionOS);
                 output.uv = input.uv;
                 return output;
@@ -471,6 +491,7 @@ Shader "Deeplonauts/Fish"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 color : COLOR;
                 float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -491,6 +512,7 @@ Shader "Deeplonauts/Fish"
                 float3 positionOS = input.positionOS.xyz;
                 float3 normalOS = input.normalOS;
                 FishSwim(positionOS, normalOS);
+                FinFlutter(input.color.r, positionOS, normalOS);
                 output.positionCS = TransformObjectToHClip(positionOS);
                 output.normalWS = TransformObjectToWorldNormal(normalOS);
                 output.uv = input.uv;

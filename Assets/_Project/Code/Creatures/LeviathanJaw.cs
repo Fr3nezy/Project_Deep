@@ -1,115 +1,146 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Deeploration.Creatures
 {
+    /// <summary>Pose della bocca del leviatano, con i nomi salvati in Blender (pannello LV_poses.py).</summary>
+    public enum LeviathanPose
+    {
+        /// <summary>Bocca ritratta all'indietro e chiusa: la posa base.</summary>
+        Idle,
+        /// <summary>Come Idle con la mandibola aperta di 11°: il respiro in pattuglia.</summary>
+        IdleOpen,
+        /// <summary>Death stare, inizio: bocca larga e appena aperta.</summary>
+        StareStart,
+        /// <summary>Death stare, fine: bordo più ricurvo, mandibola un po' più aperta.</summary>
+        StareEnd,
+        /// <summary>Fauci spalancate dello scatto.</summary>
+        Strike
+    }
+
     /// <summary>
-    /// Bocca del leviatano (Pelican Eel): due parametri da 0 a 1. <see cref="targetOpen"/> apre le fauci in verticale
-    /// (JawTop su, JawBot giù); <see cref="targetSpread"/> a 1 lascia la bocca allargata della posa di riposo, a 0 la
-    /// ristringe ripiegando all'indietro le ossa del bordo (UpperJaw*/LowerJaw*) attorno al muso.
-    /// Gli angoli sono negli assi della radice (X destra, Y alto, Z avanti) e convertiti negli assi locali di ogni osso
-    /// dalla posa di riposo, quindi non dipendono dal roll delle ossa di Blender. Scrive solo se il renderer è visibile.
-    /// Il <see cref="Leviathan"/> scrive i target; senza, si tarano a mano dall'Inspector in Play.
+    /// Bocca del leviatano (Pelican Eel) a pose: le pose della bocca fatte da Manu in Blender, esportate in
+    /// <see cref="poseData"/> dal pannello di LV_poses.py. Il <see cref="Leviathan"/> sceglie con
+    /// <see cref="SetPose"/> una posa o una miscela di due; le ossa la inseguono con <see cref="responsiveness"/>.
+    /// Ogni posa nel JSON è, per osso, la rotazione rispetto al rest nello spazio del modello Unity: in Awake diventa
+    /// una rotazione locale rispetto alla posa di riposo, così non dipende dal roll delle ossa.
+    /// Scrive le ossa solo se il renderer è visibile.
     /// </summary>
     public sealed class LeviathanJaw : MonoBehaviour
     {
-        [Tooltip("Osso della mascella superiore (JawTop), figlio della testa.")]
-        [SerializeField] private Transform jawTop;
-        [Tooltip("Osso della mandibola (JawBot), figlio della testa.")]
-        [SerializeField] private Transform jawBottom;
-        [Tooltip("Primi tratti del bordo, dal muso verso l'angolo della bocca (UpperJawL/R, LowerJawL/R).")]
-        [SerializeField] private Transform[] rim = new Transform[0];
-        [Tooltip("Secondi tratti del bordo, fino all'angolo della bocca (UpperJawEndL/R, LowerJawEndL/R).")]
-        [SerializeField] private Transform[] rimEnds = new Transform[0];
-
-        [Tooltip("Gradi di cui sale la mascella superiore a bocca spalancata.")]
-        [SerializeField, Range(0f, 60f)] private float topOpenAngle = 20f;
-        [Tooltip("Gradi di cui scende la mandibola a bocca spalancata.")]
-        [SerializeField, Range(0f, 80f)] private float bottomOpenAngle = 35f;
-        [Tooltip("Gradi di cui il bordo si ripiega all'indietro a bocca ristretta (targetSpread 0).")]
-        [SerializeField, Range(0f, 80f)] private float narrowAngle = 35f;
-        [Tooltip("Gradi in più per i secondi tratti del bordo a bocca ristretta.")]
-        [SerializeField, Range(0f, 45f)] private float narrowEndAngle = 10f;
-
-        [Tooltip("Apertura voluta: 0 chiusa, 1 spalancata.")]
-        [Range(0f, 1f)] public float targetOpen;
-        [Tooltip("Allargamento voluto: 1 la posa di riposo (larga), 0 ristretta all'indietro.")]
-        [Range(0f, 1f)] public float targetSpread = 1f;
-        [Tooltip("Velocità con cui apertura e allargamento inseguono i target (1/s).")]
+        [Tooltip("LV_JawPoses.json scritto da Blender (Pose bocca > Esporta per Unity).")]
+        [SerializeField] private TextAsset poseData;
+        [Tooltip("Modello importato (padre dello scheletro): lo spazio in cui sono scritte le pose.")]
+        [SerializeField] private Transform model;
+        [Tooltip("Velocità con cui le ossa inseguono la posa voluta (1/s).")]
         [Min(0.1f)] public float responsiveness = 2f;
         [Tooltip("Se assegnato, le ossa si scrivono solo quando è visibile.")]
         [SerializeField] private Renderer visibilityRenderer;
 
-        private struct Bone
+        [Serializable]
+        private sealed class PoseFile
         {
-            public Transform T;
-            public Quaternion Rest;
-            public Vector3 Axis;
-            public float Sign;
+            public string[] bones;
+            public PoseEntry[] poses;
         }
 
-        private Bone top, bottom;
-        private Bone[] rims, ends;
+        [Serializable]
+        private sealed class PoseEntry
+        {
+            public string name;
+            public float[] rotations;
+        }
 
-        /// <summary>Apertura attuale, 0-1.</summary>
-        public float Open { get; private set; }
-
-        /// <summary>Allargamento attuale, 0 ristretta - 1 riposo.</summary>
-        public float Spread { get; private set; } = 1f;
+        private Transform[] bones = new Transform[0];
+        private Quaternion[] rest;
+        // [posa][osso]: rotazione locale rispetto al riposo.
+        private Quaternion[][] deltas;
+        private Quaternion[] current, target;
 
         private void Awake()
         {
-            top = Make(jawTop, Vector3.right);
-            bottom = Make(jawBottom, Vector3.right);
-            rims = MakeAll(rim);
-            ends = MakeAll(rimEnds);
+            int poseCount = Enum.GetValues(typeof(LeviathanPose)).Length;
+            if (poseData == null || model == null)
+            {
+                Debug.LogWarning($"{name}: LeviathanJaw senza poseData o model, bocca ferma.", this);
+                enabled = false;
+                return;
+            }
+            PoseFile file = JsonUtility.FromJson<PoseFile>(poseData.text);
+            var byName = new Dictionary<string, Transform>();
+            foreach (Transform t in model.GetComponentsInChildren<Transform>(true)) byName.TryAdd(t.name, t);
+
+            int n = file.bones.Length;
+            bones = new Transform[n];
+            rest = new Quaternion[n];
+            // Rotazioni di riposo nello spazio del modello: le ossa sono ancora nella posa di riposo del prefab.
+            var restModel = new Dictionary<Transform, Quaternion>();
+            Quaternion toModel = Quaternion.Inverse(model.rotation);
+            for (int i = 0; i < n; i++)
+            {
+                if (!byName.TryGetValue(file.bones[i], out bones[i]))
+                    Debug.LogWarning($"{name}: osso {file.bones[i]} non trovato sotto {model.name}.", this);
+                else
+                {
+                    rest[i] = bones[i].localRotation;
+                    restModel[bones[i]] = toModel * bones[i].rotation;
+                }
+            }
+
+            deltas = new Quaternion[poseCount][];
+            for (int p = 0; p < poseCount; p++)
+            {
+                string poseName = ((LeviathanPose)p).ToString();
+                PoseEntry entry = Array.Find(file.poses, e => e.name == poseName);
+                if (entry == null) Debug.LogWarning($"{name}: posa {poseName} assente in {poseData.name}.", this);
+                deltas[p] = Deltas(entry, restModel, toModel);
+            }
+            current = (Quaternion[])deltas[0].Clone();
+            target = (Quaternion[])deltas[0].Clone();
         }
 
-        private Bone[] MakeAll(Transform[] bones)
+        // Rotazione nel modello della posa → rotazione locale rispetto al riposo, dal padre ai figli (l'ordine del
+        // JSON). Il figlio ha già dentro la rotazione del padre: posato = D × riposo, locale = padre posato⁻¹ × posato.
+        private Quaternion[] Deltas(PoseEntry entry, Dictionary<Transform, Quaternion> restModel, Quaternion toModel)
         {
-            var result = new Bone[bones.Length];
-            for (int i = 0; i < bones.Length; i++) result[i] = Make(bones[i], Vector3.up);
+            var result = new Quaternion[bones.Length];
+            var posed = new Dictionary<Transform, Quaternion>();
+            for (int i = 0; i < bones.Length; i++)
+            {
+                result[i] = Quaternion.identity;
+                Transform b = bones[i];
+                if (b == null || entry == null || entry.rotations.Length < (i + 1) * 4) continue;
+                var d = new Quaternion(entry.rotations[i * 4], entry.rotations[i * 4 + 1], entry.rotations[i * 4 + 2],
+                    entry.rotations[i * 4 + 3]);
+                Quaternion world = d * restModel[b];
+                posed[b] = world;
+                Quaternion parent = b.parent == null ? Quaternion.identity
+                    : posed.TryGetValue(b.parent, out Quaternion pp) ? pp : toModel * b.parent.rotation;
+                result[i] = Quaternion.Inverse(rest[i]) * (Quaternion.Inverse(parent) * world);
+            }
             return result;
         }
 
-        private Bone Make(Transform bone, Vector3 rootAxis)
+        /// <summary>Posa voluta: <paramref name="a"/> mescolata verso <paramref name="b"/> di <paramref name="t"/> (0-1).</summary>
+        public void SetPose(LeviathanPose a, LeviathanPose b, float t)
         {
-            if (bone == null) return default;
-            Quaternion relative = Quaternion.Inverse(transform.rotation) * bone.rotation;
-            // Lato del tratto: dalla punta (il figlio) se c'è, altrimenti dall'osso stesso. Il ripiegamento
-            // all'indietro è +Y per il lato destro (+X porta verso -Z) e -Y per il sinistro.
-            Vector3 probe = bone.childCount > 0 ? bone.GetChild(0).position : bone.position;
-            float side = transform.InverseTransformPoint(probe).x;
-            return new Bone
-            {
-                T = bone, Rest = bone.localRotation, Axis = Quaternion.Inverse(relative) * rootAxis,
-                Sign = side >= 0f ? 1f : -1f
-            };
+            if (deltas == null) return;
+            Quaternion[] da = deltas[(int)a], db = deltas[(int)b];
+            t = Mathf.Clamp01(t);
+            for (int i = 0; i < target.Length; i++) target[i] = Quaternion.Slerp(da[i], db[i], t);
         }
 
-        private void OnEnable()
-        {
-            Open = targetOpen;
-            Spread = targetSpread;
-        }
+        /// <summary>Posa voluta singola.</summary>
+        public void SetPose(LeviathanPose pose) => SetPose(pose, pose, 0f);
 
         private void LateUpdate()
         {
             float k = 1f - Mathf.Exp(-responsiveness * Time.deltaTime);
-            Open += (targetOpen - Open) * k;
-            Spread += (targetSpread - Spread) * k;
+            for (int i = 0; i < current.Length; i++) current[i] = Quaternion.Slerp(current[i], target[i], k);
             if (visibilityRenderer != null && !visibilityRenderer.isVisible) return;
-
-            Apply(top, -topOpenAngle * Open);
-            Apply(bottom, bottomOpenAngle * Open);
-            float narrow = 1f - Spread;
-            for (int i = 0; i < rims.Length; i++) Apply(rims[i], rims[i].Sign * narrowAngle * narrow);
-            for (int i = 0; i < ends.Length; i++) Apply(ends[i], ends[i].Sign * narrowEndAngle * narrow);
-        }
-
-        private static void Apply(Bone bone, float angle)
-        {
-            if (bone.T == null) return;
-            bone.T.localRotation = bone.Rest * Quaternion.AngleAxis(angle, bone.Axis);
+            for (int i = 0; i < bones.Length; i++)
+                if (bones[i] != null) bones[i].localRotation = rest[i] * current[i];
         }
     }
 }

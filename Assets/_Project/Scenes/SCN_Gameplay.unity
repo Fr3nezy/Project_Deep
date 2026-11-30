@@ -7443,6 +7443,7 @@ Transform:
   - {fileID: 1437031471}
   - {fileID: 1980610040}
   - {fileID: 963566035}
+  - {fileID: 804555315}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &89966435
@@ -107742,6 +107743,52 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3787220381419875564, guid: f7340eca240ee6b48a75fa0d969553c9, type: 3}
   m_PrefabInstance: {fileID: 803474371}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &804555314
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 804555315}
+  - component: {fileID: 804555316}
+  m_Layer: 0
+  m_Name: Warp_Z4_Leviatano (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &804555315
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804555314}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.98175484, z: -0, w: 0.19015127}
+  m_LocalPosition: {x: -1.38, y: -34.27, z: -218.18}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 89939628}
+  m_LocalEulerAnglesHint: {x: 0, y: -158.077, z: 0}
+--- !u!114 &804555316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804555314}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 445b5c1896451714c89e7c3c5f39c910, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.DevTools.DevWarpPoint
+  label: "Z4 Leviatano \xB7 Fronte"
+  order: 9
 --- !u!1001 &805922221
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -250546,6 +250593,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 589838369}
     - target: {fileID: 7359317808585262797, guid: 639f42b1f599178428f2c70c0301ee2a, type: 3}
+      propertyPath: diverLight
+      value: 
+      objectReference: {fileID: 2854084060834512307}
+    - target: {fileID: 7359317808585262797, guid: 639f42b1f599178428f2c70c0301ee2a, type: 3}
       propertyPath: diverOxygen
       value: 
       objectReference: {fileID: 2854084060834512334}
@@ -250557,6 +250608,10 @@ PrefabInstance:
       propertyPath: patrolRadius
       value: 20
       objectReference: {fileID: 0}
+    - target: {fileID: 8672810258778031779, guid: 639f42b1f599178428f2c70c0301ee2a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 9b9b263877d1fa1428e82a966212a700, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
