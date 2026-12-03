@@ -471,7 +471,8 @@ def sources_split(src_root):
         bpy.data.collections.remove(old)
     # flora dagli FBX del progetto: LOD2 basta per vedere lo scatter, Unity usa il prefab con i suoi LOD
     org = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Materials", "Environment", "Organisms"))
-    for cname, folder, base in (("ScatterSources_Bamboo", "BambooFan", "SM_BambooFan"), ("ScatterSources_Sponges", "GlassSponge", "SM_GlassSponge")):
+    for cname, folder, base in (("ScatterSources_Bamboo", "BambooFan", "SM_BambooFan"), ("ScatterSources_Sponges", "GlassSponge", "SM_GlassSponge"),
+                                ("ScatterSources_Crinoids", "Crinoid", "SM_Crinoid"), ("ScatterSources_Ceriantus", "Ceriantus", "SM_Ceriantus")):
         c = collection(cname, src_root)
         for v in "ABC":
             name = "%s_%s" % (base, v)
@@ -533,6 +534,14 @@ def main():
     layer("SCT_Sponges", flora, ng, cl, {"Collection": src["ScatterSources_Sponges"], "Maschera": m_sponges, "Densità": 0.25, "Seed": 5,
                                           "Regola": "Vicino", "Bersaglio": rocks, "Distanza min": 0.05, "Distanza max": 1.5,
                                           "Distanza minima": 0.4})
+    # flora della Z3 (2026-12-03): maschere nere, si dipingono a mano. crinoidi dove li dipingi (in Z3 le rocce di scatter sono poche), ceriantus lontano dalle rocce
+    m_crinoids = mask("Mask_Crinoids")
+    m_ceriantus = mask("Mask_Ceriantus")
+    layer("SCT_Crinoids", flora, ng, cl, {"Collection": src["ScatterSources_Crinoids"], "Maschera": m_crinoids, "Densità": 0.08, "Seed": 7,
+                                           "Distanza minima": 0.8, "Allinea alla normale": False})
+    layer("SCT_Ceriantus", flora, ng, cl, {"Collection": src["ScatterSources_Ceriantus"], "Maschera": m_ceriantus, "Densità": 0.05, "Seed": 8,
+                                            "Regola": "Lontano", "Bersaglio": rocks, "Distanza min": 0.5,
+                                            "Distanza minima": 1.2})
     # vecchio strato della prova in Z2: spento, non cancellato (si toglie a mano). L'export salta gli host hide_render.
     o = bpy.data.objects.get("Scatter_Z2")
     if o:

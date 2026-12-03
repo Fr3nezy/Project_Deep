@@ -93,3 +93,27 @@ MonoBehaviour:
     prefab: {fileID: 5280204275749093508, guid: 9e44c5ca8087af14ca312ae58659c756, type: 3}
     rotationOffset: {x: 0, y: 180, z: 0}
     enabled: 1
+  - sourceName: SM_Crinoid_A
+    prefab: {fileID: 2928233102353534312, guid: 5f6391617e859174ab0233a61c3538ed, type: 3}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    enabled: 1
+  - sourceName: SM_Crinoid_B
+    prefab: {fileID: 4367983134057062800, guid: f24be72b08eac6347a940526266c9676, type: 3}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    enabled: 1
+  - sourceName: SM_Crinoid_C
+    prefab: {fileID: 9073225846593271207, guid: c3dea2326c8fdba4eb826c441792022b, type: 3}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    enabled: 1
+  - sourceName: SM_Ceriantus_A
+    prefab: {fileID: 578952977435952673, guid: 7198130510f8d0f49942a13def447105, type: 3}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    enabled: 1
+  - sourceName: SM_Ceriantus_B
+    prefab: {fileID: 7234236641290235825, guid: e6bedf9003e9a484bba934cb202f8d7b, type: 3}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    enabled: 1
+  - sourceName: SM_Ceriantus_C
+    prefab: {fileID: 3106316463683062960, guid: 6baa34c14fe27e24db8629754ee2d1d3, type: 3}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    enabled: 1
