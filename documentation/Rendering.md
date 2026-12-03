@@ -1,5 +1,5 @@
 # Rendering — post-processing e finish analogico
-Ultima verifica: 2026-12-02
+Ultima verifica: 2026-12-03
 
 ## Scopo e confini
 Il look finale del gioco in due strati, entrambi sul Volume stack di URP:
@@ -22,6 +22,9 @@ Stato: **implementato e verificato in Play Mode** in `SCN_EnvDemo`. **Pianificat
 - `Assets/_Project/Rendering/PostFX/VP_Style_Analog.asset`: profilo B.
 - `Assets/_Project/Code/Rendering/SonarScanFeature.cs`: `ScriptableRendererFeature` della scansione del sonar.
 - `Assets/_Project/Rendering/Shaders/SonarScan.shader` (`Hidden/Deeplonauts/SonarScan`): scansione a schermo intero dalla depth.
+- `Assets/_Project/Code/Rendering/BiomeAtmosphere.cs` (2026-12-03): override di Volume con nebbia e luce ambiente di un bioma.
+- `Assets/_Project/Code/Rendering/BiomeAtmosphereDriver.cs` (2026-12-03): scrive su `RenderSettings` e sullo sfondo della camera l'atmosfera dei Volume dei biomi in cui si trova la camera.
+- `Assets/_Project/Rendering/PostFX/VP_Biome_Z0Z1_Center.asset`, `VP_Biome_Z2_Viperfish.asset`, `VP_Biome_Z3_Lizardfish.asset`, `VP_Biome_Z4_Leviathan.asset` (2026-12-03): profili con il solo `BiomeAtmosphere`.
 - `Assets/Settings/PC_Renderer.asset`: contiene le istanze di `AnalogLookFeature` e `SonarScanFeature` (dopo `ScreenSpaceAmbientOcclusion`).
 
 ## Dipendenze e flusso dati
@@ -81,12 +84,23 @@ flowchart TD
 - API pubbliche: gli override di `ScriptableRendererFeature`.
 - Riferimenti obbligatori: lo shader e la depth texture (`PC_RPAsset` ha `Depth Texture` attiva). Senza shader la feature non fa nulla. Colore, spessori e griglia si regolano sul `SonarPing`, non sulla feature.
 
+### BiomeAtmosphere *(2026-12-03)*
+- Responsabilità: dati dell'atmosfera di un bioma, `[VolumeComponentMenu("Deeplonauts/Biome Atmosphere")]`. Nessuna render feature lo disegna: lo legge `BiomeAtmosphereDriver`.
+- Campi: `ColorParameter fogColor` (default (0, 0.057, 0.113), la nebbia della scena di gioco), `ClampedFloatParameter fogDensity` (0.065, 0–0.3, nebbia `ExponentialSquared`), `ColorParameter ambientColor` (default (0.005, 0.01, 0.018)). Nei profili tutti con `overrideState` vero.
+
+### BiomeAtmosphereDriver *(2026-12-03)*
+- Responsabilità e ciclo di vita: solo in Play (niente `ExecuteAlways`: in edit mode scriverebbe i `RenderSettings` della scena). In `LateUpdate`, quando `VolumeManager.instance.isInitialized`, crea al primo frame uno stack suo (`VolumeManager.CreateStack`), lo aggiorna con `VolumeManager.instance.Update(stack, camera.transform, volumeMask)` e copia `fogColor` in `RenderSettings.fogColor` e `Camera.backgroundColor`, `fogDensity` in `RenderSettings.fogDensity`, `ambientColor` in `RenderSettings.ambientLight`. Stack proprio perché quello condiviso in Editor lo aggiorna anche la Scene view. `OnDestroy` distrugge lo stack.
+- Campi Inspector: `Camera targetCamera` (vuoto = `Camera.main`, risolta al primo frame), `LayerMask volumeMask` (default `1` nel codice; in scena `Ignore Raycast`).
+- API pubbliche: nessuna.
+- Senza Volume dei biomi lo stack dà i default di `BiomeAtmosphere`, cioè la nebbia di sempre.
+
 ## Setup in Unity
 1. `PC_Renderer` → Add Renderer Feature → `AnalogLookFeature` (già presente).
 2. Una scena con due Volume globali: A a priorità 0, B a priorità 10, con i profili in `Assets/_Project/Rendering/PostFX/`.
 3. La camera deve avere il post-processing attivo.
 4. Il profilo B contiene l'override `Analog Look` con `intensity` 1.
 5. Scansione del sonar: `PC_Renderer` → `SonarScanFeature` (già presente, shader assegnato); i parametri sul `SonarPing` della scena.
+6. Atmosfere dei biomi: un GameObject con `BiomeAtmosphereDriver` e figli con `Volume` sul layer `Ignore Raycast` (`volumeMask` dello stesso layer): uno globale a priorità 0 per la base, gli altri locali con `BoxCollider` trigger, priorità 1 e `blendDistance`. Il layer tiene i box fuori dai raycast di gioco: l'unico che colpiva i trigger su tutti i layer era `PlayerInteraction`, a cui `Ignore Raycast` è stato tolto. Un nuovo bioma: duplicare un `Atmo_*`, nuovo profilo `VP_Biome_*`, box e colori.
 
 Valori dei profili al 2026-10-07 (misurati con una luminosità media pari a quella della scena prima dei filtri, entro il 3%):
 - A: contrasto 0, saturazione −10, post exposure +0.11, vignette 0.24, lens distortion 0.12, aberrazione cromatica 0.12, grana `Thin1` 0.2, split toning con ombre ciano.
@@ -98,6 +112,15 @@ Valori dei profili al 2026-10-07 (misurati con una luminosità media pari a quel
 `SCN_Gameplay` (al 2026-10-09): gli stessi due Volume (`PostFX_Base_Helmet` priorità 0, `PostFX_Style_Analog` priorità 10); i vecchi Volume globali sono stati rimossi. Camera e luci allineate a `SCN_EnvDemo`: sfondo a tinta unita uguale al colore della nebbia (0, 0.057, 0.113) al posto dello skybox procedurale, nebbia Exponential Squared con densità 0.065, Directional Light a 0.03. Far clip della camera del player a 800, per tenere nel frustum la torre-landmark a circa 600 m (vedi [Landmark.md](Landmark.md)).
 
 `SCN_Intro` non usa ancora questi profili.
+
+`SCN_Gameplay`, atmosfere dei biomi (2026-12-03): `World/BiomeAtmosphere` con `BiomeAtmosphereDriver` (`volumeMask` = `Ignore Raycast`) e 4 figli sul layer `Ignore Raycast`. Ambiente = nebbia × 0.16 (rapporto della scena di prima). Colori più saturi di quanto servirebbe perché il grading toglie 50 di saturazione.
+
+| Volume | Profilo | Forma | Nebbia (lineare) | Densità | Blend |
+|---|---|---|---|---|---|
+| `Atmo_Z0Z1_Center` | `VP_Biome_Z0Z1_Center` | globale, priorità 0 | petrolio (0, 0.075, 0.115) | 0.065 | — |
+| `Atmo_Z2_Viperfish` | `VP_Biome_Z2_Viperfish` | box centro (77.5, 40, −125), 115 × 200 × 90, priorità 1 | verde torbido (0.03, 0.085, 0.035) | 0.085 | 20 m |
+| `Atmo_Z3_Lizardfish` | `VP_Biome_Z3_Lizardfish` | box centro (−92.5, 40, −183.5), 115 × 200 × 97 (fino a z −232, Vedetta compresa) | viola (0.075, 0.035, 0.13) | 0.06 | 20 m |
+| `Atmo_Z4_Leviathan` | `VP_Biome_Z4_Leviathan` | box centro (−20, 40, −292.5), 200 × 200 × 95 (da z −245) | pece (0.006, 0.007, 0.010) | 0.075 | 10 m (non arriva alla Vedetta) |
 
 ## Estensione del sistema
 - Altre varianti di stile: un nuovo profilo con priorità maggiore di A.
@@ -113,6 +136,8 @@ Valori dei profili al 2026-10-07 (misurati con una luminosità media pari a quel
 - La scansione attraversa la geometria come una sfera: colora anche superfici che la sorgente non "vede" (dietro rocce). Voluto per leggibilità, non coerente con l'ombra del riparo.
 - Superfici trasparenti (neve marina, vetri) non scrivono depth: la scansione le salta e colora ciò che sta dietro.
 
+- Atmosfere dei biomi: `Landmark.shader` sfuma verso un `_FarColor` fisso per materiale, quindi da lontano torri e luci non prendono il colore della nebbia del bioma (in Z4 la differenza col nero pece è massima). I box sono rettangoli a occhio sulle zone del 2026-12-03: se la mappa cambia vanno spostati a mano. La nebbia cambia con la camera, non con ciò che si guarda: da Z1 la Z4 si vede con la nebbia della Z1.
+
 ## Verifica
 Eseguita il 2026-10-07 in Unity 6000.3.19f1 (URP 17.3.0):
 - compilazione senza errori, shader senza messaggi;
@@ -120,6 +145,8 @@ Eseguita il 2026-10-07 in Unity 6000.3.19f1 (URP 17.3.0):
 - Game View in Play Mode con A+B e con solo A: entrambi leggibili, rocce e neve marina distinguibili con la posterizzazione accesa.
 
 Scansione del sonar, 2026-12-02 (Unity 6000.3.19f1, edit mode): compilazione e shader senza messaggi; feature aggiunta a `PC_Renderer`; `Camera.Render` della camera del player vicino alla Vedetta con fronte a 30 m: con la scansione cambia il 21% dei pixel (7727 di 230400 con scarto forte). **Non visto in Play Mode** né giudicato da Manu.
+
+Atmosfere dei biomi, 2026-12-03 (Play, da codice): compilazione senza errori; `BiomeAtmosphereDriver.LateUpdate` chiamato con una camera sonda in 9 punti. Z0 (−18, −8, −85) base; Z2 ai tubi d'ingresso e al centro verde 0.085; 10 m fuori dal box Z2 a metà sfumatura ((0.023, 0.083, 0.055), 0.080); bunker, Vedetta e O₂ d'ingresso della Z3 viola 0.06; Z4 al leviatano e in fondo pece 0.075; sfondo della camera sempre uguale alla nebbia. **Non visto a schermo**: resa dei colori dopo il grading, da giudicare in Play.
 
 ## Sistemi collegati
 - [EnvironmentShading.md](EnvironmentShading.md): shader che questi effetti elaborano.

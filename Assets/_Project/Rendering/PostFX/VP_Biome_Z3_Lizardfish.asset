@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-4894414943377526351
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c838f26cc33250a4f90bd91bd0f0ecd9, type: 3}
+  m_Name: BiomeAtmosphere
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Rendering.BiomeAtmosphere
+  active: 1
+  fogColor:
+    m_OverrideState: 1
+    m_Value: {r: 0.075, g: 0.035, b: 0.13, a: 1}
+  fogDensity:
+    m_OverrideState: 1
+    m_Value: 0.06
+  ambientColor:
+    m_OverrideState: 1
+    m_Value: {r: 0.012, g: 0.0056, b: 0.020799998, a: 0.16}
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7fd9488000d3734a9e00ee676215985, type: 3}
+  m_Name: VP_Biome_Z3_Lizardfish
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
+  components:
+  - {fileID: -4894414943377526351}
