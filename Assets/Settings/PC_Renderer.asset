@@ -1,5 +1,20 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-5632173700087258046
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eef1b019318ce56489efea2b6878e977, type: 3}
+  m_Name: SonarScan
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Rendering.SonarScanFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: 06914e6c54019fd48b54afb352af1db9, type: 3}
+  passEvent: 550
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27,7 +42,8 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: 7833122117494664109}
   - {fileID: 8726012123231129831}
-  m_RendererFeatureMap: ad6b866f10d7b46ce790f12ecb051979
+  - {fileID: -5632173700087258046}
+  m_RendererFeatureMap: ad6b866f10d7b46ce790f12ecb0519794264003ddc7fd6b1
   m_UseNativeRenderPass: 1
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}

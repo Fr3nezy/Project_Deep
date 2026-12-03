@@ -89,6 +89,14 @@ namespace Deeploration.Player
         /// <summary>Moltiplicatore della velocità di camminata e corsa (1 = normale). Lo abbassa il grab di oggetti pesanti.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>
+        /// Velocità di salita (m/s) su una scala a pioli; 0 = locomozione normale. Con valore &gt; 0 la gravità è
+        /// sospesa e avanti sale, indietro scende; guardando in basso (oltre ~30°) i versi si invertono, così dall'alto
+        /// si scende nella botola andando avanti. La camminata resta: in cima ci si gira e si cammina sul pavimento.
+        /// La imposta <see cref="Deeploration.Environment.Ladder"/>.
+        /// </summary>
+        public float ClimbSpeed { get; set; }
+
         /// <summary>Emesso quando un piede tocca il fondale. Aggancio per il suono dei passi.</summary>
         public event System.Action OnFootstep;
 
@@ -145,6 +153,13 @@ namespace Deeploration.Player
 
         private void ApplyGravity()
         {
+            if (ClimbSpeed > 0f)
+            {
+                bool lookingDown = cameraTarget != null && cameraTarget.forward.y < -0.5f;
+                verticalVelocity = input.move.y * ClimbSpeed * (lookingDown ? -1f : 1f);
+                return;
+            }
+
             if (grounded && verticalVelocity < 0f)
             {
                 verticalVelocity = -2f;

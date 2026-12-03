@@ -67,6 +67,8 @@ namespace Deeploration.Creatures
         private readonly List<CreatureStimulus> stimuli = new List<CreatureStimulus>();
         private readonly List<CreatureStimulus> pulses = new List<CreatureStimulus>();
         private readonly List<float> pulseEnds = new List<float>();
+        private readonly List<Vector4> noiseMasks = new List<Vector4>();
+        private readonly List<float> noiseMaskEnds = new List<float>();
         private readonly List<Creature> eaten = new List<Creature>();
         private readonly Plane[] frustum = new Plane[6];
         private readonly Plane[] hiddenFrustum = new Plane[6];
@@ -233,6 +235,31 @@ namespace Deeploration.Creatures
             pulseEnds.Add(Time.time + duration);
         }
 
+        /// <summary>
+        /// Copre il rumore del sub entro <paramref name="radius"/> m da <paramref name="center"/> per
+        /// <paramref name="duration"/> secondi (il ping della Vedetta): in quella sfera il rumore del sub non entra
+        /// negli stimoli. Chi emette rumori del sub che durano (impulsi) deve chiedere <see cref="IsPlayerNoiseMasked"/>
+        /// prima di emetterli, perché un impulso lanciato sotto copertura resterebbe udibile dopo.
+        /// </summary>
+        public void MaskPlayerNoise(Vector3 center, float radius, float duration)
+        {
+            noiseMasks.Add(new Vector4(center.x, center.y, center.z, radius));
+            noiseMaskEnds.Add(Time.time + duration);
+        }
+
+        /// <summary>True se in questo istante il rumore del sub in <paramref name="point"/> è coperto.</summary>
+        public bool IsPlayerNoiseMasked(Vector3 point)
+        {
+            float now = Time.time;
+            for (int i = 0; i < noiseMasks.Count; i++)
+            {
+                if (now >= noiseMaskEnds[i]) continue;
+                Vector4 m = noiseMasks[i];
+                if ((point - new Vector3(m.x, m.y, m.z)).sqrMagnitude <= m.w * m.w) return true;
+            }
+            return false;
+        }
+
         private void Start()
         {
             if (viewCamera == null) viewCamera = Camera.main;
@@ -350,6 +377,20 @@ namespace Deeploration.Creatures
                 pulseEnds[i] = pulseEnds[last];
                 pulses.RemoveAt(last);
                 pulseEnds.RemoveAt(last);
+            }
+
+            if (noiseMasks.Count > 0)
+            {
+                for (int i = noiseMasks.Count - 1; i >= 0; i--)
+                {
+                    if (now < noiseMaskEnds[i]) continue;
+                    noiseMasks.RemoveAt(i);
+                    noiseMaskEnds.RemoveAt(i);
+                }
+                for (int i = stimuli.Count - 1; i >= 0; i--)
+                    if (stimuli[i].FromPlayer && stimuli[i].Category == StimulusCategory.Noise &&
+                        IsPlayerNoiseMasked(stimuli[i].Position))
+                        stimuli.RemoveAt(i);
             }
 
             BuildNeighbourGrid();

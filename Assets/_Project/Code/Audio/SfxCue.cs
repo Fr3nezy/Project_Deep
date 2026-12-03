@@ -31,7 +31,10 @@ namespace Deeploration.Audio
         }
 
         /// <summary>Suona un clip a caso (mai lo stesso due volte di fila se ce n'è più d'uno).</summary>
-        public void Play()
+        public void Play() => Play(1f);
+
+        /// <summary>Come <see cref="Play()"/>, col volume moltiplicato per <paramref name="volumeScale"/>.</summary>
+        public void Play(float volumeScale)
         {
             if (source == null || clips == null || clips.Length == 0) return;
             int i = Random.Range(0, clips.Length);
@@ -39,7 +42,7 @@ namespace Deeploration.Audio
             last = i;
             if (clips[i] == null) return;
             source.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
-            source.PlayOneShot(clips[i], volume);
+            source.PlayOneShot(clips[i], volume * volumeScale);
         }
     }
 }

@@ -20,12 +20,12 @@ Non gestisce l'ambiente (`Ambience_Abyss`, `AudioSource` in loop in scena), le v
 ### SfxCue
 - **Responsabilità e ciclo di vita**: `MonoBehaviour` sealed, namespace `Deeploration.Audio`. In `Awake()` aggiunge al proprio oggetto un `AudioSource` (`playOnAwake` falso, `spatialBlend` dal campo, rolloff lineare, `minDistance` 1, `maxDistance` dal campo, doppler 0). `Play()` sceglie un clip a caso (mai lo stesso due volte di fila se ce n'è più d'uno), applica uno scarto casuale di pitch e lo suona con `PlayOneShot(clip, volume)`: più `Play()` ravvicinati si sovrappongono.
 - **Campi Inspector**: `AudioClip[] clips` (vuoto = muto), `float volume` (`0.7`, 0..1), `float pitchJitter` (`0.05` = ±5%, 0..0.3), `float spatialBlend` (`1`; 0 = suono della tuta in 2D, 1 = nel mondo in 3D), `float maxDistance` (`25` m, oltre non si sente).
-- **API pubbliche**: `void Play()`.
+- **API pubbliche**: `void Play()` (= `Play(1f)`), `void Play(float volumeScale)` (dal 2026-12-02: volume del cue moltiplicato per `volumeScale`).
 - **Riferimenti**: nessuno obbligatorio. Un clip `null` nell'array salta quel `Play()`. Su un oggetto disattivato non suona: per oggetti che si spengono quando l'evento scatta (es. il modulo luce rossa raccolto) il cue va su un oggetto che resta acceso.
 
 ### PlayerSfx
 - **Responsabilità e ciclo di vita**: `MonoBehaviour` sealed, namespace `Deeploration.Audio`. In `Awake()` risolve i riferimenti vuoti: `DiverController` e `PlayerGrab` nei genitori, `DiverFlashlight` con `FindFirstObjectByType`. In `OnEnable`/`OnDisable` si iscrive/disiscrive a `OnFootstep`, `OnModeChanged`, `OnGrabbed` e suona il `SfxCue` corrispondente.
-- **Campi Inspector**: `DiverController diver`, `DiverFlashlight flashlight`, `PlayerGrab grab` (vuoti = cercati), `SfxCue footstep`, `SfxCue torchClick`, `SfxCue grabbed` (vuoto = quel suono spento).
+- **Campi Inspector**: `DiverController diver`, `DiverFlashlight flashlight`, `PlayerGrab grab` (vuoti = cercati), `SfxCue footstep`, `SfxCue torchClick`, `SfxCue grabbed` (vuoto = quel suono spento), `float maskedFootstepVolume` (`0.25`, 0..1, dal 2026-12-02: volume dei passi mentre il ping della Vedetta copre il sub), `CreatureManager creatures` (vuoto = `FindFirstObjectByType`; senza, i passi restano a volume pieno).
 - **API pubbliche**: nessuna.
 - **Riferimenti**: senza un riferimento risolto il suo suono non parte; nessun errore.
 
@@ -42,6 +42,8 @@ Costruiti con `C:/Users/manue/Desktop/Deeplonauts/Audio/SFX_Build/build_sfx.py` 
 | `SFX_Step_00`..`04` | `footstep_concrete_00N` + `impactSoft_medium_00N` | pitch 0.72, passa-basso 1100 Hz |
 | `SFX_Torch_Click` | `switch_002` | pitch 0.85, 3500 Hz |
 | `SFX_Grab` | `impactPlate_light_001` + `cloth2` | pitch 0.8 |
+| `SFX_Sonar_Ping` (5.5 s, rifatto 2026-12-03) | Freesound 12677 Peter_Gross `sonar_pings` (CC0, sonar attivo reale a 625 Hz, in `Desktop/Deeplonauts/Audio`) | solo il primo dei due ping (1.95 s), pitch originale, passa-basso 1800 Hz, 3 echi a 0.8/1.7/2.7 s sempre più bassi e scuri; script `SFX_Build/sonar_sfx.py` (la versione con la campana Kenney è in `Deeplonauts/_Archive`) |
+| `SFX_Sonar_Hit` (1.6 s, 2026-12-02) | `impactPlate_heavy_001` + `impactMetal_heavy_003` a 0.03 s | pitch 0.55 / 0.45, passa-basso 900 / 700 Hz; `sonar_sfx.py` |
 | `SFX_Exit_Jump` (2.6 s) | spinta `cloth3` + `impactSoft_medium_002` a 0.3 s; atterraggio `impactSoft_heavy_001` + `footstep_snow_002` + `impactMetal_light_002` a 1.85 s | atterraggio cucito nel clip a `crouchDuration` 0.45 + `jumpDuration` 1.4 di `HatchExit` |
 | `SFX_Hatch_Open` (1.8 s) | `metalLatch` + `doorOpen_001` (sci-fi) + `creak2` | durata di `HatchDoor.openDuration` 1.6 s |
 | `SFX_Lever_Tick_00`/`01` | `metalClick` | pitch 0.75/0.81, tagliati a 0.18 s |
@@ -60,6 +62,8 @@ Costruiti con `C:/Users/manue/Desktop/Deeplonauts/Audio/SFX_Build/build_sfx.py` 
 | `Player/PlayerCapsule/Sfx/Sfx_Step` | `SFX_Step_00`..`04` | 0.3 | 0 (2D), jitter 0.08 | `PlayerSfx.footstep` |
 | `Player/PlayerCapsule/Sfx/Sfx_TorchClick` | `SFX_Torch_Click` | 0.35 | 0 | `PlayerSfx.torchClick` |
 | `Player/PlayerCapsule/Sfx/Sfx_Grab` | `SFX_Grab` | 0.4 | 0 | `PlayerSfx.grabbed` |
+| `Player/PlayerCapsule/Sfx/Sfx_SonarHit` | `SFX_Sonar_Hit` | 0.8 | 0, jitter 0.06 | `SonarStun.hitCue` |
+| `Zones/Z2_Lizardfish/Z3_Vedetta/SonarPing` (`AudioSource`, non `SfxCue`) | `SFX_Sonar_Ping` | 0.9 | 1, lineare 30-160 m | `SonarPing.pingAudio` |
 | `Player/PlayerCapsule/Sfx/Sfx_ModuleInstall` | `SFX_Module_Install` | 0.6 | 0 | `Chiusa1_Puzzle/RedLightModule` `SimpleInteractable.onInteracted` |
 | `World/UnderwaterLander_Crashed/HatchExitVolume/Sfx_ExitJump` | `SFX_Exit_Jump` | 0.7 | 0 | `HatchExit.onExitStarted` |
 | `World/UnderwaterLander_Crashed/MSH_Hatch_Door/Sfx_HatchOpen` | `SFX_Hatch_Open` | 0.8 | 1 / 20 m | `HatchDoor.onOpenStarted` |

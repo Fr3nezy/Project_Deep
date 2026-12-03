@@ -5,7 +5,7 @@ using UnityEngine.Events;
 namespace Deeploration.Environment
 {
     /// <summary>
-    /// Fotocellula delle porte di Tidal Dynamics. Scatta col fascio rosso della torcia del diver (modalità
+    /// Fotocellula delle porte di Thaladyne. Scatta col fascio rosso della torcia del diver (modalità
     /// <see cref="FlashlightMode.Red"/>, a qualunque intensità) tenuto sulla cella per <c>redHoldSeconds</c>, oppure con una luce in <c>extraLights</c> (per esempio
     /// un faro di sicurezza) di intensità almeno <c>minSourceIntensity</c>. In entrambi i casi la cella deve stare entro
     /// la portata della luce e, per gli spot, dentro il cono, senza collider (trigger esclusi) in mezzo.

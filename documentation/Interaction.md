@@ -12,6 +12,7 @@ Il sistema è collegato direttamente al sistema missioni (`QuestManager`) per av
 - `Assets/_Project/Code/Interaction/ItemPickup.cs`: Implementazione di `IInteractable` per oggetti raccoglibili, trasportabili e alloggiabili (es. celle energetiche).
 - `Assets/_Project/Code/Interaction/ItemSocket.cs`: Alloggiamento che richiede uno specifico `acceptedItemId`, accoglie l'oggetto rilasciato dalle mani e notifica il puzzle/missione.
 - `Assets/_Project/Code/Interaction/LeverSwitch.cs` (2026-11-25): leva fisica tirata con la presa (`PlayerGrab`), `HingeJoint` + `Grabbable`; prefab `Assets/_Project/Prefabs/Puzzle/Lever.prefab`.
+- `Assets/_Project/Code/Interaction/ValveWheel.cs` (2026-12-02): volantino a quarti di giro della porta stagna della Vedetta, girato con la presa; cricchetto, stridio-rumore del sub coperto dal ping.
 - `Assets/_Project/Code/Interaction/NoiseLure.cs` (2026-11-29): esca sonora da lanciare, rumore udibile solo da una specie; prefab placeholder `Assets/_Project/Prefabs/Puzzle/NoiseLure.prefab`.
 - `Assets/_Project/Code/Interaction/SimpleInteractable.cs`: Componente generico per pulsanti, valvole, leve o console con eventi Unity e avanzamento quest.
 
@@ -187,6 +188,12 @@ Slot per oggetti trascinati, al posto di `ItemSocket` dove si usa il grab.
 - API pubbliche: `bool Locked { get; }`, `bool Pulled { get; }`, `float Angle { get; }` (angolo della cerniera; `NaN` quando il corpo è cinematico), `void Unlock()`, `void MarkPulled()` (dal 2026-11-26: `Pulled` vero e corpo cinematico senza `onPulled` né promemoria; lo usa `CheatMenu.WarpTo`).
 - Riferimenti: senza `Rigidbody` il blocco non ha effetto; senza `HelmetComms` in scena `unlockAfterLine` non arriva mai e la leva resta bloccata (usare `Unlock()`). Una battuta interrotta da una a priorità più alta non conta come finita: la conta quando riparte e finisce.
 - Prefab `Lever.prefab` (blockout a cubi, da sostituire con la mesh): radice `Lever` statica con `Base` (senza collider); figlio `Handle` con `Rigidbody` (4 kg), `HingeJoint` (asse locale X, ancora all'origine, `connectedBody` vuoto = mondo, limiti −75°..0°: si tira verso il giocatore, cioè verso −Z locale), `Grabbable` (`itemId` `lever`, `promptText` «Hold left mouse to pull», `gravityScale` 0, `stimulusReach` 0, `humVolume` 0), `LeverSwitch`; figli `Shaft` e `Grip` con `BoxCollider`. Materiali `Assets/_Project/Materials/M_Lever_Blockout.mat` (ambra) e `M_LeverBase_Blockout.mat`.
+
+### ValveWheel *(2026-12-02)*
+- **Responsabilità e ciclo di vita**: `MonoBehaviour` sealed, `[RequireComponent(HingeJoint)]`, namespace `Deeploration.Interaction`. Il diver lo gira con `PlayerGrab` (presa jointed: `Grabbable` + `Rigidbody` + `HingeJoint` senza limiti). In `FixedUpdate` integra la velocità angolare sull'asse della cerniera (non legge `hinge.angle`, inaffidabile all'avvio e con la porta che ruota). Cricchetto: sotto l'ultimo quarto fatto annulla la rotazione all'indietro. A ogni `quarterDegrees`: `Turns++`, velocità azzerata, stacca la presa se il diver lo tiene, `Squeal()`, `onQuarter`. All'ultimo quarto `Opened`, `Rigidbody` kinematic, collider del volantino spenti (a porta aperta verso l'interno finirebbe nel passaggio), `onOpened`.
+- **Campi Inspector**: `int quarters` (`4`), `float quarterDegrees` (`90`), `CreatureManager creatures` (vuoto = il primo in scena), `float noiseRadius` (`14` m a sensibilità 1), `float noiseDuration` (`1.5` s), `AudioSource squeal` (registrazione; vuoto = muto), `PlayerGrab grab` (vuoto = il primo in scena). Eventi `onQuarter`, `onOpened`.
+- **API pubbliche**: `void Squeal()` (stridio + `CreatureManager.AddPulse(CreatureStimulus.Noise(pos, noiseRadius, true), noiseDuration)` salvo `IsPlayerNoiseMasked`: la copertura si chiede prima di emettere, altrimenti l'impulso resterebbe udibile dopo il ping), `int Turns { get; }`, `bool Opened { get; }`, `bool LastQuarterMasked { get; }`.
+- **Riferimenti**: `HingeJoint` e `Rigidbody` obbligatori; senza `CreatureManager` nessun rumore.
 
 ## Setup in Unity
 1. Assicurarsi che `PlayerCapsule` abbia `PlayerInteraction` e `PlayerHands`.
