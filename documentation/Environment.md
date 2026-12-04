@@ -1,5 +1,5 @@
 # Environment Systems
-Ultima verifica: 2026-12-02
+Ultima verifica: 2026-12-03
 
 ## Scopo e confini
 Raggruppa gli elementi interattivi e atmosferici dell'ambiente di gioco non appartenenti alla fauna autonoma:
@@ -286,6 +286,7 @@ flowchart TD
   - `Transform target`: Camera da seguire (se nullo, individua `Camera.main`).
   - `Vector3 offset` (default: `(0f, 1f, 3f)`): Offset locale davanti agli occhi del diver.
 - **Aspetto delle particelle (verificato 2026-10-07 in `SCN_EnvDemo`, oggetto `MarineSnowParticles`)**:
+  - Dal 2026-12-03 in `SCN_Gameplay` tinta (`_BaseColor` via property block), quantità e velocità cambiano per bioma: le scrive `BiomeAtmosphereDriver` dai campi `snow*` di `BiomeAtmosphere` ([Rendering.md](Rendering.md)). I valori del `ParticleSystem` qui sotto restano la base (moltiplicatore 1).
   - Materiale `Assets/_Project/Materials/Environment/VFX/M_MarineSnow.mat`: shader `Universal Render Pipeline/Particles/Unlit`, superficie trasparente con blend additivo, tinta `(0.85, 0.92, 1, 0.8)`.
   - Texture `T_MarineSnow_Atlas.png` (512×512, atlas 4×4, bianco con la forma nell'alpha): riga 1 fiocchi soffici, riga 2 aggregati a grappolo, riga 3 filamenti, riga 4 granelli con alone. Generata proceduralmente.
   - Particle System: `Texture Sheet Animation` in modalità Grid 4×4, `WholeSheet`, frame iniziale casuale; rotazione iniziale casuale 0–360° e `Rotation over Lifetime` tra −0.3 e 0.3 rad/s.

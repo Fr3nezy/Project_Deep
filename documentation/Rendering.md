@@ -24,11 +24,14 @@ Stato: **implementato e verificato in Play Mode** in `SCN_EnvDemo`. **Pianificat
 - `Assets/_Project/Rendering/Shaders/SonarScan.shader` (`Hidden/Deeplonauts/SonarScan`): scansione a schermo intero dalla depth.
 - `Assets/_Project/Code/Rendering/BiomeAtmosphere.cs` (2026-12-03): override di Volume con nebbia e luce ambiente di un bioma.
 - `Assets/_Project/Code/Rendering/BiomeAtmosphereDriver.cs` (2026-12-03): scrive su `RenderSettings` e sullo sfondo della camera l'atmosfera dei Volume dei biomi in cui si trova la camera.
-- `Assets/_Project/Rendering/PostFX/VP_Biome_Z0Z1_Center.asset`, `VP_Biome_Z2_Viperfish.asset`, `VP_Biome_Z3_Lizardfish.asset`, `VP_Biome_Z4_Leviathan.asset` (2026-12-03): profili con il solo `BiomeAtmosphere`.
+- `Assets/_Project/Rendering/PostFX/VP_Biome_Z0Z1_Center.asset`, `VP_Biome_Z2_Viperfish.asset`, `VP_Biome_Z3_Lizardfish.asset`, `VP_Biome_Z4_Leviathan.asset` (2026-12-03): profili dei biomi, con `BiomeAtmosphere` e il grading della zona (`ColorAdjustments`, `SplitToning`; in Z2 e Z4 anche `Vignette` e `FilmGrain`, in Z4 `AnalogLook`).
+- `Assets/_Project/Rendering/PostFX/VP_Biome_Z4_Core.asset` (2026-12-03): nucleo della Z4, solo grading e `AnalogLook` più degradati, nessun `BiomeAtmosphere`.
 - `Assets/Settings/PC_Renderer.asset`: contiene le istanze di `AnalogLookFeature` e `SonarScanFeature` (dopo `ScreenSpaceAmbientOcclusion`).
 
 ## Dipendenze e flusso dati
 In scena due GameObject con `Volume` globale: `PostFX_Base_Helmet` (profilo A, priorità 0) e `PostFX_Style_Analog` (profilo B, priorità 10). B ha priorità maggiore, quindi **per gli override che definisce sostituisce A, non si somma**. Disattivando il GameObject `PostFX_Style_Analog` resta solo A.
+
+Dal 2026-12-03 si aggiungono i Volume dei biomi (layer `Ignore Raycast`, compreso nel `Volume Mask` della camera del Player): `Atmo_Z0Z1_Center` globale a priorità 5 (sopra A, sotto B), i box `Atmo_Z2/Z3/Z4` a priorità 20 e `Atmo_Z4_Core` a 21. La fusione è per parametro: un bioma cambia solo i parametri che spunta. Nessun profilo dei biomi spunta `postExposure`, così resta il +0.52 di B tarato sulla luminosità della scena.
 
 ```mermaid
 flowchart TD
@@ -86,11 +89,11 @@ flowchart TD
 
 ### BiomeAtmosphere *(2026-12-03)*
 - Responsabilità: dati dell'atmosfera di un bioma, `[VolumeComponentMenu("Deeplonauts/Biome Atmosphere")]`. Nessuna render feature lo disegna: lo legge `BiomeAtmosphereDriver`.
-- Campi: `ColorParameter fogColor` (default (0, 0.057, 0.113), la nebbia della scena di gioco), `ClampedFloatParameter fogDensity` (0.065, 0–0.3, nebbia `ExponentialSquared`), `ColorParameter ambientColor` (default (0.005, 0.01, 0.018)). Nei profili tutti con `overrideState` vero.
+- Campi: `ColorParameter fogColor` (default (0, 0.057, 0.113), la nebbia della scena di gioco), `ClampedFloatParameter fogDensity` (0.065, 0–0.3, nebbia `ExponentialSquared`), `ColorParameter ambientColor` (default (0.005, 0.01, 0.018)). Dal 2026-12-03 anche la neve marina: `ColorParameter snowTint` (bianco, con alpha: moltiplica il `_BaseColor` del materiale), `ClampedFloatParameter snowAmount` (1, 0–4: moltiplica emissione e `maxParticles`), `ClampedFloatParameter snowSpeed` (1, 0.1–3: `simulationSpeed`). I default lasciano la neve com'è.
 
 ### BiomeAtmosphereDriver *(2026-12-03)*
-- Responsabilità e ciclo di vita: solo in Play (niente `ExecuteAlways`: in edit mode scriverebbe i `RenderSettings` della scena). In `LateUpdate`, quando `VolumeManager.instance.isInitialized`, crea al primo frame uno stack suo (`VolumeManager.CreateStack`), lo aggiorna con `VolumeManager.instance.Update(stack, camera.transform, volumeMask)` e copia `fogColor` in `RenderSettings.fogColor` e `Camera.backgroundColor`, `fogDensity` in `RenderSettings.fogDensity`, `ambientColor` in `RenderSettings.ambientLight`. Stack proprio perché quello condiviso in Editor lo aggiorna anche la Scene view. `OnDestroy` distrugge lo stack.
-- Campi Inspector: `Camera targetCamera` (vuoto = `Camera.main`, risolta al primo frame), `LayerMask volumeMask` (default `1` nel codice; in scena `Ignore Raycast`).
+- Responsabilità e ciclo di vita: solo in Play (niente `ExecuteAlways`: in edit mode scriverebbe i `RenderSettings` della scena). In `LateUpdate`, quando `VolumeManager.instance.isInitialized`, crea al primo frame uno stack suo (`VolumeManager.CreateStack`), lo aggiorna con `VolumeManager.instance.Update(stack, camera.transform, volumeMask)` e copia `fogColor` in `RenderSettings.fogColor` e `Camera.backgroundColor`, `fogDensity` in `RenderSettings.fogDensity`, `ambientColor` in `RenderSettings.ambientLight`. Con `marineSnow` assegnato: in `Awake` legge `_BaseColor` del materiale, `rateOverTimeMultiplier` e `maxParticles` iniziali; ogni frame scrive `_BaseColor × snowTint` con un `MaterialPropertyBlock` (il colore cambia subito; `startColor` aspetterebbe la vita delle particelle, 24 s), emissione e `maxParticles` × `snowAmount` (il tetto va alzato insieme: 45/s × 24 s supera già gli 800), `simulationSpeed` = `snowSpeed`. La densità si assesta in circa una vita (24 s, 60 s a velocità 0.4). Stack proprio perché quello condiviso in Editor lo aggiorna anche la Scene view. `OnDestroy` distrugge lo stack.
+- Campi Inspector: `Camera targetCamera` (vuoto = `Camera.main`, risolta al primo frame), `LayerMask volumeMask` (default `1` nel codice; in scena `Ignore Raycast`), `ParticleSystem marineSnow` (default vuoto = neve non toccata; in scena `MarineSnowParticles`).
 - API pubbliche: nessuna.
 - Senza Volume dei biomi lo stack dà i default di `BiomeAtmosphere`, cioè la nebbia di sempre.
 
@@ -100,7 +103,9 @@ flowchart TD
 3. La camera deve avere il post-processing attivo.
 4. Il profilo B contiene l'override `Analog Look` con `intensity` 1.
 5. Scansione del sonar: `PC_Renderer` → `SonarScanFeature` (già presente, shader assegnato); i parametri sul `SonarPing` della scena.
-6. Atmosfere dei biomi: un GameObject con `BiomeAtmosphereDriver` e figli con `Volume` sul layer `Ignore Raycast` (`volumeMask` dello stesso layer): uno globale a priorità 0 per la base, gli altri locali con `BoxCollider` trigger, priorità 1 e `blendDistance`. Il layer tiene i box fuori dai raycast di gioco: l'unico che colpiva i trigger su tutti i layer era `PlayerInteraction`, a cui `Ignore Raycast` è stato tolto. Un nuovo bioma: duplicare un `Atmo_*`, nuovo profilo `VP_Biome_*`, box e colori.
+6. Atmosfere dei biomi: un GameObject con `BiomeAtmosphereDriver` e figli con `Volume` sul layer `Ignore Raycast` (`volumeMask` dello stesso layer): uno globale a priorità 0 per la base, gli altri locali con `BoxCollider` trigger, priorità 1 e `blendDistance`. Il layer tiene i box fuori dai raycast di gioco: l'unico che colpiva i trigger su tutti i layer era `PlayerInteraction`, a cui `Ignore Raycast` è stato tolto. Un nuovo bioma: duplicare un `Atmo_*`, nuovo profilo `VP_Biome_*`, box e colori. La camera del Player (`Player.prefab`, `MainCamera`) ha `Volume Mask` = `Default` + `Ignore Raycast` (5): senza `Ignore Raycast` il grading dei biomi non arriva al post-processing (la nebbia sì, perché il driver ha la sua mask).
+
+Ritoccare i colori di una zona: profilo `VP_Biome_*` → `Biome Atmosphere` (acqua, luce ambiente, neve), `Split Toning` (la tinta del bioma, soprattutto nelle ombre), `Color Adjustments` (`saturation`, `contrast`, `colorFilter`). Regola: tinta nelle ombre, luci quasi neutre e `colorFilter` leggero, perché il grading colora anche CRT e strumenti del casco, che devono restare ambra. Niente `White Balance`: agisce su tutta la gamma e nella prima prova portava l'ambra al rosa in Z3 (tint +10) e al giallo-verde in Z4 (temperatura −10).
 
 Valori dei profili al 2026-10-07 (misurati con una luminosità media pari a quella della scena prima dei filtri, entro il 3%):
 - A: contrasto 0, saturazione −10, post exposure +0.11, vignette 0.24, lens distortion 0.12, aberrazione cromatica 0.12, grana `Thin1` 0.2, split toning con ombre ciano.
@@ -117,10 +122,23 @@ Valori dei profili al 2026-10-07 (misurati con una luminosità media pari a quel
 
 | Volume | Profilo | Forma | Nebbia (lineare) | Densità | Blend |
 |---|---|---|---|---|---|
-| `Atmo_Z0Z1_Center` | `VP_Biome_Z0Z1_Center` | globale, priorità 0 | petrolio (0, 0.075, 0.115) | 0.065 | — |
-| `Atmo_Z2_Viperfish` | `VP_Biome_Z2_Viperfish` | box centro (77.5, 40, −125), 115 × 200 × 90, priorità 1 | verde torbido (0.03, 0.085, 0.035) | 0.085 | 20 m |
-| `Atmo_Z3_Lizardfish` | `VP_Biome_Z3_Lizardfish` | box centro (−92.5, 40, −183.5), 115 × 200 × 97 (fino a z −232, Vedetta compresa) | viola (0.075, 0.035, 0.13) | 0.06 | 20 m |
-| `Atmo_Z4_Leviathan` | `VP_Biome_Z4_Leviathan` | box centro (−20, 40, −292.5), 200 × 200 × 95 (da z −245) | pece (0.006, 0.007, 0.010) | 0.075 | 10 m (non arriva alla Vedetta) |
+| `Atmo_Z0Z1_Center` | `VP_Biome_Z0Z1_Center` | globale, priorità 5 (era 0) | petrolio (0, 0.075, 0.115) | 0.065 | — |
+| `Atmo_Z2_Viperfish` | `VP_Biome_Z2_Viperfish` | box centro (77.5, 40, −125), 115 × 200 × 90, priorità 20 | verde torbido (0.03, 0.085, 0.035) | 0.085 | 20 m |
+| `Atmo_Z3_Lizardfish` | `VP_Biome_Z3_Lizardfish` | box centro (−92.5, 40, −183.5), 115 × 200 × 97 (fino a z −232, Vedetta compresa), priorità 20 | viola (0.075, 0.035, 0.13) | 0.06 | 20 m |
+| `Atmo_Z4_Leviathan` | `VP_Biome_Z4_Leviathan` | box centro (−20, 40, −292.5), 200 × 200 × 95 (da z −245), priorità 20 | pece (0.006, 0.007, 0.010) | 0.075 | 10 m (non arriva alla Vedetta) |
+| `Atmo_Z4_Core` | `VP_Biome_Z4_Core` | box centro (−20, 40, −305), 160 × 200 × 60 (da z −275), priorità 21 | — (resta quella della Z4) | — | 30 m (parte da z −245) |
+
+Grading e neve per zona (2026-12-03). Saturazione e contrasto dove non indicati restano quelli di B (−40, 5); lo split toning della Z0Z1 vale ovunque un bioma non lo sostituisca. Z2: dopo la prova a schermo nebbia × 1.25 (0.038, 0.106, 0.044) e ambiente × 1.8 (0.009, 0.024, 0.010), era quasi illeggibile.
+
+| Profilo | Saturazione / contrasto | `colorFilter` | Split toning ombre / luci, balance | Altro | Neve tinta, quantità, velocità |
+|---|---|---|---|---|---|
+| Z0Z1 | (B) | (0.94, 1, 1) | ciano (0.18, 0.42, 0.55) / caldo (0.6, 0.55, 0.48), −15 | — | default |
+| Z2 | −28 / 3 | (0.93, 1, 0.85) | oliva (0.32, 0.45, 0.12) / (0.62, 0.56, 0.42), −35 | vignette 0.38, grana 0.8 | (0.95, 0.95, 0.7), ×1.8, 1 |
+| Z3 | −18 / 6 | (0.98, 0.96, 1) | magenta-viola (0.5, 0.22, 0.6) / (0.6, 0.55, 0.5), −30 | — | (0.9, 0.85, 1), ×0.6, 0.8 |
+| Z4 | −50 / 14 | (0.96, 0.96, 0.98) | blu notte (0.12, 0.14, 0.3) / (0.55, 0.5, 0.48), −40 | vignette 0.4, grana 0.8, `AnalogLook` pixel 3, 14 livelli, dither 1, scanline 0.25 | (0.7, 0.75, 0.9, a 0.8), ×0.45, 0.4 |
+| Z4 Core | −58 / 16 | — | — | vignette 0.48, grana 1, `AnalogLook` 7 livelli, dither 1, scanline 0.4 (pixel resta 3: un pixel sfumato 3→4 era sospettato di strisce, non lo era) | — |
+
+Il degrado dell'`AnalogLook` verso il fondo della Z4 è solo stile visivo della zona, nessuna meccanica (coerente con la scelta del 2026-10-07).
 
 ## Estensione del sistema
 - Altre varianti di stile: un nuovo profilo con priorità maggiore di A.
@@ -147,6 +165,8 @@ Eseguita il 2026-10-07 in Unity 6000.3.19f1 (URP 17.3.0):
 Scansione del sonar, 2026-12-02 (Unity 6000.3.19f1, edit mode): compilazione e shader senza messaggi; feature aggiunta a `PC_Renderer`; `Camera.Render` della camera del player vicino alla Vedetta con fronte a 30 m: con la scansione cambia il 21% dei pixel (7727 di 230400 con scarto forte). **Non visto in Play Mode** né giudicato da Manu.
 
 Atmosfere dei biomi, 2026-12-03 (Play, da codice): compilazione senza errori; `BiomeAtmosphereDriver.LateUpdate` chiamato con una camera sonda in 9 punti. Z0 (−18, −8, −85) base; Z2 ai tubi d'ingresso e al centro verde 0.085; 10 m fuori dal box Z2 a metà sfumatura ((0.023, 0.083, 0.055), 0.080); bunker, Vedetta e O₂ d'ingresso della Z3 viola 0.06; Z4 al leviatano e in fondo pece 0.075; sfondo della camera sempre uguale alla nebbia. **Non visto a schermo**: resa dei colori dopo il grading, da giudicare in Play.
+
+Grading e neve dei biomi, 2026-12-03 (edit mode, da codice): stack creato con la mask della camera (5) in 8 punti: Z0Z1 saturazione −40 di B con lo split toning della Z0Z1; Z2, Z3 e Vedetta con i valori della tabella; Z4 a z −260 già a metà verso il nucleo (8 livelli, saturazione −56), nucleo pieno a z −310. In Play: `MainCamera` con mask 5, compilazione senza errori, console senza errori. Catture 640 × 360 ai warp `Stazione_O2_1`, `Z2_Escavatore`, `Chiusa_1_oltre (1)`, `Z4_Leviatano`, giudicate da un subagente: zone distinte (Z0/Z1 blu navy, Z2 oliva scuro, Z3 viola-indaco con ombre magenta, Z4 blu-nero con pixel e scanline più marcati); bioluminescenza dei crinoidi visibile e bloom non bruciato; schermo del casco ambra in Z0/Z1 e Z3, spento ma non verde in Z2, ocra scuro in Z4. Al warp Z4 una fascia scura a bordo verticale ancorata al mondo, presente anche con `Atmo_Z4_Core` spento: non è il grading, oggetto non identificato. Neve marina poco visibile a questa risoluzione: tinta e densità per zona **non giudicate a schermo**. **Non giudicato da Manu.**
 
 ## Sistemi collegati
 - [EnvironmentShading.md](EnvironmentShading.md): shader che questi effetti elaborano.

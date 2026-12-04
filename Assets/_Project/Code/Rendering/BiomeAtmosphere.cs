@@ -21,5 +21,14 @@ namespace Deeploration.Rendering
 
         [Tooltip("Luce ambiente piatta (RenderSettings.ambientLight).")]
         public ColorParameter ambientColor = new(new Color(0.005f, 0.01f, 0.018f), false, false, true);
+
+        [Tooltip("Tinta della neve marina, moltiplica il colore del suo materiale (alpha compresa).")]
+        public ColorParameter snowTint = new(Color.white, false, true, true);
+
+        [Tooltip("Quantità di neve marina: moltiplica emissione e numero massimo di particelle.")]
+        public ClampedFloatParameter snowAmount = new(1f, 0f, 4f);
+
+        [Tooltip("Velocità della neve marina (simulation speed del sistema).")]
+        public ClampedFloatParameter snowSpeed = new(1f, 0.1f, 3f);
     }
 }

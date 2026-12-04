@@ -1,5 +1,5 @@
 # Coral — organismi sessili procedurali (corallo bambù, spugna di vetro, penne di mare, tubicoli, crinoidi, ceriantus)
-Ultima verifica: 2026-12-01
+Ultima verifica: 2026-12-03
 
 ## Scopo e confini
 Organismi sessili del pool M1, pronti da scatterare sul fondale: corallo bambù (famiglia Isididae), spugna di vetro tubolare a reticolo (Hexactinellida) toppe di penne di mare (Pennatulacea: penne piumate tipo *Pennatula* e fruste tipo *Funiculina*) e cespugli di vermi tubicoli (dal 2026-11-28, il nascondiglio dei viperfish nella Z2) e la flora della Z3 Lizardfish (dal 2026-12-01, bozza): crinoidi peduncolati (gigli di mare, Isocrinida) sulla roccia e ceriantus (anemoni tubicoli, Ceriantharia) sul fango, ognuno in tre varianti con LOD (i tubicoli in cinque varianti da nascondiglio più tre basse decorative). Copre lo shader condiviso `Deeplonauts/Coral`, i materiali, i modelli importati, i prefab, il componente `SeaPenTouchGlow` che fa accendere le penne di mare dove passa il sub e le fa scansare dai suoi piedi, e il componente `TubeWormDisturbance` che fa ritirare i pennacchi dei tubicoli quando passano il sub o le creature. Il piazzamento dei tubicoli in mappa sta in [Scatter.md](Scatter.md), il loro ruolo di nascondiglio in [Creatures.md](Creatures.md) (`ShelterVolume`).
@@ -33,7 +33,8 @@ Crinoidi e ceriantus (2026-12-01): **bozza implementata** (generatori, LOD, FBX,
 - `Assets/_Project/Materials/Environment/Organisms/Crinoid/` (2026-12-01):
   - `SM_Crinoid_A.fbx`, `SM_Crinoid_B.fbx`, `SM_Crinoid_C.fbx`: modelli, ognuno con `MSH_Crinoid_<X>_LOD0/1/2`;
   - `M_Crinoid.mat`: materiale;
-  - `T_Z3Flora_Albedo.png` (RGBA, sRGB, alpha = copertura), `T_Z3Flora_Normal.png` (Normal Map): atlante 1024² condiviso con i ceriantus, disegnato da `Desktop\Deeplonauts\Painter\MTL_Z3Flora\z3flora_atlas.py`; nessuna maschera.
+  - `T_Z3Flora_Albedo.png` (RGBA, sRGB, alpha = copertura), `T_Z3Flora_Normal.png` (Normal Map): atlante 1024² condiviso con i ceriantus, disegnato da `Desktop\Deeplonauts\Painter\MTL_Z3Flora\z3flora_atlas.py`;
+  - `T_Z3Flora_Mask.png` (2026-12-03, lineare, sRGB spento, stesso script): maschera della bioluminescenza. R = bagliore fisso (punte delle braccia dei crinoidi da V 0.55, anelli dei tentacoli dei ceriantus crescenti verso la punta), B = impulso che sale lungo l'elemento (tutta la piuma dei crinoidi, rachide più forte; tutto il tentacolo dei ceriantus), G = 0 (in questo shader G pilota trasmissione e secondo colore del touch glow).
 - `Assets/_Project/Materials/Environment/Organisms/Ceriantus/` (2026-12-01):
   - `SM_Ceriantus_A.fbx`, `SM_Ceriantus_B.fbx`, `SM_Ceriantus_C.fbx`: modelli, ognuno con `MSH_Ceriantus_<X>_LOD0/1/2`;
   - `M_Ceriantus.mat`: materiale (usa l'atlante in `Crinoid/`).
@@ -260,7 +261,8 @@ Stesse impostazioni di import del corallo, materiale rimappato su `M_GlassSponge
 | C | 6 tubi alti e stretti | 0.41 × 0.68 × 0.33 m | 3852 / 1456 / 588 |
 
 ### M_Crinoid e M_Ceriantus (2026-12-01)
-- `M_Crinoid`: copia di `M_SeaPen` con l'atlante `T_Z3Flora_*`, senza maschera, `_CORAL_TOUCH_GLOW` spento (`_TouchGlow` 0), `_SwayHeight` 0.6. Resta `_SLOPECONFORM_ON` come le penne.
+- Bioluminescenza (2026-12-03, firma della Z3): entrambi con `_MaskMap` = `T_Z3Flora_Mask`, nessuna modifica allo shader (usa il bagliore della maschera R e l'impulso «lattice» della maschera B). `M_Crinoid`: `_GlowColor` ciano (0.2, 0.85, 1) × `_GlowStrength` 0.35, `_LatticeGlowColor` (0.3, 0.9, 1), `_LatticeGlow` 0.05, `_PulseStrength` 1.6, `_PulseSpeed` 0.35, `_PulseSpacing` 2.5, `_PulseTail` 0.18. `M_Ceriantus`: `_GlowColor` magenta (1, 0.3, 0.85) × 0.45, `_LatticeGlowColor` (0.8, 0.3, 1), `_LatticeGlow` 0.04, `_PulseStrength` 1.2, `_PulseSpeed` 0.5, `_PulseSpacing` 1.5, `_PulseTail` 0.25. Bagliore fisso sotto la soglia del bloom (0.9); solo i picchi dell'impulso la superano. Fase dell'impulso per individuo da UV1.x e dall'origine dell'istanza.
+- `M_Crinoid`: copia di `M_SeaPen` con l'atlante `T_Z3Flora_*`, senza maschera fino al 2026-12-03 (vedi sopra), `_CORAL_TOUCH_GLOW` spento (`_TouchGlow` 0), `_SwayHeight` 0.6. Resta `_SLOPECONFORM_ON` come le penne.
 - `M_Ceriantus`: copia di `M_TubeWorm` (`_CORAL_RETRACT`) con l'atlante `T_Z3Flora_*`, `_SwayHeight` 0.3, `_PushReach` 0.4, `_PushRadius` 0.9. Siccome il primo materiale della LOD0 ha `_CORAL_RETRACT`, `TubeWormDisturbance` raccoglie anche i ceriantus: i tentacoli si ritraggono al passaggio del sub e delle creature come i pennacchi dei tubicoli. Segnaposto della ritrazione al rumore prevista dal design.
 
 ### Modelli e prefab SM_Crinoid_A / B / C e SM_Ceriantus_A / B / C (2026-12-01)
