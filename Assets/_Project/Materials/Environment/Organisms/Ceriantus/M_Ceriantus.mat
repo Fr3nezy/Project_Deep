@@ -45,11 +45,11 @@ Material:
     - _BumpScale: 1
     - _Cull: 0
     - _Cutoff: 0.5
-    - _GlowStrength: 0.45
+    - _GlowStrength: 0.22
     - _GradientHeight: 1
     - _HoleTransmission: 0.6
     - _InteriorFill: 0.55
-    - _LatticeGlow: 0.04
+    - _LatticeGlow: 0.008
     - _NodeFadeMax: 0.58
     - _NodeFadeMin: 0.25
     - _NodeSoftness: 0.02
@@ -58,7 +58,7 @@ Material:
     - _OpacityGrazing: 0.95
     - _PulseSpacing: 1.5
     - _PulseSpeed: 0.5
-    - _PulseStrength: 1.2
+    - _PulseStrength: 0.12
     - _PulseTail: 0.25
     - _PushClear: 0.75
     - _PushRadius: 0.9

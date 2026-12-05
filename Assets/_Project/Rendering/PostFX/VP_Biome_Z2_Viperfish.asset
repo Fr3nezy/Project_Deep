@@ -58,10 +58,10 @@ MonoBehaviour:
   active: 1
   shadows:
     m_OverrideState: 1
-    m_Value: {r: 0.32, g: 0.45, b: 0.12, a: 1}
+    m_Value: {r: 0.31, g: 0.37, b: 0.21, a: 1}
   highlights:
     m_OverrideState: 1
-    m_Value: {r: 0.62, g: 0.56, b: 0.42, a: 1}
+    m_Value: {r: 0.58, g: 0.55, b: 0.48, a: 1}
   balance:
     m_OverrideState: 1
     m_Value: -35
@@ -80,13 +80,13 @@ MonoBehaviour:
   active: 1
   fogColor:
     m_OverrideState: 1
-    m_Value: {r: 0.037499998, g: 0.10625, b: 0.04375, a: 1}
+    m_Value: {r: 0.062, g: 0.096, b: 0.066, a: 1}
   fogDensity:
     m_OverrideState: 1
     m_Value: 0.085
   ambientColor:
     m_OverrideState: 1
-    m_Value: {r: 0.00864, g: 0.02448, b: 0.010079999, a: 1}
+    m_Value: {r: 0.014, g: 0.022, b: 0.015, a: 1}
   snowTint:
     m_OverrideState: 1
     m_Value: {r: 0.95, g: 0.95, b: 0.7, a: 1}
@@ -145,7 +145,7 @@ MonoBehaviour:
     m_Value: 3
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 0.93, g: 1, b: 0.85, a: 1}
+    m_Value: {r: 0.96, g: 1, b: 0.92, a: 1}
   hueShift:
     m_OverrideState: 0
     m_Value: 0

@@ -122,21 +122,23 @@ Valori dei profili al 2026-10-07 (misurati con una luminosità media pari a quel
 
 | Volume | Profilo | Forma | Nebbia (lineare) | Densità | Blend |
 |---|---|---|---|---|---|
-| `Atmo_Z0Z1_Center` | `VP_Biome_Z0Z1_Center` | globale, priorità 5 (era 0) | petrolio (0, 0.075, 0.115) | 0.065 | — |
-| `Atmo_Z2_Viperfish` | `VP_Biome_Z2_Viperfish` | box centro (77.5, 40, −125), 115 × 200 × 90, priorità 20 | verde torbido (0.03, 0.085, 0.035) | 0.085 | 20 m |
-| `Atmo_Z3_Lizardfish` | `VP_Biome_Z3_Lizardfish` | box centro (−92.5, 40, −183.5), 115 × 200 × 97 (fino a z −232, Vedetta compresa), priorità 20 | viola (0.075, 0.035, 0.13) | 0.06 | 20 m |
-| `Atmo_Z4_Leviathan` | `VP_Biome_Z4_Leviathan` | box centro (−20, 40, −292.5), 200 × 200 × 95 (da z −245), priorità 20 | pece (0.006, 0.007, 0.010) | 0.075 | 10 m (non arriva alla Vedetta) |
+| `Atmo_Z0Z1_Center` | `VP_Biome_Z0Z1_Center` | globale, priorità 5 (era 0) | blu chiaro (0.035, 0.085, 0.165) | 0.065 | — |
+| `Atmo_Z2_Viperfish` | `VP_Biome_Z2_Viperfish` | box centro (77.5, 40, −125), 115 × 200 × 90, priorità 20 | verde smorzato (0.062, 0.096, 0.066) | 0.085 | 20 m |
+| `Atmo_Z3_Lizardfish` | `VP_Biome_Z3_Lizardfish` | box centro (−92.5, 40, −183.5), 115 × 200 × 97 (fino a z −232, Vedetta compresa), priorità 20 | viola cupo (0.05, 0.046, 0.068) | 0.06 | 20 m |
+| `Atmo_Z4_Leviathan` | `VP_Biome_Z4_Leviathan` | box centro (−20, 40, −292.5), 200 × 200 × 95 (da z −245), priorità 20 | grigio-blu (0.127, 0.127, 0.151) | 0.075 | 10 m (non arriva alla Vedetta) |
 | `Atmo_Z4_Core` | `VP_Biome_Z4_Core` | box centro (−20, 40, −305), 160 × 200 × 60 (da z −275), priorità 21 | — (resta quella della Z4) | — | 30 m (parte da z −245) |
 
-Grading e neve per zona (2026-12-03). Saturazione e contrasto dove non indicati restano quelli di B (−40, 5); lo split toning della Z0Z1 vale ovunque un bioma non lo sostituisca. Z2: dopo la prova a schermo nebbia × 1.25 (0.038, 0.106, 0.044) e ambiente × 1.8 (0.009, 0.024, 0.010), era quasi illeggibile.
+Grading e neve per zona, rivisti il 2026-12-04 dopo il giro in Play di Manu (Z0/Z1 troppo luminosa, tinte di Z2 e Z3 troppo forti, Z4 troppo scura e rumorosa). Le sue modifiche erano fatte in Play sui componenti e sono andate perse: i profili vanno ritoccati in Edit mode. Saturazione e contrasto dove non indicati restano quelli di B (−40, 5); lo split toning della Z0Z1 vale ovunque un bioma non lo sostituisca. Luce ambiente: Z0Z1, Z3 ≈ nebbia × 0.16; Z2 (0.014, 0.022, 0.015); Z4 (0.012, 0.012, 0.016), era 1/100 della nebbia.
 
 | Profilo | Saturazione / contrasto | `colorFilter` | Split toning ombre / luci, balance | Altro | Neve tinta, quantità, velocità |
 |---|---|---|---|---|---|
-| Z0Z1 | (B) | (0.94, 1, 1) | ciano (0.18, 0.42, 0.55) / caldo (0.6, 0.55, 0.48), −15 | — | default |
-| Z2 | −28 / 3 | (0.93, 1, 0.85) | oliva (0.32, 0.45, 0.12) / (0.62, 0.56, 0.42), −35 | vignette 0.38, grana 0.8 | (0.95, 0.95, 0.7), ×1.8, 1 |
-| Z3 | −18 / 6 | (0.98, 0.96, 1) | magenta-viola (0.5, 0.22, 0.6) / (0.6, 0.55, 0.5), −30 | — | (0.9, 0.85, 1), ×0.6, 0.8 |
-| Z4 | −50 / 14 | (0.96, 0.96, 0.98) | blu notte (0.12, 0.14, 0.3) / (0.55, 0.5, 0.48), −40 | vignette 0.4, grana 0.8, `AnalogLook` pixel 3, 14 livelli, dither 1, scanline 0.25 | (0.7, 0.75, 0.9, a 0.8), ×0.45, 0.4 |
-| Z4 Core | −58 / 16 | — | — | vignette 0.48, grana 1, `AnalogLook` 7 livelli, dither 1, scanline 0.4 (pixel resta 3: un pixel sfumato 3→4 era sospettato di strisce, non lo era) | — |
+| Z0Z1 | (B) | (0.94, 1, 1) | ciano (0.18, 0.42, 0.55) / (0.54, 0.52, 0.48), −15 | — | default |
+| Z2 | −28 / 3 | (0.96, 1, 0.92) | oliva smorzato (0.31, 0.37, 0.21) / (0.58, 0.55, 0.48), −35 | vignette 0.38, grana 0.8 | (0.95, 0.95, 0.7), ×1.8, 1 |
+| Z3 | −63.1 / 6 | (0.98, 0.96, 1) | viola smorzato (0.44, 0.38, 0.48) / (0.55, 0.53, 0.5), −30 | — | (0.9, 0.85, 1), ×0.6, 0.8 |
+| Z4 | −50 / 9 | (0.96, 0.96, 0.98) | blu notte (0.3, 0.32, 0.42) / (0.55, 0.5, 0.48), −40 | vignette 0.36, grana 0.4, `AnalogLook` pixel 3, 20 livelli, dither 0.6, scanline 0.2 | (0.7, 0.75, 0.9, a 0.8), ×0.45, 0.4 |
+| Z4 Core | −58 / 11 | — | — | vignette 0.42, grana 0.45, `AnalogLook` 16 livelli, dither 0.6, scanline 0.3 (pixel resta 3) | — |
+
+Con 14 e 7 livelli e dither 1 (valori del 2026-12-03) la Z4 era quasi solo rumore: sotto i 16 livelli il buio diventa illeggibile.
 
 Il degrado dell'`AnalogLook` verso il fondo della Z4 è solo stile visivo della zona, nessuna meccanica (coerente con la scelta del 2026-10-07).
 
@@ -167,6 +169,8 @@ Scansione del sonar, 2026-12-02 (Unity 6000.3.19f1, edit mode): compilazione e s
 Atmosfere dei biomi, 2026-12-03 (Play, da codice): compilazione senza errori; `BiomeAtmosphereDriver.LateUpdate` chiamato con una camera sonda in 9 punti. Z0 (−18, −8, −85) base; Z2 ai tubi d'ingresso e al centro verde 0.085; 10 m fuori dal box Z2 a metà sfumatura ((0.023, 0.083, 0.055), 0.080); bunker, Vedetta e O₂ d'ingresso della Z3 viola 0.06; Z4 al leviatano e in fondo pece 0.075; sfondo della camera sempre uguale alla nebbia. **Non visto a schermo**: resa dei colori dopo il grading, da giudicare in Play.
 
 Grading e neve dei biomi, 2026-12-03 (edit mode, da codice): stack creato con la mask della camera (5) in 8 punti: Z0Z1 saturazione −40 di B con lo split toning della Z0Z1; Z2, Z3 e Vedetta con i valori della tabella; Z4 a z −260 già a metà verso il nucleo (8 livelli, saturazione −56), nucleo pieno a z −310. In Play: `MainCamera` con mask 5, compilazione senza errori, console senza errori. Catture 640 × 360 ai warp `Stazione_O2_1`, `Z2_Escavatore`, `Chiusa_1_oltre (1)`, `Z4_Leviatano`, giudicate da un subagente: zone distinte (Z0/Z1 blu navy, Z2 oliva scuro, Z3 viola-indaco con ombre magenta, Z4 blu-nero con pixel e scanline più marcati); bioluminescenza dei crinoidi visibile e bloom non bruciato; schermo del casco ambra in Z0/Z1 e Z3, spento ma non verde in Z2, ocra scuro in Z4. Al warp Z4 una fascia scura a bordo verticale ancorata al mondo, presente anche con `Atmo_Z4_Core` spento: non è il grading, oggetto non identificato. Neve marina poco visibile a questa risoluzione: tinta e densità per zona **non giudicate a schermo**. **Non giudicato da Manu.**
+
+Ritaratura dei biomi, 2026-12-04 (Play, catture 640 × 360 della camera del Player, luminanza media sRGB 0–255): Z0 alla `Stazione O₂ 1` 13.6 (15.2 con `Atmo_Z0Z1_Center` spento, cioè la scena prima delle zone; 10.1 col primo tentativo a luminanza di nebbia pari), Z2 all'escavatore 5.6, Z3 all'entrata 9.2 (20.5 prima di scurirla), Z4 al bacino del leviatano 8.6 (con grana 0.5/0.65 e dither 0.7/0.8). Giudizio di un subagente sulle catture: Z0 indaco poco saturo e leggibile; Z2 quasi nera verso l'acqua aperta; Z3 viola tenue, bagliore della flora non distinguibile a 640 × 360; Z4 forme grossolane leggibili ma rumore ancora forte al centro, quindi grana e dither abbassati ancora (valori in tabella, **non ricatturati**); schermi del casco ambra in tutte le zone.
 
 ## Sistemi collegati
 - [EnvironmentShading.md](EnvironmentShading.md): shader che questi effetti elaborano.

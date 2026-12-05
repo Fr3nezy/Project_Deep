@@ -21,13 +21,13 @@ MonoBehaviour:
     m_Value: 3
   colorLevels:
     m_OverrideState: 1
-    m_Value: 14
+    m_Value: 20
   dither:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0.6
   scanlines:
     m_OverrideState: 1
-    m_Value: 0.25
+    m_Value: 0.2
 --- !u!114 &-2297355526715088323
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -49,7 +49,7 @@ MonoBehaviour:
     m_Value: 0.075
   ambientColor:
     m_OverrideState: 1
-    m_Value: {r: 0.00096, g: 0.00112, b: 0.0016, a: 0.16}
+    m_Value: {r: 0.012, g: 0.012, b: 0.016, a: 0.16}
   snowTint:
     m_OverrideState: 1
     m_Value: {r: 0.7, g: 0.75, b: 0.9, a: 0.8}
@@ -96,7 +96,7 @@ MonoBehaviour:
     m_Value: 0
   contrast:
     m_OverrideState: 1
-    m_Value: 14
+    m_Value: 9
   colorFilter:
     m_OverrideState: 1
     m_Value: {r: 0.96, g: 0.96, b: 0.98, a: 1}
@@ -121,7 +121,7 @@ MonoBehaviour:
   active: 1
   shadows:
     m_OverrideState: 1
-    m_Value: {r: 0.12, g: 0.14, b: 0.3, a: 1}
+    m_Value: {r: 0.3, g: 0.32, b: 0.42, a: 1}
   highlights:
     m_OverrideState: 1
     m_Value: {r: 0.55, g: 0.5, b: 0.48, a: 1}
@@ -146,7 +146,7 @@ MonoBehaviour:
     m_Value: 0
   intensity:
     m_OverrideState: 1
-    m_Value: 0.8
+    m_Value: 0.4
   response:
     m_OverrideState: 0
     m_Value: 0.8
@@ -174,7 +174,7 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.4
+    m_Value: 0.36
   smoothness:
     m_OverrideState: 0
     m_Value: 0.2
