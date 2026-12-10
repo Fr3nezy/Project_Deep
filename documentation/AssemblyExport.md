@@ -11,7 +11,7 @@ Fuori dal sistema:
 - i prefab `PF_KA_*` e il piazzamento in scena, che si fanno in Unity.
 
 Stato:
-- **Implementato e verificato (2026-12-10):** script, 27 FBX esportati e importati, materiali rimappati, Mesh LOD, UV2, collider controllati con capsule di prova.
+- **Implementato e verificato (2026-12-10):** script, 31 FBX esportati e importati, materiali rimappati, Mesh LOD, UV2, collider controllati con capsule di prova.
 - **Pianificato:** prefab della T-04 in Z0 al posto del graybox della red light (`RedLightModule` e un monitor vero dentro); allineamento dei modificatori delle istanze al pezzo del kit, dopo il quale si rilancia il batch.
 
 ## File e componenti
@@ -43,6 +43,8 @@ Unity: ModelImporter (remap su Models/Trims, Mesh LOD, UV2) + ColliderPrefixPost
 5. genera i collider, esporta l'FBX e cancella tutti gli oggetti, le mesh e la collezione temporanea `_AssemblyExport_tmp`. `Props.blend` resta com'era.
 
 **Pivot.** Centro della base: x/y al centro del bounding box valutato, z al minimo, assi del mondo. Solo una sottocollezione `*_Carico` con madre che ha oggetti propri usa il pivot della madre (le altre sottocollezioni, es. `KA_Crate_*` dentro `KA_Cassa_100`, usano il proprio): in Unity `SM_KA_T02_*_Carico_low` va figlio del container a posizione e rotazione zero.
+
+**Casse apribili.** Corpo (`KA_Crate_*_Apribile`) e coperchio (`KA_Crate_*_Coperchio`) sono collezioni separate dentro `KA_Cassa_100`, ognuna col proprio pivot al centro della base. In Blender il coperchio è sollevato di 0.81 m per vederlo: in Unity va sopra il corpo a +0.751 m lungo l'alto del corpo, che corrisponde alla posizione chiusa. Il fermo è diviso in due metà, una sul corpo e una sul coperchio; nelle casse sigillate resta intero.
 
 **Collider.**
 - Modalità `bounds`, il default: un `UBX_<nome>` sul bounding box della mesh unita.
@@ -90,6 +92,8 @@ Nessun prefab e nessuna scena usano ancora questi FBX.
 | `SM_KA_T02_*_Carico_low` (7) | 1–15 | 1.3k–25.8k | 1 |
 | `SM_KA_Cassa_100_low` | 50 | 12.5k | 1 |
 | `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` | 1 | 1.8k | 1 |
+| `SM_KA_Crate_*_Apribile_low` (2) | 1 | 1.5k | 1 |
+| `SM_KA_Crate_*_Coperchio_low` (2) | 1 | 1.1k | 1 |
 | `SM_KA_Portale_low` | 15 | 3.1k | 1 |
 | `SM_KA_Cartello_F_low`, `SM_KA_Cartello_Animato_low` | 9, 8 | 2.2k | 1 |
 | `SM_KA_Recinzione_Campata/_Rotta/_Palo_low` | 8/5/3 | 1.2k/0.8k/0.7k | 1 |
@@ -112,9 +116,9 @@ Nessun prefab e nessuna scena usano ancora questi FBX.
 ## Verifica
 
 2026-12-10, sullo stato di `Props.blend` di quel giorno:
-- **Blender:** batch completo, 27 FBX. Tutti hanno 1 UV map e pivot con x/y centrati e z minima a 0; i carichi stanno sopra lo zero del container (min z 0.03–0.12). `Props.blend` resta senza oggetti né collezioni temporanee, e `20_Prove` torna esclusa.
+- **Blender:** batch completo, 31 FBX. Tutti hanno 1 UV map e pivot con x/y centrati e z minima a 0; i carichi stanno sopra lo zero del container (min z 0.03–0.12). `Props.blend` resta senza oggetti né collezioni temporanee, e `20_Prove` torna esclusa.
 - **T-04:** prima della reinclusione risultava 2.0 × 2.3 × 3.1 m, con tutti i pezzi sovrapposti nell'origine. Dopo la correzione è 4.22 × 2.22 × 3.07 m, come nel log precedente.
-- **Unity:** 27 FBX importati. Ognuno ha 1 renderer, materiali tutti su `Models/Trims` (le celle su `Materials/M_NuclearCell*`), Mesh LOD 5–11 e UV2. Bounds dei collider uguali ai bounds della mesh.
+- **Unity:** 31 FBX importati. Ognuno ha 1 renderer, materiali tutti su `Models/Trims` (le celle su `Materials/M_NuclearCell*`), Mesh LOD 5–11 e UV2. Bounds dei collider uguali ai bounds della mesh.
 - **T-04 a pezzi:** griglia di capsule del diver (r 0.475, h 2) sul pavimento ogni 0,5 m. Interno libero, bloccati i bordi, i piedi e i pannelli.
 
 ## Sistemi collegati
