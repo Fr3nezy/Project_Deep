@@ -54,10 +54,11 @@ def world_bbox(coll, depsgraph):
 
 
 def pivot_of(coll, depsgraph):
-    # pivot = centro della base (x/y al centro, z minima), assi del mondo; il carico usa quello della madre
+    # pivot = centro della base (x/y al centro, z minima), assi del mondo; il carico (*_Carico) usa quello
+    # della madre, le altre sottocollezioni (es. KA_Crate_* dentro KA_Cassa_100) il proprio
     src = coll
     p = parent_of(coll)
-    if p is not None and mesh_objects(p):
+    if coll.name.endswith("_Carico") and p is not None and mesh_objects(p):
         src = p
     mn, mx = world_bbox(src, depsgraph)
     return Matrix.Translation(Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z)))
