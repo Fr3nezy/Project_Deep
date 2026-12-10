@@ -1,5 +1,5 @@
 # Cable — cavo fisico trascinabile
-Ultima verifica: 2026-11-29
+Ultima verifica: 2026-12-11
 
 ## Scopo e confini
 Cavo che il sub tira da un rocchetto fisso fino a una presa: la spina è un `Grabbable` qualunque, la presa un `GrabSocket` qualunque, il cavo in mezzo è una corda fisica a particelle che si posa sul fondale, scorre sulle gobbe e, a fine lunghezza, trattiene la spina. Disegnato come tubo di mesh; dove struscia sul fondo fa rumore per le creature.
@@ -69,6 +69,8 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
   - `Cavo_B_gradone`: rocchetto a (90, −4.0, −98.7) sul gradone, unico punto piano alla quota della presa entro 22 m; presa di `Stazione_O2_B_gradone` a 22 m; `maxLength` 30.
   - Le due `PowerSocket` delle stazioni hanno `acceptedItemId = cable_plug` e `requireSeating` spento (snap all'ingresso nel trigger da 1.45 m, magnete 0.7 m invariato); `onSocketed` invariato (`SafeOxygenStressZone.PowerOn` + `Beacon_Unpowered.SetActive(false)`).
 - `SCN_Gameplay`, `Zones/Z2_Lizardfish/Z3_Puzzle/Cavo_Z3_Ripetitore` (blocking Z3 di gioco, 2026-11-29, proposta non approvata): rocchetto a (−61, −22.72, −166) ruotato −90° in y, spina alzata a (−63, −22.24, −166) sopra il pendio; `maxLength` 100, `segmentLength` 0.5 (201 particelle); presa `Ripetitore_Z3_Presa` dentro il bunker a (−125.2, −16.64, −195), 70 m in linea d'aria. La presa è un `PowerStation.prefab` con override `acceptedItemId = cable_plug`, `requireSeating` spento, `rejectedItemId` vuoto. Configurazione completa e puzzle in [Environment.md](Environment.md).
+
+- `O2Station.prefab`, `Hose/HoseTube` (2026-12-11): tubo corto dell'innesto della stazione O₂, spina cinematica `HosePlug` (`Grabbable` spento, senza collider) mossa da `O2StationHose`; `maxLength` 1, `segmentLength` 0.1, `gravity` 0.3, `collisionMask` nulla, `noisePerSpeed` 0 (muto). Configurazione e prova in [Environment.md](Environment.md).
 
 ## Estensione del sistema
 - Cavi fissi decorativi della compagnia: stesso componente con la spina cinematica già nella presa.

@@ -27,12 +27,23 @@ namespace Deeploration.Environment
         [SerializeField] private Light stationBeaconLight;
         [SerializeField] private Color standbyColor = new Color(1f, 0.8f, 0.3f);
         [SerializeField] private Color activeColor = new Color(0.2f, 1f, 0.6f);
+        [Tooltip("Lente del beacon: emissione col colore della luce, spenta senza corrente. Opzionale.")]
+        [SerializeField] private Renderer beaconLens;
+        [Tooltip("Moltiplicatore HDR dell'emissione della lente.")]
+        [SerializeField, Min(0f)] private float lensIntensity = 4f;
+
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        private MaterialPropertyBlock lensBlock;
 
         private bool hasNotifiedQuest;
         private bool isPowered;
         private OxygenSystem playerOxygen;
 
         public bool IsPowered => isPowered;
+        /// <summary>Vero mentre il diver è nel trigger con la stazione accesa (in ricarica).</summary>
+        public bool IsDocked => isPowered && playerOxygen != null;
+        /// <summary>Ossigeno del diver nel trigger, o null.</summary>
+        public OxygenSystem DockedOxygen => playerOxygen;
 
         private void Awake()
         {
@@ -43,6 +54,16 @@ namespace Deeploration.Environment
                 stationBeaconLight.color = standbyColor;
                 stationBeaconLight.enabled = isPowered;
             }
+            SetLens(isPowered ? standbyColor : Color.black);
+        }
+
+        private void SetLens(Color color)
+        {
+            if (beaconLens == null) return;
+            lensBlock ??= new MaterialPropertyBlock();
+            beaconLens.GetPropertyBlock(lensBlock);
+            lensBlock.SetColor(EmissionColorId, color * lensIntensity);
+            beaconLens.SetPropertyBlock(lensBlock);
         }
 
         /// <summary>Accende la stazione; se il diver è già dentro, inizia subito a ricaricare.</summary>
@@ -51,6 +72,7 @@ namespace Deeploration.Environment
             if (isPowered) return;
             isPowered = true;
             if (stationBeaconLight != null) stationBeaconLight.enabled = true;
+            SetLens(standbyColor);
             onPowered?.Invoke();
             if (playerOxygen != null) Dock(playerOxygen);
         }
@@ -65,6 +87,7 @@ namespace Deeploration.Environment
                 stationBeaconLight.color = standbyColor;
                 stationBeaconLight.enabled = false;
             }
+            SetLens(Color.black);
         }
 
         private void OnTriggerEnter(Collider other)
@@ -94,6 +117,7 @@ namespace Deeploration.Environment
 
             if (stationBeaconLight != null)
                 stationBeaconLight.color = activeColor;
+            SetLens(activeColor);
             onDocked?.Invoke();
         }
 
@@ -113,6 +137,7 @@ namespace Deeploration.Environment
                 playerOxygen = null;
                 if (stationBeaconLight != null)
                     stationBeaconLight.color = standbyColor;
+                if (isPowered) SetLens(standbyColor);
             }
         }
     }

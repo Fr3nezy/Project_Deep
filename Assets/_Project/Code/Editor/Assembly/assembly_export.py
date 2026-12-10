@@ -6,7 +6,7 @@
 # in Unity il carico si mette dentro il container a posizione zero.
 # Uso: Text Editor > Run Script in Props.blend (sessione aperta, legge anche le modifiche non salvate),
 # oppure exec(open(<questo file>).read()) via MCP. Per esportarne solo alcune, definire prima
-# ASSEMBLY_ONLY = ["KT_Esempio_T04", ...] nei globals. Props.blend resta com'era: tutto il temporaneo
+# ASSEMBLY_ONLY = ["KA_T04", ...] nei globals. Props.blend resta com'era: tutto il temporaneo
 # viene cancellato. Gate e muro hanno il loro script (Wall_Merge_Export.py), qui non c'entrano.
 import os
 import bpy
@@ -15,10 +15,10 @@ from mathutils import Matrix, Vector
 
 # shortcut: percorso assoluto del progetto, da cambiare se il repo si sposta
 OUT_DIR = r"Z:\_PROJECTS\Unity\Project_Deep\Assets\_Project\Assets\Models\Assembly"
-RENAME = {"KT_Esempio_T04": "KA_T04"}        # nome di prova in Blender -> nome definitivo
+RENAME = {}                                  # nome della collezione in Blender -> nome dell'FBX, se diverso
 EXCLUDE = {"KA_Hub",                         # kit degli hub, non un assembly
            "KA_Carrello"}                    # parti mobili composte in Unity
-PIECES = {"KT_Esempio_T04"}                  # un box per pezzo (il diver entra sotto la tettoia)
+PIECES = {"KA_T04"}                          # un box per pezzo (il diver entra sotto la tettoia)
 MIN_HALF = 0.005                             # spessore minimo dei box su pezzi piatti
 
 

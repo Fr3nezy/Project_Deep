@@ -3,27 +3,29 @@ Ultima verifica: 2026-12-10
 
 ## Scopo e confini
 
-Porta in Unity gli assembly di `Props.blend` (`C:\Users\manue\Desktop\Deeplonauts\Blend\Props.blend`): le collezioni `KA_*` sotto `10_Assembly` e la capannina T-04 (`20_Prove/KT_Esempio_T04`). In Blender un assembly resta fatto di istanze del kit (`Alt+D`), che si modificano pezzo per pezzo. All'export ogni collezione diventa **una sola mesh unita per materiale**, cioè un renderer con una submesh per trim, invece di un renderer per pezzo. Più i collider `UBX_` generati.
+Porta in Unity gli assembly di `Props.blend` (`C:\Users\manue\Desktop\Deeplonauts\Blend\Props.blend`): le collezioni `KA_*` sotto `10_Assembly`, compresa la capannina T-04 (`KA_T04`, fino al 2026-12-10 `20_Prove/KT_Esempio_T04`). In Blender un assembly resta fatto di istanze del kit (`Alt+D`), che si modificano pezzo per pezzo. All'export ogni collezione diventa **una sola mesh unita per materiale**, cioè un renderer con una submesh per trim, invece di un renderer per pezzo. Più i collider `UBX_` generati.
 
 Fuori dal sistema:
 - gate e muro delle chiuse, che hanno il loro script (`Wall_Merge_Export.py`, vedi [Environment.md](Environment.md));
-- il kit sciolto (`KT_/KC_/KE_/KG_Pezzi.fbx` in `Models/Kit`), esportato con i Collection Exporters di Blender;
-- i prefab `PF_KA_*` e il piazzamento in scena, che si fanno in Unity.
+- il kit sciolto (`KT_/KC_/KE_/KG_Pezzi.fbx` in `Models/Kit`), esportato con i Collection Exporters di Blender in `Desktop\Deeplonauts\Export\Kit` e copiato in `Models/Kit`; l'exporter di `KT_Pezzi` include le sottocollezioni (dal 2026-12-11 `GRIDFUNDATION`: `KT_Fondazione_Grigliata_200x100`, `_100x100`, `_100x50`, lastre forate spesse 0.197 m per terreni irregolari, scala Z 2.972 non applicata; il vecchio `KT_Basamento_Forato_200x100` sottile resta);
+- i prefab `PF_KA_*` e il piazzamento in scena, che si fanno in Unity a partire dalle collezioni di layout `LY_*` (vedi «Postazioni composte»).
 
 Stato:
-- **Implementato e verificato (2026-12-10):** script, 31 FBX esportati e importati, materiali rimappati, Mesh LOD, UV2, collider controllati con capsule di prova.
-- **Pianificato:** prefab della T-04 in Z0 al posto del graybox della red light (`RedLightModule` e un monitor vero dentro); allineamento dei modificatori delle istanze al pezzo del kit, dopo il quale si rilancia il batch.
+- **Implementato e verificato (2026-12-10):** script, 35 FBX esportati e importati, materiali rimappati, Mesh LOD, UV2, collider controllati con capsule di prova.
+- **Implementato e controllato a vista (2026-12-10/11):** prima postazione composta, `PF_KA_Postazione_RedLight` in Z0 al posto del graybox della red light.
+- **Implementato (2026-12-11), prima passata da rifinire da Manu:** `PF_KA_Postazione_O2` attorno a O₂ e power station di Z0.
+- **Pianificato:** allineamento dei modificatori delle istanze al pezzo del kit, dopo il quale si rilancia il batch.
 
 ## File e componenti
 
 - [assembly_export.py](file:///Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Code/Editor/Assembly/assembly_export.py): script Python che gira dentro Blender. Non è C# e quindi non compare nella tabella del catalogo.
-- Uscita: `Assets/_Project/Assets/Models/Assembly/SM_<nome>_low.fbx`, con il nome definitivo `KA_T04` per `KT_Esempio_T04`.
+- Uscita: `Assets/_Project/Assets/Models/Assembly/SM_<nome>_low.fbx`.
 - Import: [ColliderPrefixPostprocessor](EditorTools.md) trasforma gli oggetti `UBX_` in `BoxCollider`.
 
 ## Dipendenze e flusso dati
 
 ```
-Props.blend (KA_* , KT_Esempio_T04: istanze del kit con modificatori)
+Props.blend (KA_*: istanze del kit con modificatori; LY_*: layout, non esportati)
   └─ assembly_export.py (dentro Blender, depsgraph valutato)
        ├─ mesh valutate → spazio del pivot → join (materiali per slot, UV, normali custom)
        ├─ collider UBX_ figli della radice
@@ -37,7 +39,7 @@ Unity: ModelImporter (remap su Models/Trims, Mesh LOD, UV2) + ColliderPrefixPost
 
 **Ciclo di vita.** Si lancia a mano dopo ogni modifica agli assembly o al kit. Ogni FBX ha la sua copia dei pezzi, quindi una modifica al kit vale solo dopo aver rilanciato il batch. A ogni giro lo script:
 1. sceglie le collezioni: nome `KA_*` oppure chiave di `RENAME`, non in `EXCLUDE`, con almeno un oggetto proprio. Le collezioni che raggruppano soltanto (`KA_T02`, `KA_Casse`, `KA_Recinzione`) non producono un FBX;
-2. include per il tempo dell'export le collezioni escluse dal view layer (`20_Prove` lo è). Da escluse non vengono valutate: le matrici restano a identità e i modificatori non si applicano. Le rimette com'erano alla fine, anche in caso di errore;
+2. include per il tempo dell'export le collezioni escluse dal view layer (fino al 2026-12-10 la T-04 stava in `20_Prove`, esclusa). Da escluse non vengono valutate: le matrici restano a identità e i modificatori non si applicano. Le rimette com'erano alla fine, anche in caso di errore;
 3. per ogni collezione prende solo gli **oggetti propri**: le sottocollezioni (es. `*_Carico`) diventano FBX a parte. Salta gli oggetti non mesh, quelli con `hide_render` e quelli con `_ND` o `_old` nel nome;
 4. copia le mesh valutate nello spazio del pivot e gira le normali dei pezzi con scala negativa (Manu specchia così). Poi le unisce con `bpy.ops.object.join`;
 5. genera i collider, esporta l'FBX e cancella tutti gli oggetti, le mesh e la collezione temporanea `_AssemblyExport_tmp`. `Props.blend` resta com'era.
@@ -55,20 +57,58 @@ Unity: ModelImporter (remap su Models/Trims, Mesh LOD, UV2) + ColliderPrefixPost
 | Nome | Tipo | Default | Significato |
 |---|---|---|---|
 | `OUT_DIR` | `str` | `Z:\_PROJECTS\Unity\Project_Deep\Assets\_Project\Assets\Models\Assembly` | Cartella degli FBX (percorso assoluto, `shortcut:` nel codice). |
-| `RENAME` | `dict` | `{"KT_Esempio_T04": "KA_T04"}` | Nome di prova in Blender → nome definitivo dell'FBX. |
+| `RENAME` | `dict` | `{}` | Nome della collezione → nome dell'FBX, se diverso. Vuoto dal 2026-12-10, quando la T-04 è diventata `KA_T04`. |
 | `EXCLUDE` | `set` | `{"KA_Hub", "KA_Carrello"}` | `KA_Hub` è il kit degli hub, non un assembly; `KA_Carrello` ha parti mobili composte in Unity. |
-| `PIECES` | `set` | `{"KT_Esempio_T04"}` | Collezioni con un collider per pezzo (il diver entra sotto la tettoia). |
+| `PIECES` | `set` | `{"KA_T04"}` | Collezioni con un collider per pezzo (il diver entra sotto la tettoia). |
 | `MIN_HALF` | `float` | `0.005` | Mezzo spessore minimo (m) dei box sui pezzi piatti. |
 
 **Uso.**
 - In Blender: apri `assembly_export.py` nel Text Editor di `Props.blend` e fai Run Script. Legge anche le modifiche non salvate.
 - Via MCP: `exec(open(path, encoding="utf-8").read(), g)`, con `g = {"__name__": "assembly"}`.
-- Per esportare solo alcune collezioni: metti `g["ASSEMBLY_ONLY"] = ["KT_Esempio_T04", ...]` prima di eseguire.
+- Per esportare solo alcune collezioni: metti `g["ASSEMBLY_ONLY"] = ["KA_T04", ...]` prima di eseguire.
 - Il risultato sta in `ASSEMBLY_RESULT`: lista di dict con `name, src, pieces, tris, mats, uv, colliders, min, max, fbx`. Per ogni FBX stampa anche una riga `ASSEMBLY_OK`.
 
 **Errori.** Se un oggetto della collezione non è nel view layer anche dopo la reinclusione, lo script si ferma con `RuntimeError` e non esporta quella collezione. Le collezioni già esportate restano.
 
 **Nomi degli oggetti nell'FBX.** La radice si chiama `SM_<nome>_low` (prima il nome di Blender `_part`). I collider si chiamano `UBX_<pezzo>` o `UBX_<nome>`.
+
+**Postazioni composte (dal 2026-12-10).** Un gruppo di assembly con oggetti interattivi (moduli, schermi con UI, stazioni) non si fonde in un FBX: il box unico chiuderebbe l'interno e la logica di gioco resta nei prefab di Unity. Si compone così:
+- in Blender una collezione `LY_<nome>` sotto `10_Assembly` (non `KA_`, quindi lo script la ignora) con un empty radice e, come figli, **istanze di collezione** degli assembly (`<KA>.ly`) più empty segnaposto per gli oggetti interattivi (`RedLightModule.ly`). L'`instance_offset` di ogni collezione `KA_` usata è il suo pivot (centro della base), così la posizione dell'istanza coincide con la radice dell'FBX;
+- i pezzi nuovi e statici diventano assembly `KA_` a sé (es. `KA_Pedana_T04`, `KA_Monitor_91x55_Vuoto`);
+- in Unity un prefab `PF_KA_<nome>` in `Assets/_Project/Prefabs/Environment/` con un figlio per FBX, posizionato con la mappatura **Blender (x, y, z) relativo alla radice → Unity locale (−x, z, −y)** (verificata sui pannelli della T-04 e sulla normale dello schermo). I figli tengono la rotazione d'import (270, 0, 0). Empty `Anchor_*` segnano dove vanno gli oggetti interattivi, che restano nella loro gerarchia di scena (riferimenti dei puzzle) e si spostano solo di posizione;
+- renderer con `StaticEditorFlags.ContributeGI` come muro e gate (niente static batching: hanno Mesh LOD).
+
+**`PF_KA_Postazione_RedLight`** (layout `LY_Postazione_RedLight`, radice in Blender a (2.11, 24, 0)):
+
+| Figlio | Locale Unity | Da Blender |
+|---|---|---|
+| `SM_KA_T04_low`, `SM_KA_Pedana_T04_low` | (0, 0, 0) | (0, 0, 0) |
+| `SM_KA_Basamento_T04_low` | (0.11, −0.2, 0.5) | (−0.11, −0.5, −0.2) |
+| `SM_KA_Crate_100_low` | (1.35, 0.081, −0.35), yaw −194.64 | (−1.35, 0.35, 0.081), rot Z 3.397 rad |
+| `SM_KA_Crate_200_low` | (−0.984, 0.081, −0.256), yaw 12.548 | (0.984, 0.256, 0.081), rot Z −0.219 rad |
+| `SM_KA_Monitor_91x55_Vuoto_low` | (−1.016, 1.133, −0.403), yaw 12.548 | (1.016, 0.403, 1.133), rot Z −0.219 rad |
+| `Anchor_RedLightModule` | (1.35, 1.133, −0.35) | piano del coperchio della cassa 100 |
+| `Anchor_Screen` | centro della faccia schermo, yaw 180 + 12.548 | offset (0, 0.277, 0.166) dal pivot del monitor, ruotato col monitor |
+
+Rotazione: una rotazione Z di θ in Blender diventa yaw −θ in Unity, composta con la rotazione della radice FBX: `localRotation = Euler(0, −θ°, 0) * Euler(270.02, 0, 0)`. Verificata il 2026-12-11 sul vertice estremo lungo (1, 2, 0.3) di casse e monitor: scarto sotto 0.6 mm.
+
+Il basamento (`KA_Basamento_T04`, 2026-12-11) sono 12 lastre forate spesse 0.197 m (le `KT_Fondazione_Grigliata_*` del kit, copie a mesh propria) sotto la pedana, per assorbire il terreno irregolare: 5 × 3 m, da −0.2 a +0.01 m, 8448 tris, collider in modalità bounds. Sta nelle coordinate della T-04 (spostato di −8 m in Y dal layout); `instance_offset` = pivot (2, 15.5, −0.2).
+
+**`PF_KA_Postazione_O2`** (2026-12-11, layout `LY_Postazione_O2`, radice in Blender a (2, 38, 0)). Qui la radice del prefab coincide con la radice di `Chiusa1_Puzzle/O2Station` (posizione e yaw), così la stazione non si sposta; nel layout `O2Station` e `PowerStation` (collezioni di `30_Unici`, origine 0) sono istanze di riferimento, non esportate da qui.
+
+| Figlio | Locale Unity | Da Blender |
+|---|---|---|
+| `SM_KA_Basamento_O2_low` | (0.5, −0.19, −0.5) | (−0.5, 0.5, −0.19) |
+| `SM_KA_Crate_100_low` | (2.0, 0.01, −1.5), yaw 8 | (−2.0, 1.5, 0.01), rot Z −8° |
+| `SM_KA_GruppoBombola_low` | (1.0, 0.01, −1.75) | (−1.0, 1.75, 0.01) |
+| `Anchor_O2Station` | (0, 0, 0) | `O2Station.ly` |
+| `Anchor_PowerStation` | (1.582, 0.107, −0.032), yaw −7.6 | `PowerStation.ly` (−1.582, 0.032, 0.107), rot Z 7.6° |
+
+`KA_Basamento_O2` sono 6 copie di `KT_Fondazione_Grigliata_200x100` (mesh condivisa col pezzo del kit, 2 × 3 lastre, 4 × 3 m, 4224 tris), con `instance_offset` (−0.5, 31.5, −0.19). La power station sta 6 cm più in alto della O₂ perché la sua base scende 10 cm sotto l'origine.
+
+La pedana (`KA_Pedana_T04`) è fatta di 7 `KT_Tubo_200` stesi a terra fra i montanti e 2 `KT_Pannello_Grigliato_186x180` a 0.081 m, nelle coordinate della T-04: le due collezioni hanno lo stesso pivot.
+
+**Schermi vuoti.** `KE_Monitor_Rettangolare_91x55_Vuoto` e `KE_Monitor_Quadrato_55x55_Vuoto` in `KE_Pezzi` (1.2 m davanti agli originali): mesh copiate con la faccia `MTL_Schermi` spostata nella riserva nera di `T_S` (u 0.70–0.90, v 0.03–0.08), più un empty figlio `<nome>_ScreenCenter` al centro della faccia (normale −Y). Faccia schermo: 0.678 × 0.349 m (91x55) e 0.374 × 0.364 m (55x55). Il cartello `CRTSign` (contenuto 1.0 × 0.44 in locale) ci entra a scala 0.678.
 
 ## Setup in Unity
 
@@ -82,7 +122,7 @@ Un assembly **nuovo** produce un FBX nuovo, che va impostato allo stesso modo: d
 
 ## Configurazione verificata in prefab e scene
 
-Nessun prefab e nessuna scena usano ancora questi FBX.
+`PF_KA_Postazione_RedLight` usa `SM_KA_T04_low`, `SM_KA_Basamento_T04_low`, `SM_KA_Pedana_T04_low`, `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` e `SM_KA_Monitor_91x55_Vuoto_low` (vedi «Postazioni composte»). `PF_KA_Postazione_O2` usa `SM_KA_Basamento_O2_low`, `SM_KA_Crate_100_low` e `SM_KA_GruppoBombola_low`. Gli altri FBX non sono ancora in scena.
 
 | FBX | Pezzi | Tris | Collider |
 |---|---|---|---|
@@ -94,6 +134,10 @@ Nessun prefab e nessuna scena usano ancora questi FBX.
 | `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` | 1 | 1.8k | 1 |
 | `SM_KA_Crate_*_Apribile_low` (2) | 1 | 1.5k | 1 |
 | `SM_KA_Crate_*_Coperchio_low` (2) | 1 | 1.1k | 1 |
+| `SM_KA_Basamento_O2_low` | 6 | 4224 | 1 |
+| `SM_KA_Basamento_T04_low` | 12 | 8448 | 1 |
+| `SM_KA_Pedana_T04_low` | 9 | 284 | 1 |
+| `SM_KA_Monitor_91x55_Vuoto_low` | 1 | 164 | 1 |
 | `SM_KA_Portale_low` | 15 | 3.1k | 1 |
 | `SM_KA_Cartello_F_low`, `SM_KA_Cartello_Animato_low` | 9, 8 | 2.2k | 1 |
 | `SM_KA_Recinzione_Campata/_Rotta/_Palo_low` | 8/5/3 | 1.2k/0.8k/0.7k | 1 |
@@ -116,9 +160,9 @@ Nessun prefab e nessuna scena usano ancora questi FBX.
 ## Verifica
 
 2026-12-10, sullo stato di `Props.blend` di quel giorno:
-- **Blender:** batch completo, 31 FBX. Tutti hanno 1 UV map e pivot con x/y centrati e z minima a 0; i carichi stanno sopra lo zero del container (min z 0.03–0.12). `Props.blend` resta senza oggetti né collezioni temporanee, e `20_Prove` torna esclusa.
+- **Blender:** batch completo, 31 FBX (più `Pedana_T04` e `Monitor_91x55_Vuoto` esportati a parte, poi `Basamento_T04` e `Basamento_O2`: 35). Tutti hanno 1 UV map e pivot con x/y centrati e z minima a 0; i carichi stanno sopra lo zero del container (min z 0.03–0.12). `Props.blend` resta senza oggetti né collezioni temporanee, e `20_Prove` torna esclusa.
 - **T-04:** prima della reinclusione risultava 2.0 × 2.3 × 3.1 m, con tutti i pezzi sovrapposti nell'origine. Dopo la correzione è 4.22 × 2.22 × 3.07 m, come nel log precedente.
-- **Unity:** 31 FBX importati. Ognuno ha 1 renderer, materiali tutti su `Models/Trims` (le celle su `Materials/M_NuclearCell*`), Mesh LOD 5–11 e UV2. Bounds dei collider uguali ai bounds della mesh.
+- **Unity:** 35 FBX importati. Ognuno ha 1 renderer, materiali tutti su `Models/Trims` (le celle su `Materials/M_NuclearCell*`), Mesh LOD 5–11 e UV2. Bounds dei collider uguali ai bounds della mesh.
 - **T-04 a pezzi:** griglia di capsule del diver (r 0.475, h 2) sul pavimento ogni 0,5 m. Interno libero, bloccati i bordi, i piedi e i pannelli.
 
 ## Sistemi collegati
