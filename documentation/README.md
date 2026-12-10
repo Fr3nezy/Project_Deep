@@ -18,6 +18,7 @@ Assets/_Project/Code/
 │   └── Debug/                 # Sonda di benchmark del costo per frame
 ├── DevTools/                  # Menu cheat, punti di teletrasporto e partenza fuori capsula
 ├── Editor/                    # Utility e generatori di livello per Unity Editor
+│   └── Assembly/              # assembly_export.py (Blender): assembly di Props.blend uniti per materiale → Models/Assembly, vedi [AssemblyExport.md](AssemblyExport.md)
 ├── Environment/               # Oggetti ambientali (paratie, stazioni ricarica O2, neve marina, luci)
 ├── Interaction/               # Raycast interazione, trasporto oggetti (mani) e alloggiamenti (socket)
 ├── Player/                    # Sistemi dedicati al Diver e alla tuta da palombaro
