@@ -5351,6 +5351,7 @@ GameObject:
   - component: {fileID: 2136362581478521678}
   - component: {fileID: 2052049830529107792}
   - component: {fileID: 7567742301110505218}
+  - component: {fileID: 5406656959008108318}
   m_Layer: 8
   m_Name: MainCamera
   m_TagString: MainCamera
@@ -5512,6 +5513,22 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &5406656959008108318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2136362581478521677}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a9408186df6cc24fb4be94f8ef3b14e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Rendering.FogLayerCull
+  layers:
+    serializedVersion: 2
+    m_Bits: 2048
+  margin: 1.2
 --- !u!1 &2268485635950058537
 GameObject:
   m_ObjectHideFlags: 0

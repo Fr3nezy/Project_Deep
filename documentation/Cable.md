@@ -59,7 +59,7 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 1. Trascinare `CableReel.prefab` in scena, rocchetto appoggiato al fondale, ruotato verso la presa.
 2. Mettere `CablePlug` a 1-3 m dal rocchetto, sopra il terreno: se coincide con l'ancoraggio il cavo parte raccolto in un punto. Su un pendio controllare il terreno **sotto la spina**, non sotto il rocchetto: il fondale è un `MeshCollider` a foglio e una spina che parte anche pochi cm sotto la superficie ci cade attraverso (successo il 2026-11-29 con `Cavo_Z3_Ripetitore`, spina finita a y −47).
 3. Misurare il percorso reale fino alla presa e impostare `maxLength` al percorso + 15-35 %: la lunghezza è la leva del puzzle.
-4. Sulla presa (`GrabSocket`) mettere `acceptedItemId = cable_plug` **come override di scena**: `O2Station.prefab` e `PowerStation.prefab` restano su `power_cell` per la chiusa 1.
+4. Sulla presa (`GrabSocket`) mettere `acceptedItemId = cable_plug` **come override di scena**: `PowerStation.prefab` resta su `power_cell` per la chiusa 1 (`O2Station.prefab` non ha una presa: verificato il 2026-12-10).
 5. Cablare `onSocketed` della presa su ciò che il cavo alimenta.
 
 ## Configurazione verificata in prefab e scene

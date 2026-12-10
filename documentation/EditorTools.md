@@ -15,6 +15,7 @@ Raggruppa gli strumenti di automazione, generazione procedurale e utility dell'E
 - `Assets/_Project/Code/Editor/PrologueWave1Builder.cs`: Script Editor con menu `Deeplonauts/Prologue/Build Wave 1 Prologue Setup`.
 - `Assets/_Project/Code/Editor/PlayerPrefabValidator.cs`: Script Editor con menu `Deeplonauts/Validate Player` che controlla il prefab `Player` e le sue istanze nelle scene di `Assets/_Project/Scenes`. Solo lettura.
 - `Assets/_Project/Code/Editor/RockBlendDebugMenu.cs`: Script Editor con menu `Deeplonauts/Debug/Rock Blend Masks` che mostra le maschere di fusione delle rocce come colori. Documentato in [EnvironmentShading.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/EnvironmentShading.md).
+- `Assets/_Project/Code/Editor/ColliderPrefixPostprocessor.cs`: `AssetPostprocessor` che crea i collider dai prefissi `UBX_`/`USP_`/`UCP_`/`UCX_`/`UMC_` all'import dei modelli. Strumento lato Blender: `C:\Users\manue\Desktop\Deeplonauts\Blend\Collider_tools.py` (fuori repo).
 - `CreatureProfileCreator` (ex `Assets/_Project/Code/EntitySystem/Editor/`) è stato rimosso il 2026-10-13 con il vecchio sistema creature: duplicava il `CreateAssetMenu` già presente su `CreatureProfile`.
 
 ```mermaid
@@ -75,6 +76,17 @@ flowchart TD
 - **Responsabilità**: strumento di debug per `SG_Rock_Blend`; imposta la globale `_EnvRockBlendDebug` (rosso = contatto col suolo, verde = giuntura con le rocce vicine, blu = sedimento e cavità). Lo stato non è salvato e torna a 0 al riavvio dell'Editor.
 - **API pubbliche**: nessuna (metodi privati). Dettagli completi in [EnvironmentShading.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/EnvironmentShading.md).
 
+### ColliderPrefixPostprocessor
+- **Responsabilità**: in `OnPostprocessModel` cerca i discendenti il cui nome inizia con un prefisso (suffissi tipo `.001` ignorati) e aggiunge il collider sull'oggetto stesso, che in Blender è figlio del pezzo e quindi segue le parti mobili. Poi toglie il `MeshRenderer`, e per i primitivi anche il `MeshFilter`. Senza mesh logga un warning e salta.
+  - `UBX_`: `BoxCollider`, center e size = bounds locali della mesh.
+  - `USP_`: `SphereCollider`, center = bounds.center, radius = estensione massima (mezza dimensione maggiore).
+  - `UCP_`: `CapsuleCollider`, direction = asse più lungo, height = quella lunghezza, radius = metà della maggiore fra le altre due.
+  - `UCX_`: `MeshCollider` convex. `UMC_`: `MeshCollider` non convex. La mesh resta referenziata dal collider.
+- **API pubbliche**: nessuna (callback di Unity). Nessuna opzione.
+- **Strumento Blender** (`Collider_tools.py`, Blender 5.3): Text Editor -> Run Script, oppure installabile come add-on. Pannello nella sidebar N del 3D Viewport, tab "Collider", bottoni Box / Sphere / Capsule / Convex / Mesh sugli oggetti mesh selezionati. Crea `<PREFISSO><nome>` figlio del sorgente (posa conservata, stesse collezioni), display WIRE, `hide_render` False (finisce nell'FBX), senza materiali. Convex = convex hull della mesh valutata, decimato se supera 255 triangoli. Funzioni richiamabili senza UI: `create_box/sphere/capsule/convex/mesh(obj)`.
+- **Limiti**: il box/sfera/capsula usano i bounds locali, quindi non seguono forme ruotate rispetto all'oggetto; la capsula Blender è solo visiva. Serve riesportare l'FBX dopo aver creato i collider. Le mesh dei collider UCX/UMC restano nel modello importato.
+- **Stato**: implementato e verificato (2026-12-10) con un FBX di prova (cubo e cilindro ruotati, un collider per tipo): vedi Verifica.
+
 ## Setup in Unity
 - Per rigenerare il livello prototipo da zero (usare con cautela per non sovrascrivere modifiche manuali alla scena):
   1. Aprire la scena desiderata.
@@ -93,6 +105,8 @@ flowchart TD
 - `PlayerPrefabValidator` (2026-10-13): prima della correzione del controllo segnalava il casco FBX come prefab annidato (il tipo va chiesto all'asset sorgente, non all'istanza); dopo, 0 problemi su prefab e tre scene, con 3 avvisi di scala non uniforme sulle mesh del casco (scala 89.8/100/100 dall'export FBX).
 - `PrologueSmokeCheck` è stato eseguito in Play Mode con esito positivo (`PASS: controllo Diver e reset input`); verifica che il `DiverController` sia abilitato, gli input di salto funzionino e `ResetMotion()` azzeri `CurrentSpeed`.
 - `PrologueWave1Builder` è stato eseguito con successo, generando asset di localizzazione, Timeline, canali segnali e allestimento della scena `SCN_Gameplay.unity`.
+
+- `ColliderPrefixPostprocessor` (2026-12-10): FBX di prova da Blender 5.3 in background (cubo scala 1,2,0.5 ruotato e cilindro ruotato; Forward -Z, Up Y, FBX_SCALE_UNITS). Importati 5 collider corretti (UBX BoxCollider, USP SphereCollider, UCP CapsuleCollider, UCX MeshCollider convex, UMC MeshCollider non convex), senza MeshRenderer; MeshFilter rimasto solo su UCX/UMC (serve alla mesh referenziata). Box atteso size (2,2,2) in locale con lossyScale (1,2,0.5), cioè 2x4x1 in mondo come il cubo Blender: ottenuto (2,2,2) e (1,2,0.5). Capsula attesa h=3 r=0.5 sul lungo: ottenuto h=3 r=0.5. Sfera r=1 come atteso. Decimazione convex oltre 255 triangoli: sfera UV 48x24 ridotta a 242 triangoli (verificata in Blender).
 
 ## Sistemi collegati
 - [Environment.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Environment.md)

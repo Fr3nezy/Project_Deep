@@ -3,7 +3,32 @@ guid: 57b04d6f9ee603948be9da886fda4ae9
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MTL_Occhio_Pupilla
+    second: {fileID: 2100000, guid: 9afded723c109a944beb9dd9bd522ac2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MTL_Schermi
+    second: {fileID: 2100000, guid: 6fa1586e23775aa4abe22d50cd3c5878, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MTL_TrimB
+    second: {fileID: 2100000, guid: 9b17c1d4a0c929d43b30f1a2c44181eb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MTL_TrimE
+    second: {fileID: 2100000, guid: f08fec6cbb0fede47ad93de7de7f9bd9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MTL_Vetro
+    second: {fileID: 2100000, guid: 78a2e9407b651d946a7a00d9dcaf2b83, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -26,6 +26,7 @@ Stato: **implementato e verificato in Play Mode** in `SCN_EnvDemo`. **Pianificat
 - `Assets/_Project/Code/Rendering/BiomeAtmosphereDriver.cs` (2026-12-03): scrive su `RenderSettings` e sullo sfondo della camera l'atmosfera dei Volume dei biomi in cui si trova la camera.
 - `Assets/_Project/Rendering/PostFX/VP_Biome_Z0Z1_Center.asset`, `VP_Biome_Z2_Viperfish.asset`, `VP_Biome_Z3_Lizardfish.asset`, `VP_Biome_Z4_Leviathan.asset` (2026-12-03): profili dei biomi, con `BiomeAtmosphere` e il grading della zona (`ColorAdjustments`, `SplitToning`; in Z2 e Z4 anche `Vignette` e `FilmGrain`, in Z4 `AnalogLook`).
 - `Assets/_Project/Rendering/PostFX/VP_Biome_Z4_Core.asset` (2026-12-03): nucleo della Z4, solo grading e `AnalogLook` più degradati, nessun `BiomeAtmosphere`.
+- `Assets/_Project/Code/Rendering/FogLayerCull.cs` (2026-12-10): sulla camera del giocatore, non disegna i layer indicati oltre la distanza in cui la nebbia li copre.
 - `Assets/Settings/PC_Renderer.asset`: contiene le istanze di `AnalogLookFeature` e `SonarScanFeature` (dopo `ScreenSpaceAmbientOcclusion`).
 
 ## Dipendenze e flusso dati
@@ -97,6 +98,15 @@ flowchart TD
 - API pubbliche: nessuna.
 - Senza Volume dei biomi lo stack dà i default di `BiomeAtmosphere`, cioè la nebbia di sempre.
 
+### FogLayerCull *(2026-12-10)*
+- Responsabilità e ciclo di vita: sulla `MainCamera` del prefab `Player` (`[RequireComponent(Camera)]`). Il cull è sul piano di vista, non sferico: `Camera.layerCullSpherical` in URP non è supportato (warning in console, tolto il 2026-12-10). La nebbia di URP usa la profondità di vista, quindi cull e nebbia misurano la stessa distanza. In `LateUpdate`, solo quando cambia `RenderSettings.fogDensity` (scritta da `BiomeAtmosphereDriver`), imposta `Camera.layerCullDistances` dei layer scelti a `margin × √3 / densità`: per la nebbia `ExponentialSquared` √3/densità è la distanza in cui la nebbia arriva al 95%. Gli altri layer restano a 0 (usano il far plane, 800 m, che resta lungo per i landmark). Nebbia spenta o densità 0 = nessun cull. `OnDisable` azzera le distanze.
+- Campi Inspector: `LayerMask layers` (default vuoto nel codice; nel prefab `Player` = `FogCull`, layer 11), `float margin` (default 1.2, minimo 1).
+- API pubbliche: nessuna.
+- Distanze risultanti con margine 1.2: Z0/Z1 (0.065) 32.0 m, Z2 (0.085) 24.5 m, Z3 (0.06) 34.6 m, Z4 (0.075) 27.7 m.
+- Regola d'uso: sul layer `FogCull` vanno solo oggetti con renderer e **senza collider**. Le maschere esplicite del codice (`CreatureManager.obstacleMask` = Default, Obstacle, Seafloor; `CheatMenu.groundMask` = Seafloor) non vedono il layer 11: un collider spostato lì sparirebbe per le creature. Con i collider a prefisso (`UBX_` ecc., vedi [EditorTools.md](EditorTools.md)) collider e renderer sono oggetti separati, quindi i pezzi del kit possono andare tutti su `FogCull` tranne i figli collider.
+- Verificato in Play (2026-12-10): densità Z0 0.065 → `layerCullDistances[11]` = 31.98 m, nessun errore in console. Con distanza forzata a 5 m e render manuale della camera a 12 m dalla chiusa, i pezzi su `FogCull` spariscono (1310 px diversi). Non ancora misurato il guadagno in fps.
+- **Incompatibile col GPU Resident Drawer**: col GRD acceso `layerCullDistances` viene ignorato (0 px di differenza nello stesso test).
+
 ## Setup in Unity
 1. `PC_Renderer` → Add Renderer Feature → `AnalogLookFeature` (già presente).
 2. Una scena con due Volume globali: A a priorità 0, B a priorità 10, con i profili in `Assets/_Project/Rendering/PostFX/`.
@@ -141,6 +151,15 @@ Grading e neve per zona, rivisti il 2026-12-04 dopo il giro in Play di Manu (Z0/
 Con 14 e 7 livelli e dither 1 (valori del 2026-12-03) la Z4 era quasi solo rumore: sotto i 16 livelli il buio diventa illeggibile.
 
 Il degrado dell'`AnalogLook` verso il fondo della Z4 è solo stile visivo della zona, nessuna meccanica (coerente con la scelta del 2026-10-07).
+
+### Prestazioni, GRD, luci e GI *(2026-12-10)*
+- **Misura di riferimento** (Play, diver a 30 m dalla chiusa Z0, media di 60 frame, valori che oscillano coi pesci): 3.3k-3.6k batch, 530-600 SetPass, circa 2.7M triangoli. Manu in gioco ha visto 3.9k batch, 748 SetPass, 3.2M triangoli, CPU 19.9 ms.
+- **Da dove vengono i batch**: 9.9k `MeshRenderer` attivi. 8.0k usano `Deeplonauts/Coral` (scatter della flora, vedi [Coral.md](Coral.md)), 1.2k hanno un `MaterialPropertyBlock` (600 sotto `Creatures`, 569 sotto `World`), 128 `Deeplonauts/Landmark`, 52 TextMeshPro. Solo 618 sono compatibili col GPU Resident Drawer.
+- **GPU Resident Drawer provato e scartato.** Acceso in `PC_RPAsset` (`gpuResidentDrawerMode` = `InstancedDrawing`, con `BatchRendererGroup Variants` = Keep All, `m_BrgStripping` 2) e riportato com'era (`Disabled`, `m_BrgStripping` 0). Motivi, da render manuale della camera a 12 m dalla chiusa: (1) `layerCullDistances` ignorato, quindi niente `FogLayerCull`; (2) `MeshRenderer.forceMeshLod` senza effetto, mentre senza GRD cambia l'immagine (248 px), quindi le Mesh LOD non sono verificabili; (3) spariscono i gusci 3D degli strumenti del casco (restano solo testi e schermi); (4) i batch scendono poco (3.27k contro 3.35-3.58k) perché `Coral.shader` non ha la variante `DOTS_INSTANCING_ON` e 8k renderer restano fuori. Alternativa scelta con Manu e fatta: muro unito in Blender all'export (vedi [Environment.md](Environment.md), "Muro unito").
+- **Leva più grossa rimasta**: gli 8k renderer di `Coral.shader`. Strade da valutare: unirli a celle (static batching o mesh combinate per zona; prima controllare che `_CORAL_RETRACT` e il glow al tocco non usino lo spazio oggetto, che lo static batching porta in spazio mondo) oppure instancing esplicito da un componente di scatter.
+- **Catalogo luci** (78 `Light` in scena, tutte `Realtime`, `shadows` = None ovunque; interattiva = un componente la referenzia). Interattive, restano realtime: torcia ed `EmergencyLight` (`DiverFlashlight`), `GateStatusLight` (`AirlockDoor`), `IndicatorLight` (`Photocell`), `SafeBeaconLight` delle 4 stazioni O₂ (`StressLightZone`, `OxygenRefillStation`), `CellGlowLight` delle celle (`Grabbable`, si spostano), `SocketStatusLight` (`GrabSocket`), `Luce_Hydropack` (`LeverSwitch`), `Spia_Ping_Luce` (`SonarPing`), `CentraleOnlineLight` (`SocketGroup`), `Lampada_Cantiere/Luce` (`LightLure`), luce del Leviatano, `Luce_Braccio`/`Luce_Casa`/`Luce_Ruota` (`FollowModelPart`, seguono parti che si muovono). Statiche, candidate a Baked/Mixed: `CabinLight_Amber` del lander, `Luce_Porta_Luce` e `Luce_Nastro_A|B` della Z3, `BeaconLight` dei `Beacon_Unpowered`, i `ScreenGlow` dei CRT fissi, `RedLightModule/ModuleLight`, i `Luce_Beacon_*` delle torri (oggi spenti). Da confermare a mano: `Beacon_Unpowered` (il nome fa pensare a un'accensione) e lo `ScreenGlow` della fotocellula (lo schermo cambia stato). Le luci delle torri e del radar sono soprattutto emissivi di `Landmark.shader` (128 renderer), non `Light`. Le luci "da display" di cui parla Manu (frecce dei cavi, luci a terra, luci della chiusa) non sono `Light` ma materiali emissivi.
+- **Emissivi**: 17 materiali URP Lit con emissione. `MTL_TrimA..E`, `M_NuclearCell_Rods` e i `PH_*` hanno `globalIlluminationFlags` = `RealtimeEmissive`, che con il GI realtime spento non contribuisce a niente; solo `MTL_Lander` è `BakedEmissive`. Nessun renderer ha `ContributeGI`. Per un bake vanno messi `BakedEmissive` i trim e `ContributeGI` sulle architetture ferme, con UV2 da `Generate Lightmap UVs`. Test GI non ancora fatto.
+- **Livelli di qualità** (pianificato, non implementato): oggi `Mobile` (`Mobile_RPAsset`, nessun probe) e `PC` (`PC_RPAsset`, `m_LightProbeSystem` 1). Struttura proposta: Basso = `Mobile` (niente APV, nebbia e `FogLayerCull` invariati, `lodBias` più basso, ombre spente), Medio = `PC` con `lodBias` 1 e meno luci aggiuntive, Alto = `PC` attuale. Il codice non legge i livelli per nome.
 
 ## Estensione del sistema
 - Altre varianti di stile: un nuovo profilo con priorità maggiore di A.
