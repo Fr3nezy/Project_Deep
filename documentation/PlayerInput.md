@@ -1,5 +1,5 @@
 # Player Input
-Ultima verifica: 2026-09-12
+Ultima verifica: 2026-12-11
 
 ## Scopo e confini
 Raccoglie ed espone i vettori di movimento, mira e gli stati dei tasti primari del diver (`move`, `look`, `sprint`, `jump`, `jumpDown`). Funge da ricevitore dei messaggi inviati dal componente Unity `PlayerInput` con il New Input System (`UnityEngine.InputSystem`), memorizzando i valori ricevuti tramite callback o setter pubblici.
@@ -73,7 +73,8 @@ flowchart TD
 1. Aggiungere `StarterAssetsInputs` al GameObject `PlayerCapsule`.
 2. Aggiungere il componente Unity `PlayerInput` e selezionare l'asset `StarterAssets.inputactions`.
 3. Impostare la proprietà **Behavior** di `PlayerInput` su **Send Messages** (necessario affinché Unity inoltri i messaggi `OnMove`, `OnLook`, `OnJump`, `OnSprint` con parametro `InputValue`).
-4. Verificare che `cursorLocked` e `cursorInputForLook` siano impostati su `true`.
+4. In `Assets/StarterAssets/InputSystem/StarterAssets.inputactions`, l'azione `Jump` è configurata come `"type": "PassThrough"` con `"expectedControlType": ""` (come `Sprint`): con *Send Messages*, un'azione `Button` invia `OnJump` solo alla pressione e non al rilascio, mentre [Hydropack.md](Hydropack.md) (`DiverHydropack`) richiede il rilascio di `input.jump` per interrompere la spinta e riattivare la ricarica a terra.
+5. Verificare che `cursorLocked` e `cursorInputForLook` siano impostati su `true`.
 
 ## Configurazione verificata in prefab e scene
 - Nel prefab [Player.prefab](file:///Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Prefabs/Player.prefab):

@@ -83,8 +83,9 @@ flowchart LR
 - Mostrare l'Hydropack addosso (zaino visibile): ascoltare `Unlocked`.
 
 ## Limiti e problemi noti
-- **Bug aperto (playtest di Manu, 2026-12-12):** premendo spazio la spinta va fino al serbatoio vuoto senza poterla fermare e a terra il carburante non si ricarica. Causa probabile, letta dalla configurazione e non ancora provata: in `Assets/StarterAssets/InputSystem/StarterAssets.inputactions` l'azione `Jump` è di tipo `Button`; con `PlayerInput` in Send Messages un `Button` invia `OnJump` solo alla pressione, mai al rilascio, quindi `StarterAssetsInputs.jump` resta vero (la ricarica richiede il salto rilasciato). `Sprint` è `PassThrough` per lo stesso motivo. Fix previsto: `Jump` → `PassThrough`, poi riprova a mano. Il volo provato da codice impostava `jump` direttamente e non passava dall'Input System.
-- **Richiesta aperta (Manu, 2026-12-12):** spinta modulabile da quanto si tiene premuto spazio, con una reference di gioco che funziona così. Da decidere dopo il fix sopra: con il rilascio funzionante tenere e rilasciare già dosa la spinta.
+- **Bug risolto (2026-12-11):** al playtest premendo spazio la spinta proseguiva fino a svuotare il serbatoio e a terra il carburante non si ricaricava. Causa: in `Assets/StarterAssets/InputSystem/StarterAssets.inputactions` l'azione `Jump` era `"type": "Button"` con `"expectedControlType": "Button"`; con `PlayerInput` in *Send Messages*, un `Button` invia `OnJump(InputValue)` solo alla pressione e non al rilascio, lasciando `StarterAssetsInputs.jump` bloccato su `true` (e bloccando la ricarica in `DiverHydropack`, che richiede `!input.jump`). Correzione: impostata `Jump` su `"type": "PassThrough"` con `"expectedControlType": ""` come `Sprint`, così `OnJump` riceve anche `value.isPressed == false` al rilascio. Verificati tutti i riferimenti a `jump`/`jumpDown`/`JumpInput` in `Assets/_Project/Code`: nessun chiamante rotto dal cambio.
+- **Spinta modulabile (Manu, 2026-12-11):** chiusa. Con il rilascio corretto tenere e lasciare spazio dosa la spinta; playtest a mano di Manu: «funzionamento eccellente». Nessuna curva progressiva.
+- **Pianificato, non implementato (Manu, 2026-12-11):** suoni (spinta, e gli altri eventi del pacco, solo da registrazioni), linea di dialogo di H.E.L.M. legata all'Hydropack, mesh vera del pacco, schermata di acquisizione con «SPACE to Use» sullo schermo quando si prende il pacco.
 - Spinta solo verticale: la camminata orizzontale resta quella del fondale anche in aria (si guida il volo con WASD alla velocità di camminata).
 - Placeholder: modello del pacco a primitive, nessun suono, nessun effetto di bolle.
 - Grounded entro ~0.57 m dal fondale (sfera di `DiverController`): negli ultimi 0.6 m di discesa la caduta è già frenata a 2 m/s e il carburante riprende a caricarsi.
@@ -92,12 +93,16 @@ flowchart LR
 - Indossarlo è un [E] su un oggetto, come il modulo luce rossa, non un gesto fisico.
 
 ## Verifica
-2026-12-11, Play in `SCN_Gameplay`, warp «Z3 Entrata», input simulato da codice (`jump` vero):
-- spinta 1.2 s e rilascio: salita a 0.08 m dopo 0.2 s, 3 m/s dopo 1 s, apice 3.31 m a 1.8 s, carburante da 1 a 0.33 (consumo lineare), `IsGrounded` falso da 0.65 m, atterraggio a 3 s a −4.2 m/s; a terra il carburante riparte (0.33 → 0.47 in 0.2 s);
+2026-12-11, Play in `SCN_Gameplay`, warp «Z3 Entrata», **input simulato da tastiera reale (`Keyboard.current` via `InputSystem.QueueStateEvent` + `InputSystem.Update`)** con `Jump` su `PassThrough`:
+- **tap 0,30 s da terra**: alla pressione `StarterAssetsInputs.jump == true`, `IsThrusting == true`, carburante scende (`1,000 -> 0,830` a `0,300 s`, quota `-21,511 -> -21,333`); al rilascio `jump == false` immediato e `IsThrusting == false` dal frame successivo (spinta dosabile tenendo/rilasciando);
+- **volo 0,90 s con rilascio in aria e atterraggio**: in salita `jump == true`, `IsThrusting == true`, `IsGrounded` diventa `false` (carburante `1,000 -> 0,497`, quota `-19,790`); al rilascio in aria `jump == false`, `IsThrusting == false`, carburante fermo a `0,497` per tutta la fase in aria (`~1,65 s`, apice `-18,827`); all'atterraggio (`IsGrounded == true`) il carburante risale da `0,497` a `1,000` in `0,760 s` (coerente con `rechargeSeconds = 1,5`).
+
+Verifiche precedenti (2026-12-11, Play in `SCN_Gameplay`, warp «Z3 Entrata», input simulato da codice con `jump` impostato direttamente):
 - dial: cattura a mezz'aria con carburante 0.5, metà sinistra dell'arco piena e metà destra tenue attorno al punto del mirino; traccia poi abbassata da 0.2 a 0.1 per il contrasto;
-- cassa: un raggio verso il pacco colpisce `Lid` a coperchio chiuso, `Hydropack` a coperchio spostato di 1.5 m; `onInteracted` porta `IsUnlocked` a vero e spegne il pacco. Il coperchio a riposo resta a y 0.750.
-- salto tenuto 6 s da fermo: apice 5.17 m a 2.5 s, carburante 0 a 2 s, atterraggio a 4 s e diver fermo a terra fino a 6 s con carburante 0; rilasciato, 0.67 dopo 1 s;
-- Non verificato: il trascinamento del coperchio con il mouse vero, il volo giocato a mano, il cheat dal menu (solo compilazione), la reazione delle creature al rumore della spinta.
+- cassa: un raggio verso il pacco colpisce `Lid` a coperchio chiuso, `Hydropack` a coperchio spostato di 1.5 m; `onInteracted` porta `IsUnlocked` a vero e spegne il pacco. Il coperchio a riposo resta a y 0.750;
+- salto tenuto 6 s da fermo: apice 5.17 m a 2.5 s, carburante 0 a 2 s, atterraggio a 4 s.
+
+**Non verificato:** gioco a mano da parte di Manu con tastiera/controller fisici, trascinamento del coperchio con il mouse vero, cheat dal menu in runtime, reazione delle creature al rumore della spinta.
 
 ## Sistemi collegati
 - [PlayerMovement.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerMovement.md): `Thrust`, `ThrustMaxSpeed`, `VerticalVelocity`, grounded.
