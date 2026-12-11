@@ -23,7 +23,7 @@ Assets/_Project/Code/
 ├── Interaction/               # Raycast interazione, trasporto oggetti (mani) e alloggiamenti (socket)
 ├── Player/                    # Sistemi dedicati al Diver e alla tuta da palombaro
 │   ├── Camera/                # Lag e follow-through rotazionale per casco e torcia
-│   ├── Equipment/             # Torcia subacquea modulare e modalità fascio
+│   ├── Equipment/             # Torcia subacquea modulare e modalità fascio, Hydropack
 │   ├── Feedback/              # HUD di debug/diegetico e controllo vignetta post-processing URP
 │   ├── Input/                 # Bridge New Input System e gestione cattura cursore
 │   ├── Movement/              # Locomozione pesante stile SOMA, inerzia fondale, head-bob
@@ -36,7 +36,7 @@ Assets/_Project/Code/
 
 ---
 
-## 2. Catalogo Completo degli Script (105 / 105)
+## 2. Catalogo Completo degli Script (125 / 125)
 
 | Script C# (Percorso) | Sistema | Documentazione di Riferimento |
 |---|---|---|
@@ -125,12 +125,14 @@ Assets/_Project/Code/
 | `Assets/_Project/Code/Player/Camera/RotationalFollowThrough.cs` | Camera / Visuals | [CameraFollowThrough.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/CameraFollowThrough.md) |
 | `Assets/_Project/Code/Player/Camera/TorchFollowThrough.cs` | Camera / Visuals | [CameraFollowThrough.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/CameraFollowThrough.md) |
 | `Assets/_Project/Code/Player/Equipment/DiverFlashlight.cs` | Equipment | [Flashlight.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Flashlight.md) |
+| `Assets/_Project/Code/Player/Equipment/DiverHydropack.cs` | Equipment | [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md) |
 | `Assets/_Project/Code/Player/Feedback/HelmetInstruments.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Feedback/HelmetMarkers.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Feedback/HelmetMarkerTarget.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Feedback/HelmetDamage.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Feedback/SonarStun.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Feedback/InteractionCrosshair.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
+| `Assets/_Project/Code/Player/Feedback/HydropackDial.cs` | Feedback | [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md) |
 | `Assets/_Project/Code/Player/Feedback/SuitDebugOverlay.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Input/StarterAssetsInputs.cs` | Input | [PlayerInput.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerInput.md) |
 | `Assets/_Project/Code/Player/Movement/BasicRigidBodyPush.cs` | Player Movement | [PlayerMovement.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerMovement.md) |

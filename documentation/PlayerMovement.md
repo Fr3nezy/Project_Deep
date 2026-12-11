@@ -1,8 +1,8 @@
 # Player Movement
-Ultima verifica: 2026-11-23
+Ultima verifica: 2026-12-11
 
 ## Scopo e confini
-Gestisce la locomozione sul fondale marino del diver in scafandro pesante ispirata a *SOMA*. Non prevede salto convenzionale né manovre 6DOF in acqua libera: il movimento è vincolato al contatto col fondale tramite `CharacterController`, con inerzia percepibile, roll/pitch del casco e head-bob sinusoidale legato al passo. L'Hydropack per il traversal verticale è pianificato come componente a sé stante sbloccabile in seguito.
+Gestisce la locomozione sul fondale marino del diver in scafandro pesante ispirata a *SOMA*. Non prevede salto convenzionale né manovre 6DOF in acqua libera: il movimento è vincolato al contatto col fondale tramite `CharacterController`, con inerzia percepibile, roll/pitch del casco e head-bob sinusoidale legato al passo. La verticalità è dell'Hydropack, componente a sé (`DiverHydropack`, reference [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md)) che imposta `Thrust`.
 Il sistema calcola lo sforzo fisico del movimento e lo espone come fonte di consumo di ossigeno (`IOxygenDrainSource`).
 
 ## File e componenti
@@ -38,7 +38,8 @@ flowchart LR
   - `Transform cameraTarget` (default: `null`): Target di rotazione verticale della camera (pitch del casco).
   - `LayerMask groundLayers` (default: `~0` / Everything): Layer considerati fondale calpestabile.
   - `float groundedOffset` (default: `-0.14f`): Offset verticale della sfera di contatto col fondale rispetto alla base della capsula.
-  - `float groundedRadius` (default: `0.5f`): Raggio della sfera di contatto col fondale.
+  - `float groundedRadius` (default: `0.5f`): Raggio della sfera di contatto col fondale. La sfera scende circa 0.57 m sotto la base della capsula: fino a quella quota il diver conta come appoggiato.
+  - Il controllo esclude sempre il layer del diver (`groundLayers & ~(1 << gameObject.layer)`, dal 2026-12-11): con la maschera `~0` la sfera toccava la capsula stessa e `grounded` restava sempre vero, quindi la caduta era fissa a 2 m/s e il rumore di atterraggio non partiva mai.
   - `bool grounded` (debug sola lettura): Indica se il diver poggia sul fondale.
   - `float currentSpeed` (debug sola lettura): Velocità scalare orizzontale attuale in m/s.
   - `bool lockMovement` (default: `false`): Se abilitato, blocca la locomozione orizzontale e l'accelerazione mantenendo attiva la rotazione della visuale (freelook) e la gravità.
@@ -53,6 +54,9 @@ flowchart LR
   - `float CurrentSpeed { get; }`: Restituisce `currentSpeed`.
   - `bool IsGrounded { get; }`: Restituisce `grounded`.
   - `float GetOxygenDrainPerSecond()`: Calcola il consumo di O₂ in base a andatura (walk/sprint) e velocità effettiva (`effortDrain * (currentSpeed / profile.sprintSpeed)`).
+  - `float Thrust { get; set; }` (dal 2026-12-11, default 0): spinta verso l'alto in m/s² sommata a `profile.gravity` in `ApplyGravity`. Con spinta e diver appoggiato in discesa la velocità verticale riparte da 0 (stacco immediato, senza recuperare i −2 m/s del contatto); in salita è limitata a `ThrustMaxSpeed`. La imposta `DiverHydropack` a ogni frame.
+  - `float ThrustMaxSpeed { get; set; }` (default 3): velocità massima di salita sotto spinta, m/s.
+  - `float VerticalVelocity { get; }`: velocità verticale corrente, m/s, positiva in salita.
   - `float ClimbSpeed { get; set; }` (dal 2026-12-02, default 0): impostato da `Ladder`. Se > 0 `ApplyGravity` non applica gravità e la velocità verticale vale `input.move.y * ClimbSpeed`, invertita quando `cameraTarget.forward.y < -0.5` (guardando in basso avanti scende); la camminata orizzontale resta attiva per uscire in cima.
   - `public void PlaceStanding(Vector3 position, float yaw, float eyeHeight)` (dal 2026-11-14): mette il diver in piedi nel punto con solo lo yaw; spegne il `CharacterController` attorno a `SetPositionAndRotation`, poi `ViewRoll = 0`, `CameraBasePosition = (0, eyeHeight, 0)`, `cameraTarget` a quella posizione con rotazione identità, `enabled = true`, `SetViewPitch(0)`, `ResetMotion()`, `LockMovement = false`. Usato da `HatchExit` a fine uscita e da `CheatMenu`. Non posa sul fondale: lo fa chi chiama.
   - `public void ResetMotion()`: Azzera velocità orizzontale/verticale, velocità corrente, ciclo/peso/roll del bob e passo pendente; riallinea i target di yaw/pitch allo stato corrente e riporta `cameraTarget` alla posa base (posizione `CameraBasePosition`, rotazione pitch corrente e `ViewRoll`). Non teletrasporta il player.
@@ -128,13 +132,14 @@ Gerarchia: `Player` → `MainCamera` (Camera, CinemachineBrain) → `HelmetVisua
 Istanze nelle scene (2026-10-13): radice dritta, solo rotazione sull'asse verticale, nella posizione dei piedi. Override oltre la posa della radice: `SCN_Gameplay` `DiverFlashlight.initialMode` = Red e `rotationOffsetEuler` di `TorchPivot` (lo riscrive l'`OnValidate` di `RotationalFollowThrough` con scarti di un milionesimo di grado, innocuo); `SCN_Intro` posizione della `PlayerGameLight`; `SCN_EnvDemo` nessuno. Tutti i riferimenti delle scene verso il player (cancelli e timeline del prologo, risveglio, neve marina, `CreatureManager`, sequenza dell'ascensore) sono sopravvissuti allo spacchettamento. Per controllare che resti così: *Deeplonauts → Validate Player* (vedi [EditorTools.md](EditorTools.md)).
 
 ## Estensione del sistema
-- Integrazione modulo Hydropack: creare un componente separato `DiverHydropack` che modifica o sovrascrive la componente verticale della velocità (`verticalVelocity`) consumando risorsa separata (propellente/energia).
+- Altre spinte verticali (correnti, geyser): impostare `Thrust` come fa `DiverHydropack`; un solo scrittore per frame, altrimenti l'ultimo vince.
 - Emissione suoni passi: sottoscrivere `OnFootstep` da un modulo audio per instanziare o riprodurre clip di passi metallici/fangosi sul fondale.
 
 ## Limiti e problemi noti
 - Se Cinemachine legge il `PlayerCameraRoot` prima o durante `Update()`, l'ordine dei componenti o dell'execution order può alterare la stabilità della camera. Il fix consolidato applica l'head-bob in `Update()` e la rotazione in `LateUpdate()`.
 
 ## Verifica
+- 2026-12-11, Play in `SCN_Gameplay` (Z3 Entrata) con l'Hydropack: `IsGrounded` falso da 0.6 m d'altezza, vero all'atterraggio; caduta che accelera fino a −4.2 m/s su 3.3 m; spinta da fermo con salita già a 0.2 s. Il nuovo grounded cambia la caduta da ogni gradino più alto di ~0.6 m. Stessa sessione: uscita dal portello della capsula (risveglio saltato, `HatchExit.Interact`) atterra a y 0.02 con il diver a terra e `VerticalVelocity` −2; camminata in sprint per 600 frame da «Z2 Viperfish · bocca» (28 m), «Z3 Entrata» (13 m) e «Chiusa 1 · oltre» (31 m) senza un solo frame staccato da terra, quindi nessun falso rumore di atterraggio. Scale (`Ladder`) non riprovate.
 - 2026-10-13, dopo la ricostruzione del prefab (Play Mode): `SCN_Gameplay` risveglio completo, camera sull'occhio, roll del sedile mantenuto, torcia in Red con la spia accesa; `SCN_Intro` sequenza dell'ascensore fino al caricamento di `SCN_Gameplay`; `SCN_EnvDemo` diver a terra e camera sull'occhio. Nessun errore in console. *Validate Player*: 0 problemi (solo gli avvisi sulla scala delle mesh del casco).
 - 2026-10-09, Play Mode in `SCN_Gameplay` (Unity 6000.3.19f1): `CameraTarget`, `ViewRoll`, `SetViewPitch(0)` e `ResetMotion()` usati da `PlayerWakeUpSequence` e `HatchExit`. Passaggio di controllo senza scatti nei valori di posizione, pitch e roll della camera; da seduto `ViewRoll` 16.8° mantenuto dal controller; nessun errore `CharacterController.Move` con il controller spento. Camminata dopo l'uscita non riverificata con input reale.
 - Avviare la scena `SCN_Gameplay.unity` in Play Mode.

@@ -5,8 +5,8 @@ namespace Deeploration.Player
 {
     /// <summary>
     /// Movimento del diver: camminata pesante sul fondale con inerzia e visuale smorzata dal casco.
-    /// Nessuna verticalità: il salto è un verbo che il design assegna all'Hydropack, sbloccabile
-    /// più avanti come componente separato.
+    /// Nessun salto: la verticalità è dell'Hydropack (<see cref="DiverHydropack"/>, componente separato che imposta
+    /// <see cref="Thrust"/>).
     /// Espone il proprio sforzo fisico come fonte di consumo ossigeno, senza conoscere il serbatoio.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -97,6 +97,18 @@ namespace Deeploration.Player
         /// </summary>
         public float ClimbSpeed { get; set; }
 
+        /// <summary>
+        /// Spinta verso l'alto in m/s² sommata alla gravità; 0 = nessuna. Con spinta il diver si stacca dal fondale e
+        /// la velocità di salita resta sotto <see cref="ThrustMaxSpeed"/>. La imposta <see cref="DiverHydropack"/>.
+        /// </summary>
+        public float Thrust { get; set; }
+
+        /// <summary>Velocità massima di salita sotto spinta, m/s.</summary>
+        public float ThrustMaxSpeed { get; set; } = 3f;
+
+        /// <summary>Velocità verticale attuale, m/s (positiva in salita).</summary>
+        public float VerticalVelocity => verticalVelocity;
+
         /// <summary>Emesso quando un piede tocca il fondale. Aggancio per il suono dei passi.</summary>
         public event System.Action OnFootstep;
 
@@ -148,7 +160,9 @@ namespace Deeploration.Player
         private void GroundedCheck()
         {
             Vector3 spherePosition = transform.position + Vector3.up * groundedOffset;
-            grounded = Physics.CheckSphere(spherePosition, groundedRadius, groundLayers, QueryTriggerInteraction.Ignore);
+            // Senza il layer del diver: la sfera tocca la sua stessa capsula e grounded resterebbe sempre vero.
+            grounded = Physics.CheckSphere(spherePosition, groundedRadius, groundLayers & ~(1 << gameObject.layer),
+                QueryTriggerInteraction.Ignore);
         }
 
         private void ApplyGravity()
@@ -162,13 +176,18 @@ namespace Deeploration.Player
 
             if (grounded && verticalVelocity < 0f)
             {
-                verticalVelocity = -2f;
-                return;
+                if (Thrust <= 0f)
+                {
+                    verticalVelocity = -2f;
+                    return;
+                }
+                verticalVelocity = 0f; // stacco immediato: senza, la spinta perde mezzo secondo a recuperare i -2
             }
 
             verticalVelocity = Mathf.Max(
-                verticalVelocity + profile.gravity * Time.deltaTime,
+                verticalVelocity + (profile.gravity + Thrust) * Time.deltaTime,
                 -profile.terminalVelocity);
+            if (Thrust > 0f) verticalVelocity = Mathf.Min(verticalVelocity, ThrustMaxSpeed);
         }
 
         private void Move()

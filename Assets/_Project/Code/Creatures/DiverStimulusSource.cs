@@ -12,7 +12,7 @@ namespace Deeploration.Creatures
     /// <item>luce: il fascio della torcia, forte in Full e debole in Low (in Red le luci dello scafandro sono spente e
     /// la spia rossa è invisibile alle creature);</item>
     /// <item>flash: per un attimo dopo ogni passaggio a Full da un'altra modalità;</item>
-    /// <item>rumore: dalla velocità del diver, con un picco quando atterra;</item>
+    /// <item>rumore: dalla velocità del diver, con un picco quando atterra, e dalla spinta dell'Hydropack;</item>
     /// <item>scia del prato di penne: ogni tocco di <see cref="SeaPenTouchGlow"/> vicino a una penna di mare
     /// diventa un punto luce debole che si spegne come il glow dello shader.</item>
     /// </list>
@@ -29,6 +29,7 @@ namespace Deeploration.Creatures
         [SerializeField] private DiverFlashlight flashlight;
         [SerializeField] private DiverController diver;
         [SerializeField] private SeaPenTouchGlow seaPenTouch;
+        [SerializeField] private DiverHydropack hydropack;
 
         [Header("Luce della torcia")]
         [Tooltip("Portata del fascio Full per le creature (m). Più lunga della portata visiva: un fascio si vede da lontano.")]
@@ -89,6 +90,7 @@ namespace Deeploration.Creatures
             if (flashlight == null) flashlight = GetComponent<DiverFlashlight>();
             if (diver == null) diver = GetComponent<DiverController>();
             if (seaPenTouch == null) seaPenTouch = GetComponent<SeaPenTouchGlow>();
+            if (hydropack == null) hydropack = GetComponent<DiverHydropack>();
             for (int i = 0; i < MaxSeaPenGlows; i++) glowTimes[i] = float.NegativeInfinity;
         }
 
@@ -152,6 +154,7 @@ namespace Deeploration.Creatures
 
             float noise = 0f;
             if (diver != null && diver.enabled) noise = diver.CurrentSpeed * noisePerSpeed;
+            if (hydropack != null) noise = Mathf.Max(noise, hydropack.NoiseRadius);
             float sinceLanding = Time.time - landingTime;
             if (sinceLanding < landingNoiseDuration)
                 noise = Mathf.Max(noise, landingNoise * (1f - sinceLanding / landingNoiseDuration));

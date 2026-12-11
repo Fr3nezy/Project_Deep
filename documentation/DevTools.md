@@ -14,7 +14,7 @@ Non coperti:
 
 ## File e componenti
 - `Assets/_Project/Code/DevTools/CheatMenu.cs`: contiene
-  - il menu IMGUI (tasto F1) con invulnerabilità, ossigeno infinito, ricarica O₂, sblocco della luce rossa e teletrasporto;
+  - il menu IMGUI (tasto F1) con invulnerabilità, ossigeno infinito, ricarica O₂, sblocco della luce rossa, «Dai l'Hydropack» (dal 2026-12-11, `DiverHydropack.Unlock()`, vedi [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md)) e teletrasporto;
   - la partenza fuori capsula.
 - `Assets/_Project/Code/DevTools/DevWarpPoint.cs`: marker di destinazione. Ha nome e ordine nel menu, un gizmo sempre visibile e la voce di menu contestuale «Parti da qui».
 
@@ -109,6 +109,7 @@ Verificato in Play Mode il 2026-11-14 in `SCN_Gameplay`, chiamando le API da cod
 - **Menu:** aperto, `timeScale` 0, input del look spento, cursore libero; chiuso, `timeScale` 1, input del look acceso, cursore bloccato.
 - **Teletrasporto alla capsula:** (−4.62, 0.33, −6.06), yaw 191, checkpoint `Warp_Capsula`.
 - **Sblocca luce rossa:** `RedUnlocked` da falso a vero.
+- **Dai l'Hydropack** (2026-12-11): solo compilazione; `Unlock()` provato in Play dalla cassa, non dal pulsante. Il pulsante compare solo se il diver ha `DiverHydropack`.
 - **Regressione:** con `startOutside` spento parte il risveglio normale: diver seduto a (−3.92, 0.10, −3.33), controller spento, `LockMovement` vero, risveglio acceso, overlay ad alpha 1.
 
 Non verificati:

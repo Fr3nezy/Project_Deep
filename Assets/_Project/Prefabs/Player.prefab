@@ -6955,6 +6955,7 @@ GameObject:
   - component: {fileID: 536422760283156005}
   - component: {fileID: 8025537559635154055}
   - component: {fileID: 1579079931162946635}
+  - component: {fileID: 8909162926991862090}
   m_Layer: 8
   m_Name: PlayerCapsule
   m_TagString: Player
@@ -7333,6 +7334,7 @@ MonoBehaviour:
   flashlight: {fileID: 0}
   diver: {fileID: 0}
   seaPenTouch: {fileID: 0}
+  hydropack: {fileID: 0}
   fullLightReach: 25
   lowLightReach: 8
   haloFraction: 0.4
@@ -7416,6 +7418,25 @@ MonoBehaviour:
   spacingPerSpeed: 0.6
   pointLifetime: 7.5
   creatureRange: 30
+--- !u!114 &8909162926991862090
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4673811610790503242}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0eb9e919a44b334baeab50dbf763f3f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Player.DiverHydropack
+  unlocked: 0
+  thrust: 8
+  maxRiseSpeed: 3
+  fuelSeconds: 1.8
+  rechargeSeconds: 1.5
+  thrustNoise: 14
+  thrustAudio: {fileID: 0}
 --- !u!1 &4982009560996173641
 GameObject:
   m_ObjectHideFlags: 0

@@ -11,7 +11,7 @@ namespace Deeploration.DevTools
 {
     /// <summary>
     /// Menu cheat per test e demo (anche in build): teletrasporto ai DevWarpPoint della scena,
-    /// invulnerabilità, ossigeno infinito, ricarica, sblocco del flash. In Editor può far partire
+    /// invulnerabilità, ossigeno infinito, ricarica, sblocco della luce rossa e dell'Hydropack. In Editor può far partire
     /// il diver fuori dalla capsula, in piedi su un DevWarpPoint, saltando risveglio e uscita.
     /// Uno per scena, su un oggetto qualsiasi.
     /// </summary>
@@ -38,6 +38,7 @@ namespace Deeploration.DevTools
         private OxygenSystem oxygen;
         private DiverRespawn respawn;
         private DiverFlashlight flashlight;
+        private DiverHydropack hydropack;
         private StarterAssetsInputs input;
         private PlayerWakeUpSequence wakeUp;
         private HatchExit hatchExit;
@@ -60,6 +61,7 @@ namespace Deeploration.DevTools
                 oxygen = diver.GetComponent<OxygenSystem>();
                 respawn = diver.GetComponent<DiverRespawn>();
                 flashlight = diver.GetComponentInChildren<DiverFlashlight>(true);
+                hydropack = diver.GetComponent<DiverHydropack>();
                 input = diver.GetComponent<StarterAssetsInputs>();
             }
             else
@@ -174,6 +176,13 @@ namespace Deeploration.DevTools
             {
                 GUI.enabled = !flashlight.RedUnlocked;
                 if (GUILayout.Button(flashlight.RedUnlocked ? "Luce rossa sbloccata" : "Sblocca luce rossa")) flashlight.UnlockRed();
+                GUI.enabled = true;
+            }
+
+            if (hydropack != null)
+            {
+                GUI.enabled = !hydropack.IsUnlocked;
+                if (GUILayout.Button(hydropack.IsUnlocked ? "Hydropack sbloccato" : "Dai l'Hydropack")) hydropack.Unlock();
                 GUI.enabled = true;
             }
 
