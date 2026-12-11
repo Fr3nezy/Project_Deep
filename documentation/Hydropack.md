@@ -83,6 +83,8 @@ flowchart LR
 - Mostrare l'Hydropack addosso (zaino visibile): ascoltare `Unlocked`.
 
 ## Limiti e problemi noti
+- **Bug aperto (playtest di Manu, 2026-12-12):** premendo spazio la spinta va fino al serbatoio vuoto senza poterla fermare e a terra il carburante non si ricarica. Causa probabile, letta dalla configurazione e non ancora provata: in `Assets/StarterAssets/InputSystem/StarterAssets.inputactions` l'azione `Jump` è di tipo `Button`; con `PlayerInput` in Send Messages un `Button` invia `OnJump` solo alla pressione, mai al rilascio, quindi `StarterAssetsInputs.jump` resta vero (la ricarica richiede il salto rilasciato). `Sprint` è `PassThrough` per lo stesso motivo. Fix previsto: `Jump` → `PassThrough`, poi riprova a mano. Il volo provato da codice impostava `jump` direttamente e non passava dall'Input System.
+- **Richiesta aperta (Manu, 2026-12-12):** spinta modulabile da quanto si tiene premuto spazio, con una reference di gioco che funziona così. Da decidere dopo il fix sopra: con il rilascio funzionante tenere e rilasciare già dosa la spinta.
 - Spinta solo verticale: la camminata orizzontale resta quella del fondale anche in aria (si guida il volo con WASD alla velocità di camminata).
 - Placeholder: modello del pacco a primitive, nessun suono, nessun effetto di bolle.
 - Grounded entro ~0.57 m dal fondale (sfera di `DiverController`): negli ultimi 0.6 m di discesa la caduta è già frenata a 2 m/s e il carburante riprende a caricarsi.
