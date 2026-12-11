@@ -24,7 +24,7 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 
 ## Componenti
 ### PhysicsCable
-- Responsabilità e ciclo di vita: `MonoBehaviour` sealed, `IStimulusSource`, `[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]`, namespace `Deeploration.Interaction`. In `Awake` crea `ceil(maxLength / segmentLength) + 1` particelle stese in linea retta tra ancoraggio e spina, ognuna sollevata sopra il fondale con un raycast, la sfera di prova `CableProbe` (`HideAndDontSave`, layer 2, trigger) e la mesh del tubo (`BuildTube`: un anello di `tubeSides + 1` vertici per particella, UV v lungo il cavo, `MarkDynamic`, `HideFlags.DontSave`, assegnata al `MeshFilter`). `OnEnable`/`OnDisable` registrano e tolgono la sorgente da `CreatureManager`; `OnDestroy` distrugge la mesh. Simula in `FixedUpdate`, disegna in `LateUpdate`. Numero di particelle fissato all'avvio: cambiare `maxLength` in Play non ha effetto.
+- Responsabilità e ciclo di vita: `MonoBehaviour` sealed, `IStimulusSource`, `[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]`, namespace `Deeploration.Interaction`. In `Awake` crea `ceil(maxLength / segmentLength) + 1` particelle stese in linea retta tra ancoraggio e spina, ognuna sollevata sopra il fondale con un raycast, la sfera di prova `CableProbe` (`HideAndDontSave`, layer 2, trigger) e la mesh del tubo (`BuildTube`: un anello di `tubeSides + 1` vertici per particella, UV da `uvAround`/`uvAlong`/`uvAlongU`, default v lungo il cavo, `MarkDynamic`, `HideFlags.DontSave`, assegnata al `MeshFilter`). `OnEnable`/`OnDisable` registrano e tolgono la sorgente da `CreatureManager`; `OnDestroy` distrugge la mesh. Simula in `FixedUpdate`, disegna in `LateUpdate`. Numero di particelle fissato all'avvio: cambiare `maxLength` in Play non ha effetto.
 - Campi Inspector:
 
 | Campo | Tipo | Default | Significato |
@@ -32,7 +32,7 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 | `anchor` | Transform | null = questo transform | Punto fisso da cui esce il cavo |
 | `plug` | Grabbable | null | Spina all'altro capo (con Rigidbody) |
 | `plugAttachLocal` | Vector3 | (0, 0, −0.15) | Punto d'attacco del cavo nello spazio della spina |
-| `maxLength` | float ≥ 1 | 30 | Lunghezza a riposo, m |
+| `maxLength` | float ≥ 0.1 (≥ 1 fino al 2026-12-11) | 30 | Lunghezza a riposo; con `SetLength` anche la massima, m |
 | `segmentLength` | float 0.1–1 | 0.25 | Distanza tra particelle, m |
 | `iterations` | int 1–60 | 24 | Passate dei vincoli per passo fisico |
 | `gravity` | float ≥ 0 | 2.5 | Gravità in acqua, m/s² |
@@ -45,13 +45,16 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 | `maxTension` | float ≥ 0 | 900 | Forza massima sulla spina, N |
 | `tubeRadius` | float ≥ 0.005 | 0.03 | Raggio del tubo disegnato, m |
 | `tubeSides` | int 3–16 | 6 | Lati del tubo |
+| `uvAround` | Vector2 | (0, 1) | UV attorno al tubo, da x a y (su un trim: la fascia del tubo). Dal 2026-12-11 |
+| `uvAlong` | Vector2 | (0, 1) | UV lungo il tubo: x all'ancoraggio, y unità per metro di lunghezza a riposo. Dal 2026-12-11 |
+| `uvAlongU` | bool | false | Lungo il tubo varia U e il giro sta su V (fasce orizzontali dei trim); spento = come prima, lungo varia V. Dal 2026-12-11 |
 | `creatures` | CreatureManager | null = il primo in scena | Chi riceve il rumore |
 | `noisePerSpeed` | float ≥ 0 | 8 (4 fino al 2026-11-29) | Metri di raggio del rumore per m/s oltre `quietSpeed` |
 | `quietSpeed` | float ≥ 0 | 2 (0.3 fino al 2026-11-29) | Sotto questa velocità il cavo che struscia è muto, m/s. 2 = muto camminando con la spina, rumoroso correndo o a strattoni (misure in *Verifica*) |
 | `currentLength` | float | — | Debug, sola lettura |
 | `noiseRadius` | float | — | Debug, raggio dell'ultimo rumore |
 
-- API pubbliche: `float CurrentLength { get; }` (lunghezza del percorso, m), `float Excess { get; }` (metri oltre la lunghezza a riposo, 0 se lento), `Grabbable Plug { get; }`, `float NoiseRadius { get; }` (raggio del rumore di questo passo, 0 se muto), `void EmitStimuli(List<CreatureStimulus> output)` (da `IStimulusSource`).
+- API pubbliche: `float CurrentLength { get; }` (lunghezza del percorso, m), `float Excess { get; }` (metri oltre la lunghezza a riposo, 0 se lento), `Grabbable Plug { get; }`, `Transform Anchor { get; }` (ancoraggio, o questo transform), `Vector3 PlugEnd { get; }` (punto d'attacco sulla spina, nel mondo), `void SetLength(float meters)` (dal 2026-12-11: nuova lunghezza a riposo fra 0.01 m e `maxLength`; cambia il passo fra le particelle, non il loro numero, e riscrive le UV lungo il tubo; prima di `Awake` non fa nulla), `float NoiseRadius { get; }` (raggio del rumore di questo passo, 0 se muto), `void EmitStimuli(List<CreatureStimulus> output)` (da `IStimulusSource`).
 - Senza `CreatureManager` in scena il cavo funziona ma non fa rumore.
 - Riferimenti obbligatori: `plug`. Senza spina `FixedUpdate` e `LateUpdate` non fanno nulla (il cavo resta fermo dove è stato creato). Spina cinematica (inserita in una presa): niente forza di tensione, il cavo continua a posarsi.
 
@@ -70,7 +73,7 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
   - Le due `PowerSocket` delle stazioni hanno `acceptedItemId = cable_plug` e `requireSeating` spento (snap all'ingresso nel trigger da 1.45 m, magnete 0.7 m invariato); `onSocketed` invariato (`SafeOxygenStressZone.PowerOn` + `Beacon_Unpowered.SetActive(false)`).
 - `SCN_Gameplay`, `Zones/Z2_Lizardfish/Z3_Puzzle/Cavo_Z3_Ripetitore` (blocking Z3 di gioco, 2026-11-29, proposta non approvata): rocchetto a (−61, −22.72, −166) ruotato −90° in y, spina alzata a (−63, −22.24, −166) sopra il pendio; `maxLength` 100, `segmentLength` 0.5 (201 particelle); presa `Ripetitore_Z3_Presa` dentro il bunker a (−125.2, −16.64, −195), 70 m in linea d'aria. La presa è un `PowerStation.prefab` con override `acceptedItemId = cable_plug`, `requireSeating` spento, `rejectedItemId` vuoto. Configurazione completa e puzzle in [Environment.md](Environment.md).
 
-- `O2Station.prefab`, `Hose/HoseTube` (2026-12-11): tubo corto dell'innesto della stazione O₂, spina cinematica `HosePlug` (`Grabbable` spento, senza collider) mossa da `O2StationHose`; `maxLength` 1, `segmentLength` 0.1, `gravity` 0.3, `collisionMask` nulla, `noisePerSpeed` 0 (muto). Configurazione e prova in [Environment.md](Environment.md).
+- `O2Station.prefab`, `Hose/HoseTube` (2026-12-11, rifatto la sera): tubo dell'innesto della stazione O₂ che esce dalla fine della spirale di `OxPipe`. A riposo 0.2 m con la spina `HosePlug` dinamica che penzola; in ricarica `O2StationHose` lo allunga con `SetLength` fino al casco (circa 1.5 m dall'angolo della pedana) e muove la spina cinematica. `maxLength` 2.6 (angoli dei trigger di ricarica a 2.17-2.32 m dall'ancoraggio ad altezza testa), `segmentLength` 0.1, `gravity` 0.3, `collisionMask` nulla, `tubeRadius` 0.0225, `tubeSides` 6, UV come `OxPipe` su `MTL_TrimB` (`uvAround` (0.719, 0.782), `uvAlong` (0.39, 0.48), `uvAlongU`), `noisePerSpeed` 0 (muto). Configurazione e prova in [Environment.md](Environment.md).
 
 ## Estensione del sistema
 - Cavi fissi decorativi della compagnia: stesso componente con la spina cinematica già nella presa.

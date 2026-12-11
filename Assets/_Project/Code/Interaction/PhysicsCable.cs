@@ -23,8 +23,8 @@ namespace Deeploration.Interaction
         [SerializeField] private Vector3 plugAttachLocal = new Vector3(0f, 0f, -0.15f);
 
         [Header("Corda")]
-        [Tooltip("Lunghezza a riposo del cavo, in metri.")]
-        [SerializeField, Min(1f)] private float maxLength = 30f;
+        [Tooltip("Lunghezza a riposo del cavo, in metri. Con SetLength è anche la lunghezza massima.")]
+        [SerializeField, Min(0.1f)] private float maxLength = 30f;
         [Tooltip("Distanza tra due particelle, in metri. Più corta = più liscia e più costosa.")]
         [SerializeField, Range(0.1f, 1f)] private float segmentLength = 0.25f;
         [Tooltip("Iterazioni dei vincoli per passo fisico.")]
@@ -54,6 +54,12 @@ namespace Deeploration.Interaction
         [SerializeField, Min(0.005f)] private float tubeRadius = 0.03f;
         [Tooltip("Lati della sezione del tubo.")]
         [SerializeField, Range(3, 16)] private int tubeSides = 6;
+        [Tooltip("Coordinata UV attorno al tubo: da x (inizio giro) a y (fine giro). Su un trim: la fascia del tubo.")]
+        [SerializeField] private Vector2 uvAround = new Vector2(0f, 1f);
+        [Tooltip("Coordinata UV lungo il tubo: x all'ancoraggio, y unità per metro.")]
+        [SerializeField] private Vector2 uvAlong = new Vector2(0f, 1f);
+        [Tooltip("Lungo il tubo varia U (giro su V), come le fasce orizzontali dei trim. Spento: lungo varia V.")]
+        [SerializeField] private bool uvAlongU;
 
         [Header("Rumore")]
         [Tooltip("Manager delle creature che riceve il rumore. Vuoto = il primo in scena.")]
@@ -72,6 +78,10 @@ namespace Deeploration.Interaction
         /// <summary>Metri oltre maxLength (0 se il cavo è lento).</summary>
         public float Excess => Mathf.Max(0f, currentLength - RestLength);
         public Grabbable Plug => plug;
+        /// <summary>Punto fisso da cui esce il cavo.</summary>
+        public Transform Anchor => anchor != null ? anchor : transform;
+        /// <summary>Punto della spina dove entra il cavo, nel mondo.</summary>
+        public Vector3 PlugEnd => PlugPoint;
         /// <summary>Portata attuale del rumore del cavo, in metri (0 = silenzioso).</summary>
         public float NoiseRadius => noiseRadius;
 
@@ -84,6 +94,7 @@ namespace Deeploration.Interaction
         private Mesh tube;
         private Vector3[] tubeVertices;
         private Vector3[] tubeNormals;
+        private Vector2[] tubeUV;
         private SphereCollider probe;
         private readonly RaycastHit[] hits = new RaycastHit[8];
         private readonly Collider[] overlaps = new Collider[8];
@@ -263,11 +274,9 @@ namespace Deeploration.Interaction
             int sides = tubeSides, ring = sides + 1; // un vertice doppio per anello chiude la cucitura delle UV
             tubeVertices = new Vector3[count * ring];
             tubeNormals = new Vector3[count * ring];
-            var uv = new Vector2[count * ring];
             var triangles = new int[(count - 1) * sides * 6];
             for (int i = 0, t = 0; i < count; i++)
             {
-                for (int k = 0; k < ring; k++) uv[i * ring + k] = new Vector2(k / (float)sides, i * seg);
                 if (i == count - 1) continue;
                 for (int k = 0; k < sides; k++)
                 {
@@ -279,9 +288,38 @@ namespace Deeploration.Interaction
             tube = new Mesh { name = "PhysicsCable (generata)", hideFlags = HideFlags.DontSave };
             tube.MarkDynamic();
             tube.vertices = tubeVertices;
-            tube.uv = uv;
+            WriteUV(count);
             tube.triangles = triangles;
             GetComponent<MeshFilter>().sharedMesh = tube;
+        }
+
+        // Lungo il tubo la coordinata segue la lunghezza a riposo: con SetLength la texture si stira col cavo.
+        private void WriteUV(int count)
+        {
+            int sides = tubeSides, ring = sides + 1;
+            if (tubeUV == null || tubeUV.Length != count * ring) tubeUV = new Vector2[count * ring];
+            Vector2[] uv = tubeUV;
+            for (int i = 0; i < count; i++)
+            {
+                float along = uvAlong.x + i * seg * uvAlong.y;
+                for (int k = 0; k < ring; k++)
+                {
+                    float around = Mathf.Lerp(uvAround.x, uvAround.y, k / (float)sides);
+                    uv[i * ring + k] = uvAlongU ? new Vector2(along, around) : new Vector2(around, along);
+                }
+            }
+            tube.uv = uv;
+        }
+
+        /// <summary>
+        /// Cambia la lunghezza a riposo, fra 1 cm e maxLength: il cavo si srotola o si riavvolge. Le particelle restano
+        /// quelle create da maxLength, si accorcia solo il passo fra loro.
+        /// </summary>
+        public void SetLength(float meters)
+        {
+            if (pos == null) return;
+            seg = Mathf.Clamp(meters, 0.01f, maxLength) / (pos.Length - 1);
+            WriteUV(pos.Length);
         }
 
         private void LateUpdate()

@@ -99,10 +99,12 @@ Il basamento (`KA_Basamento_T04`, 2026-12-11) sono 12 lastre forate spesse 0.197
 | Figlio | Locale Unity | Da Blender |
 |---|---|---|
 | `SM_KA_Basamento_O2_low` | (0.5, −0.19, −0.5) | (−0.5, 0.5, −0.19) |
-| `SM_KA_Crate_100_low` | (2.0, 0.01, −1.5), yaw 8 | (−2.0, 1.5, 0.01), rot Z −8° |
-| `SM_KA_GruppoBombola_low` | (1.0, 0.01, −1.75) | (−1.0, 1.75, 0.01) |
+| `SM_KA_Crate_100_low` | (1.851, −0.089, −1.258), yaw 8 | (−1.851, 1.258, −0.089), rot Z −0.14 rad |
+| `SM_KA_GruppoBombola_low` | (−1.18, 0.01, −1.75), yaw −73.39 | (1.18, 1.75, 0.01), rot Z 1.281 rad |
 | `Anchor_O2Station` | (0, 0, 0) | `O2Station.ly` |
-| `Anchor_PowerStation` | (1.582, 0.107, −0.032), yaw −7.6 | `PowerStation.ly` (−1.582, 0.032, 0.107), rot Z 7.6° |
+| `Anchor_PowerStation` | (1.321, 0.107, 0.317), yaw 0 | `PowerStation.ly` (−1.321, −0.317, 0.107), rot 0 |
+
+Riallineata il 2026-12-11 sera agli spostamenti di Manu in `LY_Postazione_O2` (prima: cassa (2.0, 0.01, −1.5), bombola (1.0, 0.01, −1.75) yaw 0, ancoraggio (1.582, 0.107, −0.032) yaw −7.6). `Chiusa1_Puzzle/PowerStation` portata sul nuovo ancoraggio e riappoggiata dal suo `GroundSnap` (6 cm sotto, come prima; 1 cm dentro il bordo di `FootPad`). La cassa sta a z −0.089 anche nel layout: affonda circa 10 cm nella piastra (la bombola, a 0.01, ci appoggia); lasciata come in Blender, da confermare con Manu.
 
 `KA_Basamento_O2` sono 6 copie di `KT_Fondazione_Grigliata_200x100` (mesh condivisa col pezzo del kit, 2 × 3 lastre, 4 × 3 m, 4224 tris), con `instance_offset` (−0.5, 31.5, −0.19). La power station sta 6 cm più in alto della O₂ perché la sua base scende 10 cm sotto l'origine.
 
