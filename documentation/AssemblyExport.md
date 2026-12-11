@@ -46,6 +46,8 @@ Unity: ModelImporter (remap su Models/Trims, Mesh LOD, UV2) + ColliderPrefixPost
 
 **Pivot.** Centro della base: x/y al centro del bounding box valutato, z al minimo, assi del mondo. Solo una sottocollezione `*_Carico` con madre che ha oggetti propri usa il pivot della madre (le altre sottocollezioni, es. `KA_Crate_*` dentro `KA_Cassa_100`, usano il proprio): in Unity `SM_KA_T02_*_Carico_low` va figlio del container a posizione e rotazione zero.
 
+**Lucchetti delle casse (2026-12-11).** Ogni cassa (`KA_Crate_100`, `_200`, `_Apribile`, `_Coperchio`) ha il suo lucchetto `KA_Crate_*_Lucchetto`, figlio dell'oggetto della cassa. Deve stare **nella collezione della cassa**: fino al 2026-12-11 i sei lucchetti erano oggetti `Cube*` sciolti in `KA_Cassa_100` e l'export li saltava. Il pivot non cambia perché il lucchetto è centrato sulla cassa e non scende sotto la base.
+
 **Casse apribili.** Corpo (`KA_Crate_*_Apribile`) e coperchio (`KA_Crate_*_Coperchio`) sono collezioni separate dentro `KA_Cassa_100`, ognuna col proprio pivot al centro della base. In Blender il coperchio è sollevato di 0.81 m per vederlo: in Unity va sopra il corpo a +0.751 m lungo l'alto del corpo, che corrisponde alla posizione chiusa. Il fermo è diviso in due metà, una sul corpo e una sul coperchio; nelle casse sigillate resta intero.
 
 **Collider.**
@@ -133,9 +135,9 @@ Un assembly **nuovo** produce un FBX nuovo, che va impostato allo stesso modo: d
 | `SM_KA_T02_Piccolo_*_low` (4) | 90 | 16.8k | 1 |
 | `SM_KA_T02_*_Carico_low` (7) | 1–15 | 1.3k–25.8k | 1 |
 | `SM_KA_Cassa_100_low` | 50 | 12.5k | 1 |
-| `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` | 1 | 1.8k | 1 |
-| `SM_KA_Crate_*_Apribile_low` (2) | 1 | 1.5k | 1 |
-| `SM_KA_Crate_*_Coperchio_low` (2) | 1 | 1.1k | 1 |
+| `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` | 2 | 2.4k | 1 |
+| `SM_KA_Crate_*_Apribile_low` (2) | 2 | 1.6k | 1 |
+| `SM_KA_Crate_*_Coperchio_low` (2) | 2 | 1.3k | 1 |
 | `SM_KA_Basamento_O2_low` | 6 | 4224 | 1 |
 | `SM_KA_Basamento_T04_low` | 12 | 8448 | 1 |
 | `SM_KA_Pedana_T04_low` | 9 | 284 | 1 |

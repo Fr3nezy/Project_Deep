@@ -11,7 +11,8 @@ Non fa parte del sistema: la gravità e il moto verticale, che restano di `Diver
 ## File e componenti
 - `Assets/_Project/Code/Player/Equipment/DiverHydropack.cs`: spinta, carburante, ricarica a terra, sblocco, rumore, audio in loop.
 - `Assets/_Project/Code/Player/Feedback/HydropackDial.cs`: dial a semicerchio del carburante attorno al mirino.
-- `Assets/_Project/Prefabs/Puzzle/HydropackCrate.prefab`: cassa da 100 con coperchio trascinabile e l'Hydropack dentro (placeholder a primitive).
+- `Assets/_Project/Prefabs/Puzzle/HydropackCrate.prefab`: cassa da 100 con coperchio trascinabile e l'Hydropack dentro.
+- `Assets/_Project/Assets/Models/Hydropack/SM_Hydropack.fbx`: mesh placeholder basic dello zaino (272 triangoli, senza materiali propri; sorgente `C:\Users\manue\Desktop\Deeplonauts\Blend\Hydropack.blend`).
 - Fotogrammi del dial: `Assets/_Project/Assets/Models/O2Station/Screen/T_O2Dial_Arc_00..11.png`, gli stessi archi del dial della stazione O₂ (generatore `Assets/_Project/Code/Editor/Screens/gen_o2_dial.py`).
 
 ## Dipendenze e flusso dati
@@ -74,8 +75,8 @@ flowchart LR
   - `Body`: `SM_KA_Crate_100_Apribile_low` (1 × 0.75 × 1 m) con il suo `UBX_KA_Crate_100_Apribile` **spento**: è un box pieno che copriva il pacco anche a coperchio tolto.
   - `BodyColliders`: fondo da 0.1 m e quattro pareti da 0.06 m, alte 0.75.
   - `Lid` a y 0.751: `Rigidbody` 20 kg, `Grabbable` con i default, `BoxCollider` 1 × 0.3 × 1; figlio `Visual` = `SM_KA_Crate_100_Coperchio_low` con `UBX_KA_Crate_100_Coperchio` spento.
-  - `Hydropack` a y 0.1: `BoxCollider` 0.5 × 0.5 × 0.3, `SimpleInteractable` («Indossa l'Hydropack», non riusabile, `onInteracted` → `GameObject.SetActive(false)`), `Visual` a primitive (piastra e due bombole) col materiale della cassa.
-- Istanza provvisoria in `Zones/Z3_Viperfish/Z3_Puzzle/HydropackCrate` a (−61.81, −21.45, −164.41), 3 m davanti al warp «Z3 Entrata», con `Unlock` collegato. Il posto vero si decide con la distribuzione della Z3.
+  - `Hydropack` a y 0.1: `BoxCollider` 0.5 × 0.5 × 0.3, `SimpleInteractable` («Indossa l'Hydropack», non riusabile, `onInteracted` → `GameObject.SetActive(false)`), `Visual` con istanza di `SM_Hydropack.fbx` ruotata −90° su X (l'FBX arriva con l'altezza sull'asse Z) e materiale della cassa (`MTL_TrimA`): ingombro 0.38 × 0.47 × 0.18 m, dentro il collider.
+- Istanza in `Zones/Z2_Lizardfish/Z3_Vedetta/HydropackCrate` (dal 2026-12-11, richiesta di Manu: al posto dell'armadio della cabina, eliminato) a (−86.89, −9.10, −218.62), rot y 107.76 come l'armadio, retro a ~5 cm dalla parete inclinata della cabina, verificato con `Physics.ComputePenetration` contro `BLK_Z3L_Vedetta_Fusto` e `.001`; `Unlock` collegato. La cassa si apre sempre: la leva del relè non la blocca. Prima stava 3 m davanti al warp «Z3 Entrata».
 
 ## Estensione del sistema
 - Modello vero dell'Hydropack: sostituire `Hydropack/Visual`; il collider di interazione resta.
@@ -87,7 +88,7 @@ flowchart LR
 - **Spinta modulabile (Manu, 2026-12-11):** chiusa. Con il rilascio corretto tenere e lasciare spazio dosa la spinta; playtest a mano di Manu: «funzionamento eccellente». Nessuna curva progressiva.
 - **Pianificato, non implementato (Manu, 2026-12-11):** suoni (spinta, e gli altri eventi del pacco, solo da registrazioni), linea di dialogo di H.E.L.M. legata all'Hydropack, mesh vera del pacco, schermata di acquisizione con «SPACE to Use» sullo schermo quando si prende il pacco.
 - Spinta solo verticale: la camminata orizzontale resta quella del fondale anche in aria (si guida il volo con WASD alla velocità di camminata).
-- Placeholder: modello del pacco a primitive, nessun suono, nessun effetto di bolle.
+- Placeholder: mesh basic senza materiali (2026-12-11), nessun suono, nessun effetto di bolle.
 - Grounded entro ~0.57 m dal fondale (sfera di `DiverController`): negli ultimi 0.6 m di discesa la caduta è già frenata a 2 m/s e il carburante riprende a caricarsi.
 - Il dial usa gli stessi archi a 12 spicchi del dial O₂: risoluzione di 1/12 di serbatoio.
 - Indossarlo è un [E] su un oggetto, come il modulo luce rossa, non un gesto fisico.
