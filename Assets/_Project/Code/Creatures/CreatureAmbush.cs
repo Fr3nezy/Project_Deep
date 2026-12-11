@@ -50,7 +50,7 @@ namespace Deeploration.Creatures
         [Tooltip("Secondi di tenuta della testa davanti alla camera con le fauci spalancate prima del ritorno.")]
         [SerializeField, Min(0f)] private float faceHold = 0.35f;
 
-        [Tooltip("Intervallo orizzontale e verticale (viewport 0..1) considerato centrale per l'emersione.")]
+        [Tooltip("Intervallo orizzontale (viewport 0..1) considerato centrale per l'emersione.")]
         [SerializeField] private Vector2 viewportCenterRange = new Vector2(0.2f, 0.8f);
 
         [Tooltip("Distanza (m) della bocca davanti alla radice (la nuca), per il morso.")]
@@ -199,6 +199,7 @@ namespace Deeploration.Creatures
 
         /// <summary>Fase attuale.</summary>
         public AmbushPhase Phase => phase;
+        public bool IsShuffling => phase == AmbushPhase.Burrow && Shuffling;
 
         /// <summary>Ultimo punto rumoroso sentito (piedi del sub).</summary>
         public Vector3 LastNoisePoint => noisePoint;
@@ -407,21 +408,18 @@ namespace Deeploration.Creatures
                 return;
             }
 
-            // Se l'emersione non è visibile nel centro dell'inquadratura o il percorso è ostruito, cerca un posto valido davanti
-            if (!IsVisibleInView(emerge) || !PathClear(emerge, GetLungeTargetHead()))
+            // Sentito ma non a tiro (lontana, alle spalle o coperta): si avvicina sotto il fango davanti al sub.
+            if (TryPlaceAhead(out Vector3 ahead))
             {
-                if (TryPlaceAhead(out Vector3 ahead) && FlatDistance(ahead, emerge) > 1f)
-                {
-                    StartBurrow(ahead, burrowSpeed, now);
-                    return;
-                }
-                if (now >= warnUntil)
-                {
-                    // Rumore alle spalle senza posto valido davanti al sub: avviso secco di debug
-                    warnUntil = now + warnCooldown;
-                    Puff(emerge, 30);
-                    Play(warnClip, emerge, 0.4f);
-                }
+                if (FlatDistance(ahead, emerge) > 1f) StartBurrow(ahead, burrowSpeed, now);
+                return; // già sul posto: aspetta che il sub arrivi a tiro
+            }
+            if (now >= warnUntil)
+            {
+                // Rumore senza posto valido davanti al sub: avviso secco di debug
+                warnUntil = now + warnCooldown;
+                Puff(emerge, 30);
+                Play(warnClip, emerge, 0.4f);
             }
         }
 
@@ -887,8 +885,9 @@ namespace Deeploration.Creatures
             if (cam == null) return false;
             Vector3 vp = cam.WorldToViewportPoint(worldPoint);
             if (vp.z <= cam.nearClipPlane) return false;
-            return vp.x >= viewportCenterRange.x && vp.x <= viewportCenterRange.y &&
-                   vp.y >= viewportCenterRange.x && vp.y <= viewportCenterRange.y;
+            // Solo in orizzontale: a sguardo dritto il fondale a pochi metri è sempre sotto lo schermo, e col
+            // controllo anche in verticale non scattava né si avvicinava mai. Lo scatto entra in quadro dal basso.
+            return vp.x >= viewportCenterRange.x && vp.x <= viewportCenterRange.y;
         }
 
         private bool IsVisibleInView(Vector3 floorPoint)

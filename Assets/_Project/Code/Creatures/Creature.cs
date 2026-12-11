@@ -183,6 +183,7 @@ namespace Deeploration.Creatures
 
         /// <summary>Profilo con cui la creatura è stata presa dal pool.</summary>
         public CreatureProfile Profile => profile;
+        public CreatureAmbush Ambush => ambush;
 
         /// <summary>Comportamento attivo.</summary>
         public CreatureState State => state;

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<meta charset="utf-8">
+<title>Idrofono: mockup approvato (geometria in texel, texture 66x70)</title>
+<body style="background:#222;color:#ddd;font:14px sans-serif">
+<canvas id="c" width="66" height="70" style="width:264px;height:280px;image-rendering:pixelated"></canvas>
+<script>
+// Riferimento per HydrophoneRaster. Il dithering a 20 livelli e le scanline in fondo imitano AnalogLook:
+// nel gioco li mette il post-processing, la texture non li deve contenere.
+const W=66,H=70,cx=32,cy=34,M=33/15,B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],bg=[75,60,39],ink=[255,176,64];
+const hd=(x,y)=>Math.max(Math.abs(y)*1.1547,Math.abs(x)+Math.abs(y)*.57735);
+const ctx=document.getElementById('c').getContext('2d');
+let V;
+const each=f=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=f(x-cx,y-cy);if(v>V[y*W+x])V[y*W+x]=v}};
+// esagono a punte laterali; w = spessore dell'anello, assente = pieno
+const hex=(px,py,r,v,w)=>each((x,y)=>{const h=hd(x-px,y-py);return h<=r&&(!w||h>r-w)?v:0});
+const slit=(px,py,v)=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(Math.abs(x-cx-px)<=1&&Math.abs(y-cy-py)<=4)V[y*W+x]=v};
+const noise=(r,v)=>{if(r<7)return;each((x,y)=>hd(x,y)<r-2&&(x+y*2&3)==0?.3:0);hex(0,0,r,v,2)};
+const stepWave=(r,u)=>hex(0,0,6.5+u*Math.max(0,r-6.5),(1-u)*.75,2);                 // u 0..1 in ~0.45 s, una per passo
+const lizard=(px,py,v)=>{hex(px,py,6.5,v);slit(px,py,0)};                          // scia: hex r 5 a .28 e .45
+const buried=(px,py,t)=>{const u=(t%1.6)/1.6,v=.55+.45*(1-u);hex(px,py,6.5,v,2);slit(px,py,v);hex(px,py,7+u*6,.55*(1-u),2)};
+const isopods=(px,py,v)=>[[0,-3],[-4,3],[4,3]].forEach(([a,b])=>hex(px+a,py+b,3,v));
+const lure=(px,py,t)=>{each((x,y)=>Math.abs(x-px)+Math.abs(y-py)<=5?1:0);hex(px,py,7+(t%1)*8,.7*(1-t%1),2)};
+const remoteNoise=(px,py,r,t)=>{hex(px,py,r,.7,2);hex(px,py,r*(t%1),.6*(1-t%1),2);hex(px,py,2,1)};  // cavo, volantino
+const pingWave=(ox,oy,u)=>each((x,y)=>{const h=hd(x-ox,y-oy),r=5+u*80;return h<=r&&h>r-4?1-u*.7:0}); // origine verso la torre, a 33 texel
+const player=()=>{hex(0,0,6,1,2);hex(0,0,1.5,1);each((x,y)=>y>=-11&&y<=-8&&Math.abs(x)<=y+11?1:0)};
+function draw(ms){const t=ms/1000;V=new Float32Array(W*H);
+const r=7.5*M;noise(r,.85);stepWave(r,(t*1.5)%1);
+const d=9*M,lx=Math.round(Math.sin(.7)*d),ly=Math.round(-Math.cos(.7)*d);
+lizard(lx,ly,r>=d?(Math.sin(t*10)>0?1:.45):.95);
+isopods(-22,-16,.9);buried(11,19,t);remoteNoise(-19,19,11,t);
+player();
+const im=ctx.createImageData(W,H);
+for(let i=0;i<W*H;i++){const px=i%W,py=i/W|0,v=V[i]?Math.min(1,Math.floor(V[i]*19+(B[(py&3)*4+(px&3)]+.5)/16)/19):0,s=py&1?.88:1;
+for(let c=0;c<3;c++)im.data[i*4+c]=(bg[c]+(ink[c]-bg[c])*v)*s;im.data[i*4+3]=255}
+ctx.putImageData(im,0,0);requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

@@ -141,6 +141,7 @@ namespace Deeploration.Environment
 
         /// <summary>True durante la finestra di copertura dell'ultimo ping.</summary>
         public bool Covering => Time.time - LastPingTime < coverDuration;
+        public float CoverProgress => coverDuration > 0f ? Mathf.Clamp01((Time.time - LastPingTime) / coverDuration) : 1f;
 
         /// <summary>Secondi al prossimo ping (infinito se spento).</summary>
         public float TimeToNextPing => Pinging ? Mathf.Max(0f, nextPing - Time.time) : float.PositiveInfinity;

@@ -110,6 +110,7 @@ Verificato in Play Mode il 2026-11-14 in `SCN_Gameplay`, chiamando le API da cod
 - **Teletrasporto alla capsula:** (−4.62, 0.33, −6.06), yaw 191, checkpoint `Warp_Capsula`.
 - **Sblocca luce rossa:** `RedUnlocked` da falso a vero.
 - **Dai l'Hydropack** (2026-12-11): solo compilazione; `Unlock()` provato in Play dalla cassa, non dal pulsante. Il pulsante compare solo se il diver ha `DiverHydropack`.
+- **Dai l'idrofono** (2026-12-11): `HelmetHydrophone.Unlock()`; il componente sta sotto la camera, si cerca in scena. Provato `Unlock()` in Play da codice, non dal pulsante.
 - **Regressione:** con `startOutside` spento parte il risveglio normale: diver seduto a (−3.92, 0.10, −3.33), controller spento, `LockMovement` vero, risveglio acceso, overlay ad alpha 1.
 
 Non verificati:

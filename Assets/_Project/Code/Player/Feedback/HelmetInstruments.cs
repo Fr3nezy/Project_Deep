@@ -55,6 +55,8 @@ namespace Deeploration.Player
         [SerializeField] private Renderer lightIcon;
         [Tooltip("Icone in ordine di FlashlightMode: Full, Low, Red.")]
         [SerializeField] private Texture2D[] modeIcons = new Texture2D[3];
+        [Tooltip("Radice della pagina radar (quad dell'idrofono). Opzionale.")]
+        [SerializeField] private GameObject radarRoot;
 
         [Header("Avvisi sul CRT")]
         [Tooltip("Schermata d'avviso (icona grande del tasto, verbo piccolo sotto): nasconde i testi del CRT per noticeSeconds. Opzionale.")]
@@ -179,6 +181,8 @@ namespace Deeploration.Player
         private FlashlightMode? shownMode;
         private FlashlightMode? scaleMode;
         private float noticeUntil = -1f;
+        private bool noticeActive;
+        private bool radarOpen;
         private bool redWasUnlocked;
         private bool noticeRed;
         private enum LookHint { None, Hidden, Grab, Use, Photocell }
@@ -324,14 +328,31 @@ namespace Deeploration.Player
             if (noticeTitle != null) noticeTitle.SetText(title);
         }
 
-        private void SetNotice(bool on)
+        public bool CrtOn => PowerPhase(0, Time.unscaledTime - powerStart) >= 1f;
+
+        public void SetRadarPage(bool open)
         {
-            noticeRoot.SetActive(on);
+            radarOpen = open;
+            RefreshCrtVisibility();
+        }
+
+        private void RefreshCrtVisibility()
+        {
+            bool showTexts = !noticeActive && !radarOpen;
+            bool showRadar = !noticeActive && radarOpen;
+            if (radarRoot != null) radarRoot.SetActive(showRadar);
             foreach (TMP_Text text in new[] { depthLabel, depthValue, lightLabel, lightValue })
-                if (text != null) text.gameObject.SetActive(!on);
+                if (text != null) text.gameObject.SetActive(showTexts);
             if (lightBars != null)
                 foreach (Renderer bar in lightBars)
-                    if (bar != null) bar.gameObject.SetActive(!on);
+                    if (bar != null) bar.gameObject.SetActive(showTexts);
+        }
+
+        private void SetNotice(bool on)
+        {
+            noticeActive = on;
+            noticeRoot.SetActive(on);
+            RefreshCrtVisibility();
         }
 
         private void Update()
@@ -432,6 +453,7 @@ namespace Deeploration.Player
             // Renderer già scritti per renderer dal codice: un blocco per indice coprirebbe il loro.
             var driven = new System.Collections.Generic.HashSet<Renderer> { compassStrip, oxygenLamp, pressureLamp, lightIcon, noticeIcon, crtAttentionLamp, oxygenAttentionLamp };
             if (lightBars != null) driven.UnionWith(lightBars);
+            if (radarRoot != null) driven.UnionWith(radarRoot.GetComponentsInChildren<Renderer>(true));
             Material compassMaterial = compassStrip != null ? compassStrip.sharedMaterial : null;
             foreach (var r in GetComponentsInChildren<Renderer>(true))
             {

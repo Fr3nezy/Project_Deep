@@ -127,6 +127,8 @@ Assets/_Project/Code/
 | `Assets/_Project/Code/Player/Equipment/DiverFlashlight.cs` | Equipment | [Flashlight.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Flashlight.md) |
 | `Assets/_Project/Code/Player/Equipment/DiverHydropack.cs` | Equipment | [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md) |
 | `Assets/_Project/Code/Player/Feedback/HelmetInstruments.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
+| `Assets/_Project/Code/Player/Feedback/HydrophoneRaster.cs` | Feedback | [Hydrophone.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydrophone.md) |
+| `Assets/_Project/Code/Player/Feedback/HelmetHydrophone.cs` | Feedback | [Hydrophone.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydrophone.md) |
 | `Assets/_Project/Code/Player/Feedback/HelmetMarkers.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Feedback/HelmetMarkerTarget.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Feedback/HelmetDamage.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |

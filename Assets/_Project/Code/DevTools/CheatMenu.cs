@@ -39,6 +39,7 @@ namespace Deeploration.DevTools
         private DiverRespawn respawn;
         private DiverFlashlight flashlight;
         private DiverHydropack hydropack;
+        private HelmetHydrophone hydrophone;
         private StarterAssetsInputs input;
         private PlayerWakeUpSequence wakeUp;
         private HatchExit hatchExit;
@@ -73,6 +74,7 @@ namespace Deeploration.DevTools
             // Il portello della capsula, non uno qualsiasi: in Z2 c'è anche il vano della cella dell'escavatore.
             hatchDoor = hatchExit != null ? hatchExit.Hatch : null;
             instruments = FindAnyObjectByType<HelmetInstruments>();
+            hydrophone = FindAnyObjectByType<HelmetHydrophone>();
 
             points.AddRange(FindObjectsByType<DevWarpPoint>(FindObjectsSortMode.None));
             points.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : string.CompareOrdinal(a.Label, b.Label));
@@ -183,6 +185,14 @@ namespace Deeploration.DevTools
             {
                 GUI.enabled = !hydropack.IsUnlocked;
                 if (GUILayout.Button(hydropack.IsUnlocked ? "Hydropack sbloccato" : "Dai l'Hydropack")) hydropack.Unlock();
+                GUI.enabled = true;
+            }
+
+            // Sta sotto la camera, non sul diver: si cerca in scena.
+            if (hydrophone != null)
+            {
+                GUI.enabled = !hydrophone.IsUnlocked;
+                if (GUILayout.Button(hydrophone.IsUnlocked ? "Idrofono sbloccato" : "Dai l'idrofono")) hydrophone.Unlock();
                 GUI.enabled = true;
             }
 
