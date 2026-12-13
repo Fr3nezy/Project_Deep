@@ -16,7 +16,7 @@ Non coperto: presa e trascinamento (`PlayerGrab`, `Grabbable`, `GrabSocket`, `So
 1. `FixedUpdate`: integrazione Verlet delle particelle libere (velocità smorzata + gravità ridotta), estremi fissati su `anchor` e sul punto d'attacco della spina.
 2. `iterations` passate di vincoli **solo in trazione**: un segmento più corto di quello a riposo non spinge, quindi il cavo si raccoglie senza esplodere.
 3. Collisioni per particella: `SphereCastNonAlloc` dalla posizione precedente (trigger ignorati, collider della spina ignorato), arresto al contatto e scorrimento del moto restante sul piano della superficie, poi `Depenetrate` (`OverlapSphereNonAlloc` + `Physics.ComputePenetration` con una sfera di prova nascosta su Ignore Raycast).
-4. Lunghezza del percorso → `Excess` oltre la lunghezza a riposo → forza sulla spina verso la particella precedente, `min(Excess × tensionStiffness, maxTension)`.
+4. Lunghezza del percorso → `Excess` oltre la lunghezza a riposo (oltre `maxLength` con `payOut`, che prima fa uscire cavo dal verricello se la spina è in mano) → forza sulla spina verso la particella precedente, `min(Excess × tensionStiffness, maxTension)`; con la spina in mano la forza va nel baricentro, da libera nel punto d'attacco.
 5. Rumore: le particelle che in questo passo hanno toccato una superficie (sweep o depenetrazione) sono segnate `touching`; la più veloce dà `noiseRadius = (velocità − quietSpeed) × noisePerSpeed` e il suo punto. `EmitStimuli` lo passa a `CreatureManager` come `CreatureStimulus.Noise(punto, noiseRadius, fromPlayer: true)` quando supera 0.05 m: il cavo trascinato sul fango è rumore del sub, lo sentono anche le lucertole.
 6. `LateUpdate`: estremi sui transform interpolati, poi `WriteTube` scrive gli anelli del tubo (frame a trasporto parallelo) nello spazio locale della radice e ricalcola i bounds.
 
@@ -33,6 +33,8 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 | `plug` | Grabbable | null | Spina all'altro capo (con Rigidbody) |
 | `plugAttachLocal` | Vector3 | (0, 0, −0.15) | Punto d'attacco del cavo nello spazio della spina |
 | `maxLength` | float ≥ 0.1 (≥ 1 fino al 2026-12-11) | 30 | Lunghezza a riposo; con `SetLength` anche la massima, m |
+| `payOut` | bool | falso | Verricello (dal 2026-12-11): il cavo parte lungo quanto la distanza fra gli estremi più `payOutSlack` e si srotola solo mentre la spina è in mano e lo tira, fino a `maxLength`; non si riavvolge. `Excess` e la tensione contano oltre `maxLength`. Acceso su `CableReel.prefab`, spento sul tubo O₂ che usa `SetLength` |
+| `payOutSlack` | float ≥ 0.05 | 0.3 | Con `payOut`: metri di cavo lasco oltre quelli tirati |
 | `segmentLength` | float 0.1–1 | 0.25 | Distanza tra particelle, m |
 | `iterations` | int 1–60 | 24 | Passate dei vincoli per passo fisico |
 | `gravity` | float ≥ 0 | 2.5 | Gravità in acqua, m/s² |
@@ -54,18 +56,31 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 | `currentLength` | float | — | Debug, sola lettura |
 | `noiseRadius` | float | — | Debug, raggio dell'ultimo rumore |
 
-- API pubbliche: `float CurrentLength { get; }` (lunghezza del percorso, m), `float Excess { get; }` (metri oltre la lunghezza a riposo, 0 se lento), `Grabbable Plug { get; }`, `Transform Anchor { get; }` (ancoraggio, o questo transform), `Vector3 PlugEnd { get; }` (punto d'attacco sulla spina, nel mondo), `void SetLength(float meters)` (dal 2026-12-11: nuova lunghezza a riposo fra 0.01 m e `maxLength`; cambia il passo fra le particelle, non il loro numero, e riscrive le UV lungo il tubo; prima di `Awake` non fa nulla), `float NoiseRadius { get; }` (raggio del rumore di questo passo, 0 se muto), `void EmitStimuli(List<CreatureStimulus> output)` (da `IStimulusSource`).
+- API pubbliche: `float CurrentLength { get; }` (lunghezza del percorso, m), `float Excess { get; }` (metri oltre la lunghezza a riposo, o oltre `maxLength` con `payOut`; 0 se lento), `Grabbable Plug { get; }`, `Transform Anchor { get; }` (ancoraggio, o questo transform), `Vector3 PlugEnd { get; }` (punto d'attacco sulla spina, nel mondo), `void SetLength(float meters)` (dal 2026-12-11: nuova lunghezza a riposo fra 0.01 m e `maxLength`; cambia il passo fra le particelle, non il loro numero, e riscrive le UV lungo il tubo; prima di `Awake` non fa nulla), `float NoiseRadius { get; }` (raggio del rumore di questo passo, 0 se muto), `void EmitStimuli(List<CreatureStimulus> output)` (da `IStimulusSource`).
 - Senza `CreatureManager` in scena il cavo funziona ma non fa rumore.
 - Riferimenti obbligatori: `plug`. Senza spina `FixedUpdate` e `LateUpdate` non fanno nulla (il cavo resta fermo dove è stato creato). Spina cinematica (inserita in una presa): niente forza di tensione, il cavo continua a posarsi.
 
 ## Setup in Unity
 1. Trascinare `CableReel.prefab` in scena, rocchetto appoggiato al fondale, ruotato verso la presa.
-2. Mettere `CablePlug` a 1-3 m dal rocchetto, sopra il terreno: se coincide con l'ancoraggio il cavo parte raccolto in un punto. Su un pendio controllare il terreno **sotto la spina**, non sotto il rocchetto: il fondale è un `MeshCollider` a foglio e una spina che parte anche pochi cm sotto la superficie ci cade attraverso (successo il 2026-11-29 con `Cavo_Z3_Ripetitore`, spina finita a y −47).
+2. La spina nasce nel `Dock` del rocchetto (collegare un evento a `Dock.AllowEject` per liberarla). Senza `Dock`, mettere `CablePlug` a 1-3 m dal rocchetto, sopra il terreno: se coincide con l'ancoraggio il cavo parte raccolto in un punto. Su un pendio controllare il terreno **sotto la spina**, non sotto il rocchetto: il fondale è un `MeshCollider` a foglio e una spina che parte anche pochi cm sotto la superficie ci cade attraverso (successo il 2026-11-29 con `Cavo_Z3_Ripetitore`, spina finita a y −47).
 3. Misurare il percorso reale fino alla presa e impostare `maxLength` al percorso + 15-35 %: la lunghezza è la leva del puzzle.
 4. Sulla presa (`GrabSocket`) mettere `acceptedItemId = cable_plug` **come override di scena**: `PowerStation.prefab` resta su `power_cell` per la chiusa 1 (`O2Station.prefab` non ha una presa: verificato il 2026-12-10).
 5. Cablare `onSocketed` della presa su ciò che il cavo alimenta.
 
 ## Configurazione verificata in prefab e scene
+**Dal 2026-12-11 (sera)** `CableReel.prefab` non ha più la spina a cubo:
+- `CablePlug`: mesh `Attachment` di `SM_O2Station_v2_low` (l'innesto della stazione O₂, `MTL_TrimB`) in `CablePlug/Mesh` ruotata 270° in x, `BoxCollider` centro (0, 0.115, 0) lati 0.22 × 0.26 × 0.22, `Grabbable.grabMode` **Locked** (in mano resta dritta, rivolta come lo sguardo, e non urta nulla).
+- Tubo come il tubo della stazione O₂: `MTL_TrimB`, `tubeRadius` 0.0225, `tubeSides` 6, `uvAround` (0.719, 0.782), `uvAlong` (0.39, 0.48), `uvAlongU` vero; `segmentLength` 0.5, `plugAttachLocal` (0, 0.229, 0). Fisica e rumore invariati.
+- `Dock` (figlio, (0, 0.55, 0.62)): `GrabSocket` `cable_plug` con trigger 0.3 m, `allowEject` falso nel prefab. La spina parte inserita qui (cinematica, non può cadere nel terreno) e non si prende finché un evento non mette `AllowEject` a vero. `onUnsocketed` spegne il `BoxCollider` del `Dock`: senza, la spina tenuta in mano vicino al verricello ci si riagganciava.
+
+In scena, `Zones/Z2_Lizardfish/Z3_Puzzle` (puzzle Z3 a due tratte, approvato da Manu il 2026-12-11; per ora c'è solo la tratta 1):
+- `Cavo_Z3_Tratta1`: verricello fuori dalla porta della Vedetta a (−81.3, −29.53, −212), `maxLength` 55, con `GroundSnap`.
+- `Slitta_Z3` a (−55.5, −19.42, −187), a 42 m in linea di salita dal verricello (3 balzi di Hydropack): blocking a cubi (`M_CableReel`) con `Presa_Slitta` (`GrabSocket` `cable_plug`, `SphereCollider` trigger r 0.8, `allowEject` falso, senza magnete) e un secondo `Attachment` capovolto come attacco. `gazeRange` 3: con la spina in mano, guardare la presa entro 3 m la aggancia. È l'unica via: la spina in mano non genera contatti, quindi il trigger non scatta. La spina entra e scivola sull'attacco.
+- `Leva_Rele` in cabina: `startLocked` falso; `onPulled` → `Dock.AllowEject = true` (non ferma più il ping). **Per ora il blocco è spento:** il `Dock` in scena ha `allowEject` vero (2026-12-11, Manu non riusciva a prendere la spina durante la prova del cavo), quindi la spina si prende senza tirare la leva. `Presa_Slitta.onSocketed` → `SonarPing.StopPinging`.
+- Spenti (non cancellati): `Cavo_Z3_Ripetitore`, `Z3_Bunker`, `NavalMine_Z3_Porta`.
+- Verificato in Play via script il 2026-12-11 con `payOut`: presa senza leva, 0,9 m di cavo a riposo, 1,4 m dopo 8 s con la spina in mano da fermo, 43,2 m usciti alla slitta (35,7 m in linea d'aria), spina agganciata.
+
+Storico:
 - `CableReel.prefab` (dal 2026-11-29): radice con `MeshFilter` + `MeshRenderer` (`M_Cable`) e `PhysicsCable` (tubo e rumore ai default del codice) (`collisionMask` = Default, Obstacle, Seafloor); `Reel` cilindro con `BoxCollider`; `CableAnchor` a y 0.95; `CablePlug` a (0, 0.2, 2) con `Rigidbody` massa 4, `Grabbable` (`itemId = cable_plug`, `stimulusReach = 0` → la spina non attira creature, prompt «Tieni premuto il tasto sinistro per tirare il cavo»), `Visual` cubo 0.16 × 0.16 × 0.3 con `BoxCollider`, `Pins` senza collider.
 - `SCN_Gameplay`, `Zones/Z3_Viperfish/Z3_Puzzle` (2026-11-21). **Dalla notte del 2026-11-21 i due cavi sono disattivati** (flusso ristrutturato: la Z3 si gioca solo con le celle, il cavo si impara in Z2 Lizardfish). Restano in scena spenti come riferimento per la Z2; le prese delle stazioni non accettano più `cable_plug` (vedi [Environment.md](Environment.md)). Configurazione com'era:
   - `Cavo_A_bocca`: rocchetto a (53, −21.0, −145.5), in testa al nastro; presa di `Stazione_O2_A_bocca` a 12.9 m in linea d'aria; `maxLength` 24.
@@ -81,8 +96,11 @@ Con `maxTension` (900 N) sopra `PlayerGrab.maxForce` (400 N) il sub non riesce a
 - Rumore anche dal cavo teso che vibra, non solo da quello che struscia: oggi un cavo sospeso tra due gobbe è muto.
 
 ## Limiti e problemi noti
-- **Spina che ruota in modo strano quando la si prende** (playtest di Manu, 2026-11-21): probabile coppia tra presa libera (`GrabMode.Free`, forza applicata al punto d'appoggio) e tensione del cavo applicata a `plugAttachLocal` sul retro. Da provare: `KeepUpright` o un nuovo modo che allinei la spina alla direzione di trascinamento, `angularDamping` più alto sulla spina, tensione applicata al baricentro.
-- **Inserimento mai provato in gioco**: manca la mesh del socket per la spina; le prese delle stazioni sono ancora quelle della cella.
+- Con `payOut` il cavo resta dove è uscito e struscia poco: fa molto meno rumore per le creature di prima, quando i 55 m erano tutti a terra e si trascinavano. Da giudicare in prova.
+- **Spina che ruota in modo strano quando la si prende** (playtest di Manu, 2026-11-21): **corretto il 2026-12-11** con il modo `Locked` sulla spina e, in `PullPlug`, tensione nel baricentro quando la spina è in mano (`plug.IsHeld`); da libera resta all'attacco. Da riprovare a mano.
+- L'aggancio a sguardo non controlla cosa c'è in mezzo: entro `gazeRange` aggancia anche attraverso una roccia sottile.
+- La tratta 1 non si fa a piedi: la salita diretta è di circa 42 m con 3 balzi di Hydropack; la rampa a piedi è di circa 158 m, oltre i 55 m di cavo.
+- Le prese delle stazioni O₂ sono ancora quelle della cella.
 - Il cavo non collide con il sub (Player escluso dalla maschera) né con le creature: ci passano attraverso.
 - Una particella finita molto sotto un `MeshCollider` a foglio non viene vista da `ComputePenetration` e non risale; non succede durante la simulazione perché ogni spostamento è spazzato da una posizione fuori, solo con teletrasporti della spina attraverso il terreno.
 - Le particelle in eccesso, a cavo lento, si raccolgono dentro il collider della spina (non visibili).

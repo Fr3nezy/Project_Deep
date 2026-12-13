@@ -22,6 +22,12 @@ namespace Deeploration.Interaction
         [Tooltip("Punto della spina, nello spazio locale della spina, dove entra il cavo.")]
         [SerializeField] private Vector3 plugAttachLocal = new Vector3(0f, 0f, -0.15f);
 
+        [Header("Verricello")]
+        [Tooltip("Acceso: il cavo parte corto e si srotola solo mentre la spina è in mano e lo tira, fino a maxLength; non si riavvolge. Spento: lunga maxLength da subito (o quella data da SetLength).")]
+        [SerializeField] private bool payOut;
+        [Tooltip("Con payOut: metri di cavo lasco oltre quelli tirati.")]
+        [SerializeField, Min(0.05f)] private float payOutSlack = 0.3f;
+
         [Header("Corda")]
         [Tooltip("Lunghezza a riposo del cavo, in metri. Con SetLength è anche la lunghezza massima.")]
         [SerializeField, Min(0.1f)] private float maxLength = 30f;
@@ -75,8 +81,8 @@ namespace Deeploration.Interaction
 
         /// <summary>Lunghezza del percorso attuale del cavo, in metri.</summary>
         public float CurrentLength => currentLength;
-        /// <summary>Metri oltre maxLength (0 se il cavo è lento).</summary>
-        public float Excess => Mathf.Max(0f, currentLength - RestLength);
+        /// <summary>Metri oltre la lunghezza a riposo, o oltre maxLength con payOut (0 se il cavo è lento).</summary>
+        public float Excess => Mathf.Max(0f, currentLength - (payOut ? maxLength : RestLength));
         public Grabbable Plug => plug;
         /// <summary>Punto fisso da cui esce il cavo.</summary>
         public Transform Anchor => anchor != null ? anchor : transform;
@@ -120,6 +126,7 @@ namespace Deeploration.Interaction
             probe.radius = radius;
             // Steso in linea retta tra gli estremi, compresso: i vincoli agiscono solo in trazione, il cavo cade e si posa.
             Vector3 a = anchor.position, b = plug != null ? PlugPoint : a;
+            if (payOut) SetLength(Vector3.Distance(a, b) + payOutSlack);
             // Ogni punto sollevato sopra il fondale: una particella sepolta sotto un MeshCollider non tocca triangoli e non risale.
             for (int i = 0; i < count; i++)
             {
@@ -154,6 +161,12 @@ namespace Deeploration.Interaction
 
             currentLength = 0f;
             for (int i = 0; i < last; i++) currentLength += Vector3.Distance(pos[i], pos[i + 1]);
+            if (payOut && plug.IsHeld)
+            {
+                // Serve almeno la linea retta; attorno agli ostacoli conta il percorso. Solo in uscita: non rientra.
+                float needed = Mathf.Max(Vector3.Distance(pos[0], pos[last]) + payOutSlack, currentLength - payOutSlack);
+                if (needed > RestLength) SetLength(needed);
+            }
             PullPlug(last);
         }
 
@@ -228,7 +241,9 @@ namespace Deeploration.Interaction
             Vector3 toward = pos[last - 1] - pos[last];
             if (toward.sqrMagnitude < 1e-8f) return;
             float force = Mathf.Min(excess * tensionStiffness, maxTension);
-            body.AddForceAtPosition(toward.normalized * force, PlugPoint);
+            // In mano la tensione va nel baricentro: applicata all'attacco ribaltava la spina contro la presa.
+            if (plug.IsHeld) body.AddForce(toward.normalized * force);
+            else body.AddForceAtPosition(toward.normalized * force, PlugPoint);
         }
 
         // Il tratto più veloce fra quelli che toccano una superficie decide portata e punto del rumore.

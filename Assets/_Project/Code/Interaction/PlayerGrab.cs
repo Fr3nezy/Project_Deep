@@ -76,6 +76,14 @@ namespace Deeploration.Interaction
         /// <summary>Appena preso un Grabbable (suono della presa).</summary>
         public event System.Action<Grabbable> OnGrabbed;
 
+        /// <summary>Vero se la camera guarda il punto (entro 15 gradi dal mirino) da non più di range metri.</summary>
+        public bool LooksAt(Vector3 point, float range)
+        {
+            if (playerCamera == null) return false;
+            Vector3 to = point - playerCamera.transform.position;
+            return to.sqrMagnitude <= range * range && Vector3.Angle(playerCamera.transform.forward, to) <= 15f;
+        }
+
         /// <summary>
         /// Punto verso cui la presa tira l'oggetto tenuto: a holdDistance lungo lo yaw del diver e il pitch della camera
         /// limitato a pitchLimit, abbassato di holdDropAngle (al massimo holdDropMax metri), mai sotto la superficie
@@ -173,7 +181,13 @@ namespace Deeploration.Interaction
             }
             localAnchor = held.transform.InverseTransformPoint(grip);
             anchorHeight = any ? Mathf.Max(0f, grip.y - bounds.min.y) : 0f;
-            yawOffset = Mathf.DeltaAngle(transform.eulerAngles.y, held.Body.rotation.eulerAngles.y);
+            yawOffset = held.LocksRotation ? 0f : Mathf.DeltaAngle(transform.eulerAngles.y, held.Body.rotation.eulerAngles.y);
+            if (held.LocksRotation)
+            {
+                // Oggetto trasportato: non urta nulla, se no si impiglia nelle rocce e cade di mano salendo.
+                held.Body.freezeRotation = true;
+                held.Body.excludeLayers = ~0;
+            }
             smoothTarget = grip;
             smoothVelocity = Vector3.zero;
             if (diver != null) diver.SpeedMultiplier = 1f / (1f + held.Body.mass / massForHalfSpeed);
@@ -215,10 +229,35 @@ namespace Deeploration.Interaction
 
         public void Release()
         {
-            if (held != null) held.IsHeld = false;
+            if (held != null)
+            {
+                held.IsHeld = false;
+                if (held.LocksRotation) PutDown(held);
+            }
             held = null;
             MagnetYield = 0f;
             if (diver != null) diver.SpeedMultiplier = 1f;
+        }
+
+        private void PutDown(Grabbable item)
+        {
+            Rigidbody body = item.Body;
+            body.freezeRotation = false;
+            body.excludeLayers = 0;
+            if (item.IsSocketed || playerCamera == null) return;
+            // Se è rimasto oltre una roccia (in mano la attraversa), torna dal lato del sub.
+            Vector3 eye = playerCamera.transform.position;
+            Vector3 to = body.position - eye;
+            float nearest = float.PositiveInfinity;
+            Vector3 safe = body.position;
+            foreach (RaycastHit hit in Physics.RaycastAll(eye, to.normalized, to.magnitude,
+                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.rigidbody == body || hit.collider.transform.IsChildOf(transform) || hit.distance >= nearest) continue;
+                nearest = hit.distance;
+                safe = hit.point + hit.normal * 0.2f;
+            }
+            body.position = safe;
         }
 
         private void FixedUpdate()
@@ -247,7 +286,12 @@ namespace Deeploration.Interaction
             {
                 Vector3 force = (desired - body.linearVelocity) * body.mass / Time.fixedDeltaTime;
                 body.AddForce(Vector3.ClampMagnitude(force, forceLimit));
-                if (yawFrequency > 0f)
+                if (held.LocksRotation)
+                {
+                    // Blocco: né urti né cavo la inclinano; si raddrizza in un attimo e segue lo sguardo.
+                    body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.Euler(0f, transform.eulerAngles.y, 0f), 360f * Time.fixedDeltaTime);
+                }
+                else if (yawFrequency > 0f)
                 {
                     // Molla a smorzamento critico attorno alla verticale: l'oggetto mostra sempre lo stesso lato.
                     float error = Mathf.DeltaAngle(body.rotation.eulerAngles.y, transform.eulerAngles.y + yawOffset) * Mathf.Deg2Rad;

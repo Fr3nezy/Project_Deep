@@ -49,6 +49,10 @@ namespace Deeploration.Interaction
         [Tooltip("Imbuto: il magnete punta sopra snapPoint di tanti metri per metro di scarto orizzontale, poi scende man mano che l'oggetto si centra. 0 = dritto.")]
         [SerializeField, Min(0f)] private float magnetFunnelSlope = 1f;
 
+        [Header("Aggancio a sguardo")]
+        [Tooltip("Con l'oggetto accettato in mano, guardare la presa entro questa distanza dalla camera lo aggancia, in metri. 0 = spento.")]
+        [SerializeField, Min(0f)] private float gazeRange = 0f;
+
         [Header("Feedback")]
         [SerializeField] private Light statusLight;
         [SerializeField] private Color emptyColor = Color.red;
@@ -122,6 +126,15 @@ namespace Deeploration.Interaction
             if (ejected != null && Vector3.Distance(ejected.transform.position, snapPoint.position) > Mathf.Max(magnetRadius, 0.5f))
                 ejected = null;
             Attract();
+            GazeSnap();
+        }
+
+        private void GazeSnap()
+        {
+            if (gazeRange <= 0f || current != null || playerGrab == null) return;
+            Grabbable item = playerGrab.Held;
+            if (item == null || item == ejected || item.IsSocketed || item.ItemId != acceptedItemId) return;
+            if (playerGrab.LooksAt(snapPoint.position, gazeRange)) Insert(item);
         }
 
         // Solo l'oggetto tenuto in mano: una cella lasciata vicino allo slot non ci scivola dentro da sola.

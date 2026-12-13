@@ -20,7 +20,9 @@ namespace Deeploration.Interaction
             /// <summary>Tirato dal punto afferrato: ruota appeso e può capovolgersi.</summary>
             Free,
             /// <summary>Tirato dal baricentro e tenuto dritto da una molla di rotazione; gira libero solo attorno all'asse verticale.</summary>
-            KeepUpright
+            KeepUpright,
+            /// <summary>Tirato dal baricentro con la rotazione bloccata: dritto e sempre dallo stesso lato rispetto al sub, anche urtando.</summary>
+            Locked
         }
 
         [Tooltip("Id confrontato da GrabSocket.acceptedItemId.")]
@@ -28,7 +30,7 @@ namespace Deeploration.Interaction
         [SerializeField] private string promptText = "Tieni premuto il tasto sinistro per trascinare";
 
         [Header("Presa")]
-        [Tooltip("Free: appeso al punto afferrato. KeepUpright: resta dritto mentre è trascinato.")]
+        [Tooltip("Free: appeso al punto afferrato. KeepUpright: resta dritto mentre è trascinato. Locked: rotazione bloccata in mano.")]
         [SerializeField] private GrabMode grabMode = GrabMode.Free;
         [Tooltip("Rigidità della molla che lo tiene dritto (pulsazione, rad/s). Solo KeepUpright.")]
         [SerializeField, Min(0f)] private float uprightFrequency = 8f;
@@ -119,7 +121,9 @@ namespace Deeploration.Interaction
         public string PromptText => promptText;
         /// <summary>Velocità del lancio (m/s); 0 = non si lancia.</summary>
         public float ThrowSpeed => throwSpeed;
-        public bool KeepsUpright => grabMode == GrabMode.KeepUpright;
+        public bool KeepsUpright => grabMode != GrabMode.Free;
+        /// <summary>Vero se in mano la rotazione è bloccata (la gestisce <see cref="PlayerGrab"/>).</summary>
+        public bool LocksRotation => grabMode == GrabMode.Locked;
 
         /// <summary>
         /// Vero quando le creature contano l'oggetto come opera del sub: in mano, o ancora in movimento entro
@@ -190,7 +194,7 @@ namespace Deeploration.Interaction
             if (socketTarget != null) BlendIntoSocket();
             if (body.isKinematic) return;
             body.AddForce(Physics.gravity * gravityScale, ForceMode.Acceleration);
-            if (IsHeld && KeepsUpright) AlignUp(Vector3.up, uprightFrequency);
+            if (IsHeld && KeepsUpright && !LocksRotation) AlignUp(Vector3.up, uprightFrequency);
 
             if (transform.position.y < startPosition.y - fallResetDepth)
             {
