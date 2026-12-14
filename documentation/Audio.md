@@ -9,7 +9,7 @@ Non gestisce l'ambiente (`Ambience_Abyss`, `AudioSource` in loop in scena), le v
 ## File e componenti
 - `Assets/_Project/Code/Audio/SfxCue.cs`: un effetto one-shot da collegare a un `UnityEvent` (`Play`) o da codice.
 - `Assets/_Project/Code/Audio/PlayerSfx.cs`: collega a tre `SfxCue` gli eventi C# del diver (passo, cambio modalità della torcia, presa).
-- Clip in `Assets/_Project/Assets/Audio/SFX/Player/` (`SFX_Step_00`..`04`, `SFX_Torch_Click`, `SFX_Grab`, `SFX_Exit_Jump`) e `Assets/_Project/Assets/Audio/SFX/World/` (`SFX_Hatch_Open`, `SFX_Lever_Tick_00`/`01`, `SFX_Lever_Clunk`, `SFX_Module_Install`, `SFX_O2_Refill`, `SFX_Cell_Socket`, `SFX_Gate_Open`, `SFX_Photocell_Beep`). WAV 44.1 kHz mono 16 bit.
+- Clip in `Assets/_Project/Assets/Audio/SFX/Player/` (`SFX_Step_00`..`04`, `SFX_Torch_Click`, `SFX_Grab`, `SFX_Exit_Jump`, `SFX_Menu_Move`, `SFX_Menu_Select`) e `Assets/_Project/Assets/Audio/SFX/World/` (`SFX_Hatch_Open`, `SFX_Lever_Tick_00`/`01`, `SFX_Lever_Clunk`, `SFX_Module_Install`, `SFX_O2_Refill`, `SFX_Cell_Socket`, `SFX_Gate_Open`, `SFX_Photocell_Beep`). WAV 44.1 kHz mono 16 bit.
 - Sorgenti: pack Kenney (licenza CC0) «Impact Sounds», «Interface Sounds», «RPG Audio», «Sci-fi Sounds», scaricati il 2026-11-25. I file originali non sono nel repo.
 
 ## Dipendenze e flusso dati
@@ -41,6 +41,8 @@ Costruiti con `C:/Users/manue/Desktop/Deeplonauts/Audio/SFX_Build/build_sfx.py` 
 |---|---|---|
 | `SFX_Step_00`..`04` | `footstep_concrete_00N` + `impactSoft_medium_00N` | pitch 0.72, passa-basso 1100 Hz |
 | `SFX_Torch_Click` | `switch_002` | pitch 0.85, 3500 Hz |
+| `SFX_Menu_Move` (2026-12-14) | `select_001` | pitch originale, passa-basso 5000 Hz, −20 dB: blip dello schermo al passaggio sulle voci, niente trattamento sott'acqua |
+| `SFX_Menu_Select` (2026-12-14) | `select_006` | pitch originale, passa-basso 4000 Hz, −16 dB: conferma più grave, distinta dalla torcia |
 | `SFX_Grab` | `impactPlate_light_001` + `cloth2` | pitch 0.8 |
 | `SFX_Sonar_Ping` (5.5 s, rifatto 2026-12-03) | Freesound 12677 Peter_Gross `sonar_pings` (CC0, sonar attivo reale a 625 Hz, in `Desktop/Deeplonauts/Audio`) | solo il primo dei due ping (1.95 s), pitch originale, passa-basso 1800 Hz, 3 echi a 0.8/1.7/2.7 s sempre più bassi e scuri; script `SFX_Build/sonar_sfx.py` (la versione con la campana Kenney è in `Deeplonauts/_Archive`) |
 | `SFX_Sonar_Hit` (1.6 s, 2026-12-02) | `impactPlate_heavy_001` + `impactMetal_heavy_003` a 0.03 s | pitch 0.55 / 0.45, passa-basso 900 / 700 Hz; `sonar_sfx.py` |

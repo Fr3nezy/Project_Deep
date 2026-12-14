@@ -39,7 +39,7 @@ A menu aperto il gioco è fermo: `Time.timeScale` 0, `AudioListener.pause` vero,
   - Cornice: `GameObject frame`, `TMP_Text header`, `TMP_Text footer`, `RectTransform content` (segue il cursore di pochi pixel).
   - Schermate: `CanvasGroup title`, `GameObject boot`, `TMP_Text bootProgress`, `float bootSeconds` (`2.6`), `MenuScreen main`, `pause`, `settings`, `credits`, `dialog` (ognuna: `root`, `title`, `rows` dall'alto), `TMP_Text dialogText`.
   - Voci: un `MenuRow` per ogni voce. Impostazioni: `Section[] sections` (`root`, `tab`, `rows`) e un `MenuRow` per valore.
-  - Suoni, tutti registrazioni: `AudioSource sounds` (ignora la pausa dell'audio), `moveClip` (`SFX_Lever_Tick_00`), `submitClip` (`SFX_Torch_Click`), `openClip` (`SFX_Lever_Clunk`).
+  - Suoni, tutti da pack scaricati (dettagli in [Audio.md](Audio.md)): `AudioSource sounds` (ignora la pausa dell'audio), `moveClip` (`SFX_Menu_Move`), `submitClip` (`SFX_Menu_Select`), `openClip` (`SFX_Lever_Clunk`).
 - **API pubbliche**: `bool IsOpen`, `bool IsPause`, `string CurrentScreen`, `bool CanPause`, `void OpenPause()`, `void Back()`. `CanPause` è falso a strumenti spenti, con un `CinematicControlGate` chiuso, durante `HatchExit`, a blackout completo e con un altro menu aperto.
 - **Riferimenti obbligatori**: tutti, tranne `blackout`. `PlayerWakeUpSequence`, `HatchExit` e i `CinematicControlGate` si cercano in scena e possono mancare.
 

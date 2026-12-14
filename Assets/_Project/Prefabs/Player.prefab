@@ -8846,8 +8846,8 @@ MonoBehaviour:
   sensitivity: {fileID: 8129102944864719590}
   flashing: {fileID: 3703054067694874937}
   sounds: {fileID: 5083069182443801538}
-  moveClip: {fileID: 8300000, guid: 8c3f726adb8649342b97821e376c1eff, type: 3}
-  submitClip: {fileID: 8300000, guid: 31c8281169523e84da03102c880eaa0e, type: 3}
+  moveClip: {fileID: 8300000, guid: a51d17708fae91046a781a8865286dc3, type: 3}
+  submitClip: {fileID: 8300000, guid: de43aa73ceefa5d4ea60707d9c414957, type: 3}
   openClip: {fileID: 8300000, guid: 80aaf6fc4fe74e74a97217097ca98e26, type: 3}
 --- !u!114 &3268718158215679466
 MonoBehaviour:
