@@ -1,3 +1,4 @@
+using Deeploration.Player;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -22,15 +23,34 @@ namespace StarterAssets
 		public bool cursorLocked = true;
 		public bool cursorInputForLook = true;
 
+		private void OnEnable() => GameCursor.Changed += OnCursorChanged;
+		private void OnDisable() => GameCursor.Changed -= OnCursorChanged;
+
+		// Un menu si apre o si chiude: quello che era premuto non deve restare attivo.
+		private void OnCursorChanged()
+		{
+			move = Vector2.zero;
+			look = Vector2.zero;
+			jump = false;
+			jumpDown = false;
+			sprint = false;
+#if ENABLE_INPUT_SYSTEM
+			// Alla ripresa vale ciò che è già premuto: l'azione non manda un nuovo evento finché non cambia.
+			if (GameCursor.IsFree || !TryGetComponent(out PlayerInput player) || player.actions == null) return;
+			move = player.actions["Move"].ReadValue<Vector2>();
+			sprint = player.actions["Sprint"].IsPressed();
+#endif
+		}
+
 #if ENABLE_INPUT_SYSTEM
 		public void OnMove(InputValue value)
 		{
-			MoveInput(value.Get<Vector2>());
+			if (!GameCursor.IsFree) MoveInput(value.Get<Vector2>());
 		}
 
 		public void OnLook(InputValue value)
 		{
-			if(cursorInputForLook)
+			if(cursorInputForLook && !GameCursor.IsFree)
 			{
 				LookInput(value.Get<Vector2>());
 			}
@@ -38,12 +58,12 @@ namespace StarterAssets
 
 		public void OnJump(InputValue value)
 		{
-			JumpInput(value.isPressed);
+			if (!GameCursor.IsFree) JumpInput(value.isPressed);
 		}
 
 		public void OnSprint(InputValue value)
 		{
-			SprintInput(value.isPressed);
+			if (!GameCursor.IsFree) SprintInput(value.isPressed);
 		}
 #endif
 
@@ -82,7 +102,8 @@ namespace StarterAssets
 		
 		private void OnApplicationFocus(bool hasFocus)
 		{
-			SetCursorState(cursorLocked);
+			if (cursorLocked) GameCursor.Apply();
+			else SetCursorState(false);
 		}
 
 		private void SetCursorState(bool newState)

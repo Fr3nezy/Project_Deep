@@ -1,5 +1,5 @@
 # Diver Flashlight
-Ultima verifica: 2026-11-29 (torcia spenta nei cespugli di tubicoli, verificata in Play)
+Ultima verifica: 2026-12-14 (torcia spenta nei cespugli di tubicoli, verificata in Play)
 
 ## Scopo e confini
 Gestisce la torcia montata sullo scafandro del diver, permettendo la commutazione ciclica tra le modalità di illuminazione subacquea implementate (`Full`, `Low`, `Red`).
@@ -97,6 +97,8 @@ flowchart TD
   - `SetMode(FlashlightMode mode)`: Imposta la modalità, applica `enabled` (falso anche se `beamPowered` è falso), `color`, `intensity` e `range` alla `Light` (se presente), accende `emergencyLight` solo in `Red`, assegna `currentRelief` e invoca `OnModeChanged`.
 - **Riferimenti obbligatori e comportamento se mancanti**:
   - `spotLight`: Se non assegnato, viene ricercato in `Awake()` tramite `GetComponentInChildren<Light>(true)`. Se non è presente alcun componente `Light`, il sistema opera comunque a livello logico aggiornando `CurrentMode` e `CurrentRelief` senza generare errori o bloccare l'esecuzione.
+
+> Con «Reduce flashing» attivo (`GameSettings`, vedi [HelmetMenu.md](HelmetMenu.md), dal 2026-12-14) la luce rossa in esaurimento cala senza sfarfallare. A cursore libero (menu aperto) i tasti `F` e `R` sono ignorati.
 
 ## Setup in Unity
 1. Posizionare una `Light` (tipo Spot) sul GameObject della torcia (es. `TorchPivot`).

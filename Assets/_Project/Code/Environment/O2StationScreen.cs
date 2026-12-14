@@ -1,3 +1,4 @@
+using Deeploration.HelmMenu;
 using UnityEngine;
 
 namespace Deeploration.Environment
@@ -72,7 +73,7 @@ namespace Deeploration.Environment
             if (!full) fullSince = -1f;
             else if (fullSince < 0f) fullSince = Time.time;
             bool blinkOff = full && Time.time - fullSince < blinkDuration
-                            && Mathf.Repeat((Time.time - fullSince) * blinkRate, 1f) > 0.5f;
+                            && Mathf.Repeat((Time.time - fullSince) * GameSettings.BlinkRate(blinkRate), 1f) > 0.5f;
 
             float pulse = 0.5f + 0.5f * Mathf.Cos(Time.time * pulseRate * 2f * Mathf.PI);
             SetIcon(o2Icon, o2Texture, docked ? (blinkOff ? 0.15f : 1f) : Mathf.Lerp(pulseMinAlpha, 1f, pulse));

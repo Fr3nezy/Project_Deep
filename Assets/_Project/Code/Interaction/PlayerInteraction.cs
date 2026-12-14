@@ -1,4 +1,5 @@
 ﻿using System;
+using Deeploration.Player;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -72,7 +73,7 @@ namespace Deeploration.Interaction
 
         private void CheckInput()
         {
-            if (!hasTarget || currentTarget == null) return;
+            if (!hasTarget || currentTarget == null || GameCursor.IsFree) return;
 
             bool interactRequested = false;
 

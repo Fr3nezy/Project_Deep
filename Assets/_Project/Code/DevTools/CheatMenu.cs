@@ -3,7 +3,6 @@ using Deeploration.Environment;
 using Deeploration.Interaction;
 using Deeploration.Player;
 using Deeploration.Prologue;
-using StarterAssets;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -40,7 +39,6 @@ namespace Deeploration.DevTools
         private DiverFlashlight flashlight;
         private DiverHydropack hydropack;
         private HelmetHydrophone hydrophone;
-        private StarterAssetsInputs input;
         private PlayerWakeUpSequence wakeUp;
         private HatchExit hatchExit;
         private HatchDoor hatchDoor;
@@ -53,6 +51,9 @@ namespace Deeploration.DevTools
 
         public bool IsOpen => open;
 
+        /// <summary>In Editor si parte fuori dalla capsula: HelmetMenu salta avviso e menu principale.</summary>
+        public bool StartsOutside => Application.isEditor && startOutside && startPoint != null;
+
         private void Start()
         {
             diver = FindAnyObjectByType<DiverController>();
@@ -63,7 +64,6 @@ namespace Deeploration.DevTools
                 respawn = diver.GetComponent<DiverRespawn>();
                 flashlight = diver.GetComponentInChildren<DiverFlashlight>(true);
                 hydropack = diver.GetComponent<DiverHydropack>();
-                input = diver.GetComponent<StarterAssetsInputs>();
             }
             else
             {
@@ -80,11 +80,12 @@ namespace Deeploration.DevTools
             points.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : string.CompareOrdinal(a.Label, b.Label));
 
             // Start gira dopo tutti gli Awake: il risveglio ha già messo il diver seduto e lo schermo a nero.
-            if (Application.isEditor && startOutside && startPoint != null) WarpTo(startPoint);
+            if (StartsOutside) WarpTo(startPoint);
         }
 
         private void Update()
         {
+            if (!open && GameCursor.IsFree) return; // menu principale o pausa aperti
             if (Keyboard.current != null && Keyboard.current[toggleKey].wasPressedThisFrame) SetOpen(!open);
         }
 
@@ -111,14 +112,8 @@ namespace Deeploration.DevTools
                 }
             }
 
-            if (input != null)
-            {
-                input.cursorLocked = !open;
-                input.cursorInputForLook = !open;
-                input.look = Vector2.zero;
-            }
-            Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = open;
+            if (open) GameCursor.Request(this);
+            else GameCursor.Release(this);
         }
 
         /// <summary>Porta il diver in piedi sul marker, posato sul fondale, e ne fa il checkpoint del respawn.</summary>

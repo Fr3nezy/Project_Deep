@@ -1,5 +1,5 @@
 # Suit Feedback & Debug Overlay
-Ultima verifica: 2026-11-29 (avviso HIDDEN sul CRT, verificato in Play)
+Ultima verifica: 2026-12-14 (avviso HIDDEN sul CRT, verificato in Play)
 
 ## Scopo e confini
 Rappresenta l'anello di congiunzione tra le letture dei sistemi interni della tuta (`OxygenSystem`, `StressSystem`, `DiverFlashlight`), le interazioni fisiche (`PlayerHands`, `PlayerInteraction`), la progressione narrativa (`QuestManager`) e i canali percettivi del giocatore.
@@ -164,6 +164,8 @@ Implementato il 2026-11-08 (bozza); verificato in Play con tre morsi simulati, v
    - `[x] / [ ] Descrizione Obiettivo (corrente/richiesto)` in giallo/verde.
 4. **Prompt Interazione Contestuale**:
    - `>> [E] Azione <<` in celeste quando si punta un oggetto interattivo.
+
+> Con «Reduce flashing» attivo (`GameSettings`, vedi [HelmetMenu.md](HelmetMenu.md), dal 2026-12-14) `HelmetInstruments` e `SonarStun` accendono e spengono gli strumenti senza scatti. I tempi di `HelmetInstruments` sono tempo di gioco (`Time.time`): in pausa gli avvisi si fermano.
 
 ## Setup in Unity
 1. Aggiungere `SuitDebugOverlay` su un GameObject canvas dedicato o sul Player.

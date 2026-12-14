@@ -28684,7 +28684,7 @@ CanvasGroup:
   m_Enabled: 1
   m_Alpha: 1
   m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
 --- !u!114 &200168005
 MonoBehaviour:
@@ -184326,6 +184326,11 @@ Transform:
   - {fileID: 445221979}
   m_Father: {fileID: 1702414329}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1009204290 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1318653152044077125, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+  m_PrefabInstance: {fileID: 2854084060834512306}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1009826792
 GameObject:
   m_ObjectHideFlags: 0
@@ -412302,6 +412307,22 @@ PrefabInstance:
       propertyPath: m_fontSizeBase
       value: 0.1
       objectReference: {fileID: 0}
+    - target: {fileID: 3268718158215679466, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: hideWhileOpen.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3268718158215679466, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: 'hideWhileOpen.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1650567576}
+    - target: {fileID: 3268718158215679466, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: 'hideWhileOpen.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1009204290}
+    - target: {fileID: 4047316205019098509, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: interactionLayers.m_Bits
+      value: 4019
+      objectReference: {fileID: 0}
     - target: {fileID: 4311201042192726086, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.0011
@@ -412314,6 +412335,14 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 0.1203
       objectReference: {fileID: 0}
+    - target: {fileID: 5569034006420686629, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: offUntilStart.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5569034006420686629, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: 'offUntilStart.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2085702932}
     - target: {fileID: 5685861854110483695, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.0004
@@ -412345,6 +412374,10 @@ PrefabInstance:
     - target: {fileID: 7482259422156750838, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_LocalPosition.y
       value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7649862086621156868, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: m_DeselectOnBackgroundClick
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7804204383524108606, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: rotationOffsetEuler.x
@@ -412386,10 +412419,6 @@ PrefabInstance:
       propertyPath: powerUpLine
       value: 
       objectReference: {fileID: 11400000, guid: dc0ed1eb65d22dc4dbcf1099d76d36c8, type: 2}
-    - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: useNoticeLine
-      value: 
-      objectReference: {fileID: 11400000, guid: 10b80de351c909143be4cfd26bcd9be4, type: 2}
     - target: {fileID: 8194844412188602940, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: firstPhotocell
       value: 

@@ -1,5 +1,5 @@
 # Environment Systems
-Ultima verifica: 2026-12-11
+Ultima verifica: 2026-12-14
 
 ## Scopo e confini
 Raggruppa gli elementi interattivi e atmosferici dell'ambiente di gioco non appartenenti alla fauna autonoma:
@@ -225,7 +225,7 @@ flowchart TD
 ### NavalMine *(2026-11-13)*
 - **Responsabilità e ciclo di vita**:
   - `[ExecuteAlways]`. `OnEnable` rigenera la catena (anche in editor); in Play calcola la fase dell'oscillazione e trova il diver. `OnDisable` distrugge la mesh della catena. `OnValidate` (editor) rimanda `RebuildChain` a `EditorApplication.delayCall`.
-  - Catena: `chainSegment` (un anello intero più due mezzi anelli, passo = altezza dei bounds) ripetuto in verticale con `Mesh.CombineMeshes` in una mesh `HideFlags.DontSave`, mai salvata in scena o nel prefab. La testa va a y locale `chainLength` del pivot. Il numero di segmenti è `ceil((chainLength + headOverlap) / passo)`: l'ultimo sporge dentro la testa fino a un passo, i segmenti non vengono mai scalati.
+  - Catena: `chainSegment` (un anello intero più due mezzi anelli, passo = altezza dei bounds) ripetuto in verticale con `Mesh.CombineMeshes` in una mesh `HideFlags.DontSave`, mai salvata in scena o nel prefab. Il modello di `chainSegment` deve avere **Read/Write** acceso: in Editor funziona anche senza, in build la catena non si genera (corretto il 2026-12-14 su `SM_NavalMine_Chain_low`). La testa va a y locale `chainLength` del pivot. Il numero di segmenti è `ceil((chainLength + headOverlap) / passo)`: l'ultimo sporge dentro la testa fino a un passo, i segmenti non vengono mai scalati.
   - `Update` (solo Play): rumore Perlin su due assi (`swayAngle`, `swayPeriod`, fase da `seed` o dalla posizione) più una molla smorzata spinta dalla scia del diver; la somma inclina `swayPivot` attorno all'asse orizzontale del mondo.
   - Scia: con il diver entro `wakeRadius` oltre il contatto, la velocità orizzontale del diver spinge la molla con peso `(1 - distanza/wakeRadius)²`. Velocità limitata a 8 m/s.
   - Contatto (analitico, senza fisica): il diver è la capsula verticale del `CharacterController` (asse lungo `height/2 - radius` sopra e sotto il centro, raggio `radius`). Testa: distanza fra il punto dell'asse del diver più vicino al centro dei bounds della testa e quel centro, meno il raggio della testa (estensione massima dei bounds) e `radius`. Catena (2026-11-13, mine «vecchie e instabili»): segmento da `swayPivot` a `head`, con raggio = estensione orizzontale massima del segmento di catena (0.102 m); distanza fra i punti più vicini dell'asse del diver e del segmento (approssimata in due passi, esatta per assi quasi paralleli), meno i due raggi. Se una delle due è `contactPadding` o meno: ossigeno a 0 e `Detonate(true)`. Non si usa `Physics.OverlapCapsule`: il `CharacterController` di PhysX risulta più stretto del suo `radius` (colpito a 0.50 m dall'asse, non a 0.53), quindi la soglia non coincideva con quella della testa.
@@ -313,6 +313,8 @@ flowchart TD
   - Texture `T_MarineSnow_Atlas.png` (512×512, atlas 4×4, bianco con la forma nell'alpha): riga 1 fiocchi soffici, riga 2 aggregati a grappolo, riga 3 filamenti, riga 4 granelli con alone. Generata proceduralmente.
   - Particle System: `Texture Sheet Animation` in modalità Grid 4×4, `WholeSheet`, frame iniziale casuale; rotazione iniziale casuale 0–360° e `Rotation over Lifetime` tra −0.3 e 0.3 rad/s.
   - Valori ritoccati da Manu in `SCN_EnvDemo` e copiati il 2026-10-09 in `SCN_Gameplay` (`08_UnderwaterAtmosphere/MarineSnowParticles`, Copy/Paste Component Values del solo `ParticleSystem`; renderer e `MarineSnowFollower` erano già uguali): `prewarm` attivo, `startLifetime` 24 s, `startSize` 0.015 m, alpha massimo di `startColor` 0.235, `startRotationX`/`Y` in modalità `minMaxState` 3, `maxParticles` 800. Prima in `SCN_Gameplay`: senza prewarm, 12 s, 0.02–0.09 m, alpha 0.35, 600 particelle.
+
+> Con «Reduce flashing» attivo (`GameSettings`, vedi [HelmetMenu.md](HelmetMenu.md), dal 2026-12-14) `PhotocellScreen`, `O2StationScreen` e `SocketGroupScreen` lampeggiano al massimo 2 volte al secondo, `LightLure` e `ShortedCable` non tremolano.
 
 ## Setup in Unity
 1. **Airlock**:

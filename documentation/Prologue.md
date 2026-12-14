@@ -180,6 +180,8 @@ flowchart TD
   - `public override void ProcessFrame(Playable playable, FrameData info, object playerData)`
   - `public override void OnPlayableDestroy(Playable playable)`
 
+> Dal 2026-12-14 `PlayerWakeUpSequence` espone `public CanvasGroup FadeOverlay { get; }`: `HelmetMenu` lo usa per i passaggi dal nero e gli toglie `blocksRaycasts`, altrimenti copre il menu. Il risveglio conta su `Time.deltaTime`, quindi a menu aperto (`timeScale` 0) resta fermo e parte con New game.
+
 ## Setup in Unity
 - **Rig Regia Cinematica (Cinemachine 2.10.7)**:
   - GameObject `Prologue_IntroCamera` (figlio di `01_CrashElevator`), dotato di `CinemachineVirtualCamera` (Priority = 0, FOV = 32.9, NearClip = 0.14, FarClip = 800) e `Animator`.

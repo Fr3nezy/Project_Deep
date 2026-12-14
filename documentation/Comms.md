@@ -1,5 +1,5 @@
 # Comms
-Ultima verifica: 2026-11-29
+Ultima verifica: 2026-12-14
 
 ## Scopo e confini
 Schermo comunicazioni del casco: le battute di H.E.L.M. e BATHY appaiono su un pannello montato su una cerniera dentro il casco, che si ribalta verso il giocatore quando c'è un messaggio, scrive a macchina il nome di chi parla e la battuta, suona la voce se c'è e si richiude. È il sottotitolo diegetico del gioco (GDD: voci solo in inglese, testo in italiano e inglese) e sostituisce, per il gameplay, i sottotitoli su Timeline del prologo (`SubtitlePanel`/`SubtitleTrack`, deprecati, vedi [Prologue.md](Prologue.md)).
@@ -102,6 +102,13 @@ Enum, in ordine crescente (GDD, «Concorrenza degli avvisi»):
 - **Campi Inspector**: `SubtitleLine line` (`null`; senza, non fa nulla), `bool once` (`true`): una volta sola per partita. `SubtitleLine hideLine` (`null`, dal 2026-11-29): battuta critica la prima volta che il sub entra in un cespuglio (`DiverFlashlight.OnHiddenChanged` a vero) mentre almeno una `CreatureStealth` è in `Investigate` o `Attack` (ricerca in scena all'ingresso); una volta per partita, indipendente da `once`.
 - **API pubbliche**: nessuna.
 - **Riferimenti obbligatori**: `HelmetComms` e `PlayerGrab` cercati in scena al primo bisogno; senza `HelmetComms` `Debug.LogError`. `DiverFlashlight` cercato in `OnEnable`: senza, `hideLine` non parte.
+
+### Menu H.E.L.M. e tempo di gioco (dal 2026-12-14)
+- `HelmetComms` conta sul tempo di gioco (`Time.time`, `Time.deltaTime`), non più su quello reale: in pausa voce, scrittura, coda e scadenze si fermano e riprendono dallo stesso punto. Dove sotto si legge «tempo non scalato» vale questa regola.
+- `public float Openness { get; }`: apertura del pannello, 0-1.
+- `public bool Suspended { get; set; }`: lo scrive `HelmetDisplay`. Vero = il pannello si apre a tempo reale e resta aperto, testi spenti, coda ferma.
+- Bip, tick e jingle escono da una seconda `AudioSource` aggiunta in `Awake`. `voiceSource` porta solo le voci e segue `GameSettings.VoiceVolume`.
+- Il pannello in scena è `DisplayHinge` con dentro `SM_HelmetDisplay.fbx` (display collassabile, vedi [HelmetMenu.md](HelmetMenu.md)). Il vecchio `MSH_CommsHinge` resta nel prefab, spento. `CommsTexts` sta sotto `DisplayHinge`.
 
 ## Setup in Unity
 1. Istanziare `SM_CommsPanel.fbx` come figlio di `Helmet` con transform locale nullo (il FBX è esportato nello spazio del casco, in posa aperta).

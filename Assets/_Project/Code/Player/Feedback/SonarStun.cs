@@ -1,3 +1,4 @@
+using Deeploration.HelmMenu;
 using Deeploration.Audio;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -154,7 +155,7 @@ namespace Deeploration.Player
             }
 
             // Sfarfallio: strumenti spenti a tratti, più spesso quanto più forte è il colpo.
-            bool off = weight > 0.05f && Mathf.PerlinNoise(Time.time * 18f, 0.3f) < weight * 0.7f;
+            bool off = !GameSettings.ReduceFlashing && weight > 0.05f && Mathf.PerlinNoise(Time.time * 18f, 0.3f) < weight * 0.7f;
             if (off == flickerOff || instruments == null) return;
             flickerOff = off;
             foreach (Renderer r in instruments) if (r != null) r.forceRenderingOff = off;

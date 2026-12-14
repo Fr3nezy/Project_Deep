@@ -74,6 +74,9 @@ namespace Deeploration.Environment
         private Vector3 startCamera;
         private float pitch, yaw, landStartPitch;
         private float elapsed = -1f;
+
+        /// <summary>L'uscita è in corso: niente pausa, il diver non è in mano al giocatore.</summary>
+        public bool IsExiting => elapsed >= 0f;
         private bool used;
 
         public string PromptText => promptText;

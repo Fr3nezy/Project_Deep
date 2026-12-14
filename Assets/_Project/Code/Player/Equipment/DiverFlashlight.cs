@@ -1,4 +1,5 @@
 using System;
+using Deeploration.HelmMenu;
 using Deeploration.Creatures;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -131,7 +132,7 @@ namespace Deeploration.Player
             bool redPressed = false;
 
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null)
+            if (Keyboard.current != null && !GameCursor.IsFree)
             {
                 pressed |= Keyboard.current.fKey.wasPressedThisFrame;
                 redPressed |= Keyboard.current.rKey.wasPressedThisFrame;
@@ -200,7 +201,7 @@ namespace Deeploration.Player
             if (spotLight == null) return;
             float flickerStart = 1f - flickerSeconds / redMaxSeconds;
             float flicker = flickerSeconds > 0f ? Mathf.InverseLerp(flickerStart, 1f, redHeat) : 0f;
-            bool on = flicker <= 0f || Mathf.PerlinNoise(Time.time * 18f, 0.37f) > flicker;
+            bool on = flicker <= 0f || GameSettings.ReduceFlashing || Mathf.PerlinNoise(Time.time * 18f, 0.37f) > flicker;
             spotLight.intensity = on ? redIntensity * Mathf.Lerp(1f, 0.5f, flicker) : 0f;
         }
 

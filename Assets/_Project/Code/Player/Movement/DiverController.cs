@@ -1,3 +1,4 @@
+using Deeploration.HelmMenu;
 using UnityEngine;
 using StarterAssets;
 
@@ -230,9 +231,9 @@ namespace Deeploration.Player
         {
             float pitchInput = profile.invertLookY ? -input.look.y : input.look.y;
 
-            targetYaw += input.look.x * profile.lookSensitivity;
+            targetYaw += input.look.x * profile.lookSensitivity * GameSettings.MouseSensitivity;
             targetPitch = Mathf.Clamp(
-                targetPitch + pitchInput * profile.lookSensitivity,
+                targetPitch + pitchInput * profile.lookSensitivity * GameSettings.MouseSensitivity,
                 profile.lookDownLimit,
                 profile.lookUpLimit);
 

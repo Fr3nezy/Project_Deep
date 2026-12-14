@@ -1,3 +1,4 @@
+using Deeploration.HelmMenu;
 using Deeploration.Audio;
 using Deeploration.Comms;
 using Deeploration.Environment;
@@ -272,7 +273,7 @@ namespace Deeploration.Player
         public void PowerOn(bool animated)
         {
             if (animated && powerStart != float.PositiveInfinity) return;
-            powerStart = animated ? Time.unscaledTime : float.NegativeInfinity;
+            powerStart = animated ? Time.time : float.NegativeInfinity;
             powerSettled = false;
         }
 
@@ -285,7 +286,7 @@ namespace Deeploration.Player
             noticeRed = red;
             if (noticeRoot == null) return;
             FillNotice(icon, title);
-            noticeUntil = Time.unscaledTime + (seconds > 0f ? seconds : noticeSeconds);
+            noticeUntil = Time.time + (seconds > 0f ? seconds : noticeSeconds);
             SetNotice(true);
             FirstTime("notice:" + title);
         }
@@ -328,7 +329,7 @@ namespace Deeploration.Player
             if (noticeTitle != null) noticeTitle.SetText(title);
         }
 
-        public bool CrtOn => PowerPhase(0, Time.unscaledTime - powerStart) >= 1f;
+        public bool CrtOn => PowerPhase(0, Time.time - powerStart) >= 1f;
 
         public void SetRadarPage(bool open)
         {
@@ -357,7 +358,7 @@ namespace Deeploration.Player
 
         private void Update()
         {
-            float time = Time.unscaledTime;
+            float time = Time.time;
             float depth = CurrentDepth();
             int pressureBand = depth >= redDepth ? 3 : depth >= orangeDepth ? 2 : 0;
             int oxygenBand = oxygen == null ? 0 : oxygen.Level switch
@@ -424,7 +425,7 @@ namespace Deeploration.Player
 
         // Accensione da tubo: sale sfarfallando, poi resta fissa.
         private static float Glow(float u, float time, float seed) =>
-            u <= 0f ? 0f : u >= 1f ? 1f : u * (Mathf.PerlinNoise(time * 30f, seed) > 0.35f ? 1f : 0.15f);
+            u <= 0f ? 0f : u >= 1f ? 1f : u * (GameSettings.ReduceFlashing || Mathf.PerlinNoise(time * 30f, seed) > 0.35f ? 1f : 0.15f);
 
         private static float SelfTest(float u, float target) =>
             u < 0.5f ? Mathf.SmoothStep(0f, 1f, u * 2f) : Mathf.SmoothStep(1f, target, (u - 0.5f) * 2f);

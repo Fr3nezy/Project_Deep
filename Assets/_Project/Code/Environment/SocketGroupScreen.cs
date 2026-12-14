@@ -1,3 +1,4 @@
+using Deeploration.HelmMenu;
 using Deeploration.Interaction;
 using UnityEngine;
 
@@ -78,7 +79,7 @@ namespace Deeploration.Environment
                 bool occupied = group.GetSocket(i).IsOccupied;
                 if (!occupied && rejectedIcon != null && i < rejectedUntil.Length && Time.time < rejectedUntil[i])
                 {
-                    bool on = Mathf.Repeat(Time.time * blinkRate, 1f) > 0.35f;
+                    bool on = Mathf.Repeat(Time.time * GameSettings.BlinkRate(blinkRate), 1f) > 0.35f;
                     SetIcon(slotIcons[i], rejectedIcon, on ? 1f : 0.15f);
                     continue;
                 }
@@ -90,7 +91,7 @@ namespace Deeploration.Environment
             if (completedAt >= 0f)
             {
                 bool blinking = Time.time - completedAt < blinkDuration;
-                alpha = blinking && Mathf.Repeat((Time.time - completedAt) * blinkRate, 1f) > 0.5f ? 0.15f : 1f;
+                alpha = blinking && Mathf.Repeat((Time.time - completedAt) * GameSettings.BlinkRate(blinkRate), 1f) > 0.5f ? 0.15f : 1f;
             }
             SetIcon(targetIcon, targetTexture, alpha);
         }

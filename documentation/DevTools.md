@@ -41,6 +41,7 @@ Non coperti:
   - `Update`: il tasto apre e chiude il menu (`Keyboard.current`; il progetto ha solo l'Input System nuovo, `activeInputHandler: 1`).
   - `OnGUI`: disegna il pannello.
   - `OnDisable`: chiude il menu, ripristinando `timeScale` e il cursore.
+  - Dal 2026-12-14 il cursore passa da `GameCursor` (vedi [PlayerInput.md](PlayerInput.md)); `F1` non fa nulla se è aperto il menu H.E.L.M. `public bool StartsOutside`: vero se si parte fuori capsula, e in quel caso `HelmetMenu` salta avviso e menu principale.
   - `OnDrawGizmos`: con la partenza attiva, ridisegna in azzurro il marker di partenza con l'etichetta «PARTENZA».
 - **Campi Inspector:**
   - `bool startOutside` (falso): parte in piedi su `startPoint` invece di svegliarsi nella capsula. Vale solo in Editor (`Application.isEditor`).
@@ -51,7 +52,7 @@ Non coperti:
   - `float fallbackEyeHeight` (1.375): altezza degli occhi se in scena non c'è un `HatchExit`.
 - **API pubbliche:**
   - `bool IsOpen { get; }`.
-  - `void SetOpen(bool value)`: a menu aperto `StarterAssetsInputs.cursorLocked` e `cursorInputForLook` sono falsi, `look` è azzerato e il cursore libero e visibile. Alla chiusura cursore bloccato e input del look riattivato.
+  - `void SetOpen(bool value)`: a menu aperto il cursore è chiesto a `GameCursor`: libero e visibile, comandi di gioco fermi. Alla chiusura viene reso.
   - `void WarpTo(DevWarpPoint point)`: diver in piedi sul marker, posato sul fondale se il raycast colpisce, altrimenti alla quota del marker. Il marker diventa il checkpoint del respawn. Accende il fascio (`DiverFlashlight.PowerBeam`) e, dal 2026-11-25, gli strumenti del casco (`HelmetInstruments.PowerOn(false)`), che altrimenti aspetterebbero la battuta di avvio saltata con il risveglio.
   - `void SetStartPoint(DevWarpPoint point)` (solo Editor): imposta la partenza e attiva `startOutside`, con Undo.
 - **Riferimenti mancanti:**

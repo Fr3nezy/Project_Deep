@@ -1,5 +1,5 @@
 # Player Movement
-Ultima verifica: 2026-12-11
+Ultima verifica: 2026-12-14
 
 ## Scopo e confini
 Gestisce la locomozione sul fondale marino del diver in scafandro pesante ispirata a *SOMA*. Non prevede salto convenzionale né manovre 6DOF in acqua libera: il movimento è vincolato al contatto col fondale tramite `CharacterController`, con inerzia percepibile, roll/pitch del casco e head-bob sinusoidale legato al passo. La verticalità è dell'Hydropack, componente a sé (`DiverHydropack`, reference [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md)) che imposta `Thrust`.
@@ -102,6 +102,8 @@ flowchart LR
   - `LayerMask pushLayers`: Layer degli oggetti spingibili.
   - `bool canPush` (default: `false` nel sorgente C#, configurabile nell'Inspector).
   - `float strength` (range: 0.5-5, default: `1.1f`).
+
+> Dal 2026-12-14 la sensibilità del mouse di `DiverProfile` è moltiplicata da `GameSettings.MouseSensitivity` (0.2-3, vedi [HelmetMenu.md](HelmetMenu.md)).
 
 ## Setup in Unity
 1. Aggiungere il componente `DiverController` al GameObject `PlayerCapsule` dotato di `CharacterController`.

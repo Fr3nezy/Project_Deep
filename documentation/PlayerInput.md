@@ -1,5 +1,5 @@
 # Player Input
-Ultima verifica: 2026-12-11
+Ultima verifica: 2026-12-14
 
 ## Scopo e confini
 Raccoglie ed espone i vettori di movimento, mira e gli stati dei tasti primari del diver (`move`, `look`, `sprint`, `jump`, `jumpDown`). Funge da ricevitore dei messaggi inviati dal componente Unity `PlayerInput` con il New Input System (`UnityEngine.InputSystem`), memorizzando i valori ricevuti tramite callback o setter pubblici.
@@ -68,6 +68,16 @@ flowchart TD
    - Tasto E: hardcoded su `Keyboard.current.eKey` nel New Input System; configurabile tramite `interactKey` nel ramo legacy.
 4. **PlayerHands**:
    - Tasto G: hardcoded su `Keyboard.current.gKey` nel New Input System; configurabile tramite `dropKey` nel ramo legacy.
+
+### GameCursor
+- **Responsabilità e ciclo di vita**: classe statica, unico punto che blocca e libera il cursore (dal 2026-12-14). Chi ha bisogno del mouse lo chiede e poi lo rende; finché c'è almeno una richiesta il cursore è libero e i comandi di gioco non rispondono. Lo stato si azzera a ogni Play (`SubsystemRegistration`) e i proprietari distrutti da un cambio scena si scartano da soli.
+- **Campi Inspector**: nessuno. L'immagine del cursore è in Project Settings > Player > Default Cursor: `Assets/_Project/Assets/Textures/UI/T_Cursor_CRT.png`, freccia nera con bordo ambra, 32 × 32, punta in (0, 0).
+- **API pubbliche**:
+  - `static void Request(Object owner)` / `static void Release(Object owner)`: chiede e rende il cursore.
+  - `static bool IsFree { get; }`: vero con un menu aperto. Lo leggono `PlayerGrab`, `PlayerHands`, `PlayerInteraction`, `DiverFlashlight` per ignorare i tasti.
+  - `static event Action Changed`: solo quando passa da libero a bloccato o viceversa.
+  - `static void Apply()`: riscrive lo stato sul sistema, al ritorno del focus.
+- **Chi lo usa**: `HelmetMenu`, `CheatMenu`. `StarterAssetsInputs` ascolta `Changed`: azzera movimento, visuale e salto, e alla ripresa rilegge `Move` e `Sprint` già premuti.
 
 ## Setup in Unity
 1. Aggiungere `StarterAssetsInputs` al GameObject `PlayerCapsule`.

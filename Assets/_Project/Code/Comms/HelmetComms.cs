@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Deeploration.HelmMenu;
 using Deeploration.Player;
 using Deeploration.Prologue;
 using TMPro;
@@ -21,7 +22,7 @@ namespace Deeploration.Comms
     /// Schermo comunicazioni del casco: pannello su cerniera che si ribalta verso il giocatore, scrive a macchina
     /// nome di chi parla e battuta (TextMeshPro 3D), suona la voce se la battuta ce l'ha e si richiude.
     /// Un messaggio alla volta con le regole del GDD: priorità, interruzione, coda, scadenza dei consigli,
-    /// niente ripetizioni ravvicinate. Tempo non scalato, come gli avvisi del CRT.
+    /// niente ripetizioni ravvicinate. Tempo di gioco: in pausa si ferma tutto e riprende dallo stesso punto.
     /// </summary>
     public sealed class HelmetComms : MonoBehaviour
     {
@@ -92,7 +93,8 @@ namespace Deeploration.Comms
         private int totalChars, shownChars, turnedPage;
         private bool wasOpen, voicePending, introPending;
         private float introUntil, introStart;
-        private bool Booting => bootRoot != null && current != null && Time.unscaledTime < introUntil;
+        private AudioSource effects;
+        private bool Booting => bootRoot != null && current != null && Time.time < introUntil;
 
         /// <summary>Una battuta comincia sullo schermo (non quando entra in coda). Usato da HelmetMarkerTarget.</summary>
         public static event System.Action<SubtitleLine> LineStarted;
@@ -101,6 +103,15 @@ namespace Deeploration.Comms
 
         /// <summary>Vero mentre un messaggio è sullo schermo o in coda.</summary>
         public bool IsBusy => current != null || queue.Count > 0;
+
+        /// <summary>Quanto è aperto il pannello, 0-1.</summary>
+        public float Openness => openness;
+
+        /// <summary>
+        /// Il display serve al menu (HelmetDisplay): il pannello si apre e resta aperto, testi spenti, coda ferma.
+        /// Tornando falso la battuta interrotta riprende da dov'era, o il pannello si richiude.
+        /// </summary>
+        public bool Suspended { get; set; }
 
         private void Awake()
         {
@@ -111,6 +122,10 @@ namespace Deeploration.Comms
                 voiceSource.playOnAwake = false;
                 voiceSource.spatialBlend = 0f;
             }
+            // Bip, tick e jingle su una sorgente a parte: il volume Voice delle impostazioni tocca solo le voci.
+            effects = gameObject.AddComponent<AudioSource>();
+            effects.playOnAwake = false;
+            effects.spatialBlend = 0f;
             if (typeTick == null) typeTick = SynthTick();
             if (incomingBeep == null) incomingBeep = SynthBeep();
             if (panel != null) openRotation = panel.localRotation;
@@ -126,7 +141,7 @@ namespace Deeploration.Comms
                 Debug.LogError("[HelmetComms] Battuta vuota o senza testo.", this);
                 return;
             }
-            float now = Time.unscaledTime;
+            float now = Time.time;
             if (lastShown.TryGetValue(line, out float last) && now - last < repeatBlockSeconds) return;
             if (current != null && current.Line == line) return;
             foreach (Message queued in queue) if (queued.Line == line) return;
@@ -137,6 +152,7 @@ namespace Deeploration.Comms
                 // Il dialogo interrotto riparte da capo dopo; il consiglio interrotto si perde.
                 if (current.Priority == CommsPriority.Dialogue) queue.Insert(0, current);
                 voiceSource.Stop();
+                effects.Stop();
                 current = null;
                 Begin(message);
                 return;
@@ -147,7 +163,15 @@ namespace Deeploration.Comms
 
         private void Update()
         {
-            float now = Time.unscaledTime;
+            if (Suspended)
+            {
+                openness = Mathf.MoveTowards(openness, 1f, Time.unscaledDeltaTime / flipSeconds);
+                ApplyPanel(false);
+                return;
+            }
+
+            voiceSource.volume = GameSettings.VoiceVolume;
+            float now = Time.time;
             queue.RemoveAll(m => m.Priority == CommsPriority.Hint && now - m.QueuedAt > hintExpirySeconds);
 
             if (current == null && queue.Count > 0 && now >= nextAllowed)
@@ -159,9 +183,9 @@ namespace Deeploration.Comms
 
             bool wantOpen = current != null || now < lingerUntil;
             // Bip solo quando il pannello comincia ad aprirsi: un messaggio che arriva a pannello già aperto non suona.
-            if (wantOpen && !wasOpen) voiceSource.PlayOneShot(incomingBeep, beepVolume);
+            if (wantOpen && !wasOpen) effects.PlayOneShot(incomingBeep, beepVolume);
             wasOpen = wantOpen;
-            openness = Mathf.MoveTowards(openness, wantOpen ? 1f : 0f, Time.unscaledDeltaTime / flipSeconds);
+            openness = Mathf.MoveTowards(openness, wantOpen ? 1f : 0f, Time.deltaTime / flipSeconds);
             ApplyPanel(wantOpen);
             ApplyInk();
 
@@ -171,7 +195,7 @@ namespace Deeploration.Comms
             if (introPending)
             {
                 introPending = false;
-                voiceSource.PlayOneShot(current.Line.intro);
+                effects.PlayOneShot(current.Line.intro);
                 introStart = now;
                 introUntil = now + Mathf.Max(current.Line.intro.length, bootRoot != null ? bootSeconds : 0f);
             }
@@ -199,7 +223,7 @@ namespace Deeploration.Comms
             if (shownChars < totalChars)
             {
                 if (now < pauseUntil) return;
-                typedChars = Mathf.Min(totalChars, typedChars + typeRate * Time.unscaledDeltaTime);
+                typedChars = Mathf.Min(totalChars, typedChars + typeRate * Time.deltaTime);
                 // Una parola alla volta, mai oltre la fine della pagina in corso.
                 int reveal = Mathf.Min(WordEnd(Mathf.CeilToInt(typedChars)), PageOf(shownChars).lastCharacterIndex + 1);
                 if (reveal <= shownChars) return;
@@ -219,7 +243,7 @@ namespace Deeploration.Comms
                 shownChars = reveal;
                 bodyText.maxVisibleCharacters = shownChars;
                 bodyText.pageToDisplay = PageIndex(shownChars - 1) + 1;
-                if (current.Line.voice == null) voiceSource.PlayOneShot(typeTick, tickVolume);
+                if (current.Line.voice == null) effects.PlayOneShot(typeTick, tickVolume);
                 if (shownChars >= totalChars)
                 {
                     float hold = current.Priority == CommsPriority.Critical
@@ -279,7 +303,7 @@ namespace Deeploration.Comms
             pauseUntil = 0f;
             bodyText.maxVisibleCharacters = 0;
             // Testo vuoto (chiave mancante nella tabella): niente da scrivere, si chiude dopo minHoldSeconds.
-            holdUntil = totalChars == 0 ? Time.unscaledTime + minHoldSeconds : float.MaxValue;
+            holdUntil = totalChars == 0 ? Time.time + minHoldSeconds : float.MaxValue;
             typeRate = charsPerSecond;
             introPending = message.Line.intro != null;
             // Con intro la schermata di avvio copre i testi già all'apertura del pannello, fino a fine caricamento.

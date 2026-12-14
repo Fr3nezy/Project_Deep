@@ -1,5 +1,5 @@
 # Interaction System
-Ultima verifica: 2026-12-11
+Ultima verifica: 2026-12-14
 
 ## Scopo e confini
 Gestisce l'interazione del diver con l'ambiente sottomarino: rilevamento tramite raycast visuale, visualizzazione dei prompt contestuali, attivazione di interruttori/oggetti generici (`SimpleInteractable`), raccolta e trasporto a mano di oggetti fisici (`ItemPickup`, `PlayerHands`) e loro alloggiamento in alloggiamenti specifici (`ItemSocket`).
@@ -195,6 +195,8 @@ Slot per oggetti trascinati, al posto di `ItemSocket` dove si usa il grab.
 - **Campi Inspector**: `int quarters` (`4`), `float quarterDegrees` (`90`), `CreatureManager creatures` (vuoto = il primo in scena), `float noiseRadius` (`14` m a sensibilità 1), `float noiseDuration` (`1.5` s), `AudioSource squeal` (registrazione; vuoto = muto), `PlayerGrab grab` (vuoto = il primo in scena). Eventi `onQuarter`, `onOpened`.
 - **API pubbliche**: `void Squeal()` (stridio + `CreatureManager.AddPulse(CreatureStimulus.Noise(pos, noiseRadius, true), noiseDuration)` salvo `IsPlayerNoiseMasked`: la copertura si chiede prima di emettere, altrimenti l'impulso resterebbe udibile dopo il ping), `int Turns { get; }`, `bool Opened { get; }`, `bool LastQuarterMasked { get; }`.
 - **Riferimenti**: `HingeJoint` e `Rigidbody` obbligatori; senza `CreatureManager` nessun rumore.
+
+> Dal 2026-12-14 `PlayerGrab`, `PlayerHands` e `PlayerInteraction` ignorano i tasti con un menu aperto (`GameCursor.IsFree`). `PlayerGrab` lascia l'oggetto quando il tasto sinistro non è premuto, invece che sull'evento di rilascio: rilasciato in pausa, l'oggetto cade alla ripresa.
 
 ## Setup in Unity
 1. Assicurarsi che `PlayerCapsule` abbia `PlayerInteraction` e `PlayerHands`.

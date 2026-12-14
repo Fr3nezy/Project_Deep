@@ -68,6 +68,10 @@ namespace Deeploration.Prologue
         private UnityEvent onCompleted = new UnityEvent();
 
         private CharacterController controller;
+
+        /// <summary>Nero del risveglio: HelmetMenu lo toglie mentre il menu principale è aperto e lo rimette a New game.</summary>
+        public CanvasGroup FadeOverlay => fadeOverlay;
+
         private float timer;
         private bool sequenceCompleted;
 

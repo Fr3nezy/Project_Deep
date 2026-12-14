@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Deeploration.HelmMenu;
 using Deeploration.Creatures;
 using UnityEngine;
 
@@ -60,6 +61,7 @@ namespace Deeploration.Environment
             IsLit = t < onDuration;
             bool flickering = IsLit && (t < flickerDuration || t > onDuration - flickerDuration);
             if (!IsLit) SetLevel(0f);
+            else if (flickering && GameSettings.ReduceFlashing) SetLevel(0.5f);
             else if (flickering) SetLevel(Mathf.PerlinNoise(Time.time * flickerRate, 0f) > 0.45f ? 1f : 0.1f);
             else SetLevel(1f);
         }

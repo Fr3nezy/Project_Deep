@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using Deeploration.HelmMenu;
 using Deeploration.Creatures;
 using Deeploration.Interaction;
 
@@ -75,7 +76,7 @@ namespace Deeploration.Environment
 
             if (cableLight != null)
                 cableLight.intensity = IsShorted && !IsPowered
-                    ? baseIntensity * Mathf.PerlinNoise(Time.time * 12f, 0f)
+                    ? baseIntensity * (GameSettings.ReduceFlashing ? 0.5f : Mathf.PerlinNoise(Time.time * 12f, 0f))
                     : baseIntensity;
         }
 

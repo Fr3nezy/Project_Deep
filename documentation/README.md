@@ -1,5 +1,5 @@
 # Project Deep — Indice e Catalogo dell'Architettura del Codice
-Ultima verifica: 2026-10-16
+Ultima verifica: 2026-12-14
 
 Benvenuto nell'hub di documentazione tecnica di *Project Deep / Deeplonauts*.  
 Questo catalogo mappa ogni singolo script C# presente nella codebase, definisce i confini dei sistemi, le relazioni tra i componenti e le regole tassative per gli agenti AI e gli sviluppatori.
@@ -21,6 +21,7 @@ Assets/_Project/Code/
 │   └── Assembly/              # assembly_export.py (Blender): assembly di Props.blend uniti per materiale → Models/Assembly, vedi [AssemblyExport.md](AssemblyExport.md)
 ├── Environment/               # Oggetti ambientali (paratie, stazioni ricarica O2, neve marina, luci)
 ├── Interaction/               # Raycast interazione, trasporto oggetti (mani) e alloggiamenti (socket)
+├── Menu/                      # Menu H.E.L.M. sul display del casco: principale, pausa, impostazioni
 ├── Player/                    # Sistemi dedicati al Diver e alla tuta da palombaro
 │   ├── Camera/                # Lag e follow-through rotazionale per casco e torcia
 │   ├── Equipment/             # Torcia subacquea modulare e modalità fascio, Hydropack
@@ -47,6 +48,10 @@ Assets/_Project/Code/
 | `Assets/_Project/Code/Comms/OxygenComms.cs` | Comms | [Comms.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Comms.md) |
 | `Assets/_Project/Code/Comms/FaunaCommsCue.cs` | Comms | [Comms.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Comms.md) |
 | `Assets/_Project/Code/Comms/HelmetComms.cs` | Comms | [Comms.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Comms.md) |
+| `Assets/_Project/Code/Menu/GameSettings.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
+| `Assets/_Project/Code/Menu/HelmetDisplay.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
+| `Assets/_Project/Code/Menu/HelmetMenu.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
+| `Assets/_Project/Code/Menu/MenuRow.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
 | `Assets/_Project/Code/Creatures/Creature.cs` | Creatures | [Creatures.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Creatures.md) |
 | `Assets/_Project/Code/Creatures/BurrowZone.cs` | Creatures | [Creatures.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Creatures.md) |
 | `Assets/_Project/Code/Creatures/CreatureAmbush.cs` | Creatures | [Creatures.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Creatures.md) |
@@ -136,6 +141,7 @@ Assets/_Project/Code/
 | `Assets/_Project/Code/Player/Feedback/InteractionCrosshair.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Feedback/HydropackDial.cs` | Feedback | [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md) |
 | `Assets/_Project/Code/Player/Feedback/SuitDebugOverlay.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
+| `Assets/_Project/Code/Player/Input/GameCursor.cs` | Input | [PlayerInput.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerInput.md) |
 | `Assets/_Project/Code/Player/Input/StarterAssetsInputs.cs` | Input | [PlayerInput.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerInput.md) |
 | `Assets/_Project/Code/Player/Movement/BasicRigidBodyPush.cs` | Player Movement | [PlayerMovement.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerMovement.md) |
 | `Assets/_Project/Code/Player/Movement/DiverController.cs` | Player Movement | [PlayerMovement.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerMovement.md) |

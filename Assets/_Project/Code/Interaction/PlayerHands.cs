@@ -1,4 +1,5 @@
 using System;
+using Deeploration.Player;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -44,7 +45,7 @@ namespace Deeploration.Interaction
 
         private void Update()
         {
-            if (!IsHoldingItem) return;
+            if (!IsHoldingItem || GameCursor.IsFree) return;
 
             bool dropRequested = false;
 #if ENABLE_INPUT_SYSTEM

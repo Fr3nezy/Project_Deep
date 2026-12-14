@@ -116,12 +116,13 @@ namespace Deeploration.Interaction
 
         private void Update()
         {
+            if (GameCursor.IsFree) return; // menu aperto
             bool pressed = false, releasedKey = false;
 #if ENABLE_INPUT_SYSTEM
             if (Mouse.current != null)
             {
                 pressed |= Mouse.current.leftButton.wasPressedThisFrame;
-                releasedKey |= Mouse.current.leftButton.wasReleasedThisFrame;
+                releasedKey |= !Mouse.current.leftButton.isPressed; // stato e non evento: rilasciato in pausa, l'oggetto cade alla ripresa
             }
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER

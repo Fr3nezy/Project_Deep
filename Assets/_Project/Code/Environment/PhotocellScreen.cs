@@ -1,3 +1,4 @@
+using Deeploration.HelmMenu;
 using Deeploration.Player;
 using UnityEngine;
 
@@ -125,7 +126,7 @@ namespace Deeploration.Environment
             }
 
             bool open = triggered && Time.time - triggeredAt >= blinkDuration;
-            bool blinkOff = triggered && !open && Mathf.Repeat((Time.time - triggeredAt) * blinkRate, 1f) > 0.5f;
+            bool blinkOff = triggered && !open && Mathf.Repeat((Time.time - triggeredAt) * GameSettings.BlinkRate(blinkRate), 1f) > 0.5f;
             SetIcon(lockIcon, open ? lockOpen : lockClosed, blinkOff ? 0.15f : 1f);
         }
 
