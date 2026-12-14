@@ -7,7 +7,7 @@ Fa sì che fondale e rocce condividano lo stesso fango e che rocce che si compen
 Coperto qui: i due Shader Graph dell'ambiente, il codice HLSL condiviso, i due componenti runtime che alimentano gli shader e lo strumento di debug nell'Editor.
 Non coperto: il post-processing (vedi [Rendering.md](Rendering.md)), la neve marina (vedi [Environment.md](Environment.md)), il flusso asset in Blender e Painter (nel vault: `Ambiente-Abissale`, `Shader-Ambiente`).
 
-Stato: **implementato e verificato** in `SCN_EnvDemo` con due istanze di `SM_MediumRock_low` (vedi Verifica). **Pianificato**: tarare `proxyShape = Box` su slope e scarpate, default dei parametri di fusione.
+Stato: **implementato e verificato** in `SCN_EnvDemo` (scena eliminata il 2026-12-14) con due istanze di `SM_MediumRock_low` (vedi Verifica). **Pianificato**: tarare `proxyShape = Box` su slope e scarpate, default dei parametri di fusione.
 
 ## File e componenti
 - `Assets/_Project/Materials/Shaders/EnvCommon.hlsl`: codice condiviso (Custom Function di Shader Graph in modalità File): `TerrainSurface_float`, `RockSurface_float`, campionamento del fango, SDF dei proxy.
@@ -96,11 +96,11 @@ La maschera finale è `saturate(max(contatto, giuntura * neighborSediment, sedim
 7. Rocce piccole sparse: pennello **Polybrush** (pacchetto `com.unity.polybrush` 1.2.1, aggiunto il 2026-10-10), `Tools > Polybrush > Polybrush Window`, modalità Scatter Prefabs, con la mesh del fondale (`MapBlocking/Cliff`; fino al 2026-10-09 anche `MapBlocking/Terrain`) selezionata come superficie. Le istanze restano prefab, quindi `GroundBlendProbe` si ricalcola da solo. Con l'opzione di parenting alla superficie le istanze finiscono figlie del fondale: vanno poi spostate sotto `ENV_M1/Scatter`. Dati del pacchetto (brush, palette) in `Assets/Polybrush Data/`.
 
 ## Configurazione verificata in prefab e scene
-`SCN_EnvDemo` (`Assets/_Project/Scenes/SCN_EnvDemo.unity`): due istanze di `SM_MediumRock_low` con `GroundBlendProbe` e materiale `M_Rock_MediumRock`. Sulla `(1)`: `neighborBlendWidth` 0.12, `neighborNormalBlend` 0.41, `neighborSediment` 0.56; sull'altra i default. Il terreno è sul layer `Seafloor`. Non verificata la configurazione di slope e scarpata pillow.
+`SCN_EnvDemo` (scena di prova eliminata il 2026-12-14; i valori restano come riferimento): due istanze di `SM_MediumRock_low` con `GroundBlendProbe` e materiale `M_Rock_MediumRock`. Sulla `(1)`: `neighborBlendWidth` 0.12, `neighborNormalBlend` 0.41, `neighborSediment` 0.56; sull'altra i default. Il terreno è sul layer `Seafloor`. Non verificata la configurazione di slope e scarpata pillow.
 
 Layer `Seafloor` (10, in `ProjectSettings/TagManager.asset`): ci stanno solo i collider del fondale. I prefab `SM_LargeRock_low`, `SM_MediumRock_low`, `SM_SmallRock_low`, `SM_Slope_low` e `SM_PillowSlope_low` hanno `groundMask` = solo `Seafloor` (1024), così una roccia appoggiata su un'altra non la scambia per il suolo. Tutti hanno un `MeshCollider` convesso.
 
-`SM_PillowSlope_low` (aggiunto 2026-10-10): pillow lava, mesh unica da 3000 triangoli (5.1 × 1.4 × 5.7 m) generata in Blender con `GN_PillowShape`; le varianti (piattaforma, lastra a muro, rocce affioranti, roccia liscia capovolta) si ottengono ruotando e scalando le istanze. Materiale `Materials/Environment/Rocks/PillowRock/M_Rock_MediumRock` su `SG_Rock_Blend` con le mappe di Painter. Non ancora piazzato in `SCN_EnvDemo`.
+`SM_PillowSlope_low` (aggiunto 2026-10-10): pillow lava, mesh unica da 3000 triangoli (5.1 × 1.4 × 5.7 m) generata in Blender con `GN_PillowShape`; le varianti (piattaforma, lastra a muro, rocce affioranti, roccia liscia capovolta) si ottengono ruotando e scalando le istanze. Materiale `Materials/Environment/Rocks/PillowRock/M_Rock_MediumRock` su `SG_Rock_Blend` con le mappe di Painter. Mai piazzato in `SCN_EnvDemo`, scena poi eliminata.
 
 `SCN_Gameplay` (`Assets/_Project/Scenes/SCN_Gameplay.unity`), al 2026-10-09: `MapBlocking/Cliff` e `MapBlocking/Terrain` su layer `Seafloor` con `M_Seafloor_Mud`; `GroundMaterialPublisher` su `MapBlocking/Cliff`. Root `ENV_M1` per le rocce dell'ambiente M1; al 2026-10-10 composizione iniziale di Manu: `ENV_M1/Rocks` (16 pezzi piazzati a mano, più 4 rocce figlie di un'istanza di `SM_PillowSlope_low`), `ENV_M1/Scatter` (35 rocce dipinte con Polybrush), `ENV_M1/CreviceWalls` (11 pezzi delle pareti del canyon). Il canyon parte dal cratere della capsula e inquadra la torre-landmark in fondo. La torre di blockout usa lo shader landmark (vedi [Landmark.md](Landmark.md)).
 
