@@ -1,5 +1,5 @@
 # Player Movement
-Ultima verifica: 2026-12-14
+Ultima verifica: 2026-12-15
 
 ## Scopo e confini
 Gestisce la locomozione sul fondale marino del diver in scafandro pesante ispirata a *SOMA*. Non prevede salto convenzionale né manovre 6DOF in acqua libera: il movimento è vincolato al contatto col fondale tramite `CharacterController`, con inerzia percepibile, roll/pitch del casco e head-bob sinusoidale legato al passo. La verticalità è dell'Hydropack, componente a sé (`DiverHydropack`, reference [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md)) che imposta `Thrust`.
@@ -48,6 +48,7 @@ flowchart LR
   - `Vector3 CameraBasePosition { get; set; }`: Quota e offset base della camera (altezza occhi eretta standard).
   - `Transform CameraTarget { get; }`: Il `cameraTarget` assegnato in Inspector, per le sequenze scriptate che animano la testa (`PlayerWakeUpSequence`, `HatchExit`).
   - `float ViewRoll { get; set; }` (default 0): Roll fisso della visuale in gradi, sommato a quello del head-bob in `RotateView()` e in `ResetMotion()`. Usato da seduto sul sedile inclinato della capsula; `HatchExit` lo riporta a 0.
+  - `void LimitView(Vector2 yaw, Vector2 pitch)` (dal 2026-12-15): limiti della visuale da seduti, in gradi assoluti nel mondo per lo yaw, applicati in `RotateView()`. Usato da `IntroDescent`; senza chiamata valgono solo `lookDownLimit` e `lookUpLimit`.
   - `void SetViewPitch(float pitch)`: Imposta pitch corrente e target della visuale senza smorzamento (limitato da `lookDownLimit`/`lookUpLimit`), per riprendere il controllo dalla posa di una sequenza senza scatti.
   - `float SpeedMultiplier { get; set; }` (default 1, dal 2026-11-10): moltiplica `walkSpeed` e `sprintSpeed` in `Move()`. Lo abbassa `PlayerGrab` mentre il diver trascina un oggetto pesante (vedi [Interaction.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Interaction.md)).
   - `event Action OnFootstep`: Invocato a ogni appoggio del piede a terra durante la falcata.
@@ -131,7 +132,7 @@ Dal 2026-10-16 la `MainCamera` ha *Stop NaN* acceso (`UniversalAdditionalCameraD
 
 Gerarchia: `Player` → `MainCamera` (Camera, CinemachineBrain) → `HelmetVisualPivot` (`RotationalFollowThrough`) → `Helmet` (FBX), `EmergencyLight`; `UI_EventSystem`; `PlayerFollowCamera` (camera virtuale) → `cm`; `PlayerCapsule` (controller e sistemi della tuta) → `PlayerCameraRoot`, `TorchPivot` (`RotationalFollowThrough`) → `PlayerGameLight`.
 
-Istanze nelle scene (2026-10-13): radice dritta, solo rotazione sull'asse verticale, nella posizione dei piedi. Override oltre la posa della radice: `SCN_Gameplay` `DiverFlashlight.initialMode` = Red e `rotationOffsetEuler` di `TorchPivot` (lo riscrive l'`OnValidate` di `RotationalFollowThrough` con scarti di un milionesimo di grado, innocuo); `SCN_Intro` posizione della `PlayerGameLight`; `SCN_EnvDemo` nessuno. Tutti i riferimenti delle scene verso il player (cancelli e timeline del prologo, risveglio, neve marina, `CreatureManager`, sequenza dell'ascensore) sono sopravvissuti allo spacchettamento. Per controllare che resti così: *Deeplonauts → Validate Player* (vedi [EditorTools.md](EditorTools.md)).
+Istanze nelle scene (2026-10-13): radice dritta, solo rotazione sull'asse verticale, nella posizione dei piedi. Override oltre la posa della radice: `SCN_Gameplay` `DiverFlashlight.initialMode` = Red e `rotationOffsetEuler` di `TorchPivot` (lo riscrive l'`OnValidate` di `RotationalFollowThrough` con scarti di un milionesimo di grado, innocuo); `SCN_Intro` posizione della `PlayerGameLight`; `SCN_EnvDemo` (scena eliminata il 2026-12-14) nessuno. Dal 2026-12-15 in `SCN_Intro` il player è seduto, con molti componenti spenti e il casco più vicino agli occhi: elenco in [Prologue.md](Prologue.md), *Setup in Unity*. Tutti i riferimenti delle scene verso il player (cancelli e timeline del prologo, risveglio, neve marina, `CreatureManager`, sequenza dell'ascensore) sono sopravvissuti allo spacchettamento. Per controllare che resti così: *Deeplonauts → Validate Player* (vedi [EditorTools.md](EditorTools.md)).
 
 ## Estensione del sistema
 - Altre spinte verticali (correnti, geyser): impostare `Thrust` come fa `DiverHydropack`; un solo scrittore per frame, altrimenti l'ultimo vince.

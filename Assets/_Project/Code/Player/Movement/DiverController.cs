@@ -47,6 +47,9 @@ namespace Deeploration.Player
         private float targetPitch;
         private float currentPitch;
         private float targetYaw;
+        private bool viewLimited;
+        private Vector2 yawLimits;
+        private Vector2 pitchLimits;
 
         private Vector3 cameraBasePosition;
         private float bobCycle;
@@ -236,6 +239,11 @@ namespace Deeploration.Player
                 targetPitch + pitchInput * profile.lookSensitivity * GameSettings.MouseSensitivity,
                 profile.lookDownLimit,
                 profile.lookUpLimit);
+            if (viewLimited)
+            {
+                targetYaw = Mathf.Clamp(targetYaw, yawLimits.x, yawLimits.y);
+                targetPitch = Mathf.Clamp(targetPitch, pitchLimits.x, pitchLimits.y);
+            }
 
             // Il casco insegue la visuale con ritardo: la testa ha massa
             float t = 1f - Mathf.Exp(-profile.lookDamping * Time.deltaTime);
@@ -316,6 +324,17 @@ namespace Deeploration.Player
         {
             currentPitch = Mathf.Clamp(pitch, profile.lookDownLimit, profile.lookUpLimit);
             targetPitch = currentPitch;
+        }
+
+        /// <summary>
+        /// Chiude la visuale in un settore, per un diver seduto: yaw in gradi del mondo attorno allo yaw attuale,
+        /// pitch negativo verso l'alto. Vale per tutta la scena.
+        /// </summary>
+        public void LimitView(Vector2 yaw, Vector2 pitch)
+        {
+            viewLimited = true;
+            yawLimits = yaw;
+            pitchLimits = pitch;
         }
 
         /// <summary>

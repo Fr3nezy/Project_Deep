@@ -123,6 +123,7 @@ namespace Deeploration.HelmMenu
         private int mode, resolutionIndex, activeSection;
         private PlayerWakeUpSequence wakeUp;
         private HatchExit hatchExit;
+        private IntroDescent descent;
         private CinematicControlGate[] gates;
         private GameObject selected;
         private Action onClosed, onConfirmed;
@@ -145,12 +146,14 @@ namespace Deeploration.HelmMenu
             sounds.ignoreListenerPause = true;
             wakeUp = FindFirstObjectByType<PlayerWakeUpSequence>();
             hatchExit = FindFirstObjectByType<HatchExit>();
+            descent = FindFirstObjectByType<IntroDescent>();
             gates = FindObjectsByType<CinematicControlGate>(FindObjectsSortMode.None);
             BindRows();
             HideScreens();
 
             CheatMenu cheat = FindFirstObjectByType<CheatMenu>();
-            bool show = showAtStart && (cheat == null || !cheat.StartsOutside);
+            // Dalla discesa si arriva svenuti, a nero: niente menu, parte il risveglio.
+            bool show = !IntroDescent.ConsumeArrival() && showAtStart && (cheat == null || !cheat.StartsOutside);
             if (!show) return;
 
             // Tempo fermo dal primo frame: il risveglio conta su Time.deltaTime e aspetta da solo New game.
@@ -217,7 +220,9 @@ namespace Deeploration.HelmMenu
         {
             get
             {
-                if (IsOpen || GameCursor.IsFree || !instruments.CrtOn) return false;
+                if (IsOpen || GameCursor.IsFree) return false;
+                // Nella discesa la tuta è spenta per tutto il tempo.
+                if (descent != null ? !descent.IsPlaying : !instruments.CrtOn) return false;
                 if (hatchExit != null && hatchExit.IsExiting) return false;
                 if (blackout != null && blackout.Darkness >= 0.99f) return false;
                 foreach (CinematicControlGate gate in gates) if (gate != null && gate.IsLocked) return false;
@@ -539,6 +544,8 @@ namespace Deeploration.HelmMenu
         private void BindRows()
         {
             continueGame.interactable = false; // shortcut: si accende quando esiste il salvataggio
+            // Una scena fuori dalle Build Settings non si può ricaricare.
+            toMainMenu.interactable = SceneManager.GetActiveScene().buildIndex >= 0;
             On(newGame, StartGame);
             On(mainSettings, () => Push(settings));
             On(mainCredits, () => Push(credits));

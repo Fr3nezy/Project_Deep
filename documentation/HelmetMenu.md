@@ -1,5 +1,5 @@
 # HelmetMenu
-Ultima verifica: 2026-12-14
+Ultima verifica: 2026-12-15
 
 ## Scopo e confini
 Menu H.E.L.M. sul display collassabile del casco: avviso di fotosensibilità, titolo, avvio, menu principale, impostazioni, crediti e pausa. Principale e pausa sono lo stesso strato. Fuori da qui: salvataggio (la voce Continue è spenta), riassegnazione dei tasti, gamepad, lingua, video del prologo. Intento e casi limite: `docs/specs/HelmetMenu.md`.
@@ -40,7 +40,8 @@ A menu aperto il gioco è fermo: `Time.timeScale` 0, `AudioListener.pause` vero,
   - Schermate: `CanvasGroup title`, `GameObject boot`, `TMP_Text bootProgress`, `float bootSeconds` (`2.6`), `MenuScreen main`, `pause`, `settings`, `credits`, `dialog` (ognuna: `root`, `title`, `rows` dall'alto), `TMP_Text dialogText`.
   - Voci: un `MenuRow` per ogni voce. Impostazioni: `Section[] sections` (`root`, `tab`, `rows`) e un `MenuRow` per valore.
   - Suoni, tutti da pack scaricati (dettagli in [Audio.md](Audio.md)): `AudioSource sounds` (ignora la pausa dell'audio), `moveClip` (`SFX_Menu_Move`), `submitClip` (`SFX_Menu_Select`), `openClip` (`SFX_Lever_Clunk`).
-- **API pubbliche**: `bool IsOpen`, `bool IsPause`, `string CurrentScreen`, `bool CanPause`, `void OpenPause()`, `void Back()`. `CanPause` è falso a strumenti spenti, con un `CinematicControlGate` chiuso, durante `HatchExit`, a blackout completo e con un altro menu aperto.
+- **API pubbliche**: `bool IsOpen`, `bool IsPause`, `string CurrentScreen`, `bool CanPause`, `void OpenPause()`, `void Back()`. `CanPause` è falso a strumenti spenti, con un `CinematicControlGate` chiuso, durante `HatchExit`, a blackout completo e con un altro menu aperto. Dal 2026-12-15, se in scena c'è `IntroDescent` (cercato in `Awake()`), al posto degli strumenti conta `IntroDescent.IsPlaying`: nella discesa la tuta è spenta.
+- **Arrivo dall'intro** (dal 2026-12-15): se `IntroDescent.ConsumeArrival()` è vero il menu non si apre e parte subito il risveglio. «Main menu» è disattivato nelle scene fuori da Build Settings, che non si possono ricaricare.
 - **Riferimenti obbligatori**: tutti, tranne `blackout`. `PlayerWakeUpSequence`, `HatchExit` e i `CinematicControlGate` si cercano in scena e possono mancare.
 
 ### HelmetDisplay

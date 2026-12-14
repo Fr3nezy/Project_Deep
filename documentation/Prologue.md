@@ -1,12 +1,19 @@
 # Prologue
-Ultima verifica: 2026-11-25
+Ultima verifica: 2026-12-15
 
 ## Scopo e confini
+Dal 2026-12-15 la discesa giocabile è quella di `SCN_Intro` guidata da `IntroDescent` (versione graybox, non ancora in Build Settings). Il resto della pagina documenta anche il prologo precedente, i cui script restano nel progetto ma non sono più usati in `SCN_Intro`.
+
 Fornisce i componenti C#, le estensioni Timeline e l'infrastruttura della Wave 1 per la sequenza cinematica introduttiva di *Deeplonauts*: regia a telecamera dedicata (Cinemachine 2.10.7), sottotitoli localizzati su traccia custom, blocco e sblocco sincronizzato della fisica/input del player (`CinematicControlGate`) e transizione al portello dell'ascensore in scena unica `SCN_Gameplay.unity`.
 
 ## File e componenti
 - `Assets/_Project/Code/Prologue/CinematicControlGate.cs`: Cancello di controllo per disabilitare/ripristinare i componenti del player, congelare il `CharacterController` e azzerare il moto in sincronia con `PlayableDirector`.
-- `Assets/_Project/Code/Prologue/ElevatorPrologueSequence.cs`: Sequencer per la scena isolata dell'ascensore (`SCN_Intro.unity`): blocco locomozione con freelook, treadmill di cubi esterni dall'oblò, screenshake continuo e da impatto, sequenza sottotitoli a battute, dissolvenza a nero e caricamento asincrono/sincrono del gameplay loop.
+- `Assets/_Project/Code/Prologue/ElevatorPrologueSequence.cs`: Sequencer della vecchia scena dell'ascensore, non più presente in `SCN_Intro` dal 2026-12-15, da rimuovere: blocco locomozione con freelook, treadmill di cubi esterni dall'oblò, screenshake continuo e da impatto, sequenza sottotitoli a battute, dissolvenza a nero e caricamento asincrono/sincrono del gameplay loop.
+- `Assets/_Project/Code/Prologue/IntroDescent.cs`: Regia della discesa in `SCN_Intro`: traduce i campi animati dalla Timeline in movimento dell'esterno, luci, scossoni e nero; gestisce limiti di visuale, salto e passaggio a `SCN_Gameplay`.
+- `Assets/_Project/Code/Prologue/DescentSnow.cs`: Neve marina vista dall'oblò, spostata di quanto scende la capsula.
+- `Assets/_Project/Code/Prologue/BathyScreen.cs`: Schermo di BATHY: voce, sottotitolo, profondità, cavi, comando di salto.
+- `Assets/_Project/Code/Prologue/BathyLineTrack.cs`: Traccia Timeline delle battute di BATHY.
+- `Assets/_Project/Code/Prologue/BathyLineClip.cs`: Clip di una battuta, con il suo `BathyLineBehaviour`.
 - `Assets/_Project/Code/Prologue/PlayerWakeUpSequence.cs`: Componente per la sequenza di rinvenimento in `SCN_Gameplay.unity`, con il diver agganciato al sedile della capsula: partenza da schermo nero con la testa reclinata, dissolvenza in apertura, prima battuta di H.E.L.M. sullo schermo comunicazioni del casco ([Comms.md](Comms.md)), testa che si rialza ruotando su X attorno al collo, restituzione della visuale con il diver ancora seduto.
 - `Assets/_Project/Code/Prologue/SubtitleLine.cs`: ScriptableObject per singola battuta con testi e speaker localizzati tramite Unity Localization.
 - `Assets/_Project/Code/Prologue/SubtitlePanel.cs`: MonoBehaviour per visualizzazione UI a schermo delle battute localizzate.
@@ -112,13 +119,48 @@ flowchart TD
 - **API pubbliche**: nessuna.
 - **Riferimenti obbligatori**: `DiverController` in scena. Senza diver o `cameraTarget` la posa non si applica; senza overlay o pannello mancano dissolvenza o battuta, senza errori.
 
+### IntroDescent
+- **Responsabilità e ciclo di vita** (dal 2026-12-15, `[DefaultExecutionOrder(50)]`: dopo `DiverController`, prima di `CinemachineBrain`):
+  - La capsula e il diver non si spostano mai. La Timeline `Intro_Descent` anima i campi di «Regia» e `LateUpdate()` li applica: si muove e si inclina solo l'esterno visto dall'oblò. Tutto deriva dalla profondità, quindi pausa, salto e spostamenti sulla Timeline restano coerenti. La velocità non è un campo: è la pendenza della curva `depth`.
+  - `Start()`: limita la visuale attorno allo yaw del diver in scena (`DiverController.LimitView`) e la porta a `restPitch`.
+  - `Update()`: comando di salto. Un tasto qualsiasi (non il mouse, non Esc) lo mostra per `skipPromptSeconds`; Spazio tenuto per `skipSeconds` salta. A `timeScale` 0 o a schermo nero non legge tasti.
+  - Uscita: a fine Timeline (`director.stopped`) o al salto tace la voce, va a nero, aspetta due frame e carica `nextScene`.
+- **Campi Inspector**:
+  - Regia, animati: `float depth` (0, metri), `roll` (0, gradi), `nose` (0, gradi, positivo = muso in basso), `sway` (0, metri), `shake` (0), `cabinLight` (1), `emergencyLight` (0), `daylight` (1), `cables` (4: tre principali e uno di sicurezza), `black` (0).
+  - Vista: `DiverController diver`, `float restPitch` (-17), `float yawLimit` (20), `Vector2 pitchLimits` (-22, -6; negativo = in alto), `float shakePosition` (0.02), `shakeRotation` (1.6), `shakeFrequency` (14).
+  - Abitacolo: `BathyScreen screen`, `Light cabin`, `Light emergency`, `Transform hangingTag` (resta a piombo).
+  - Esterno: `DescentSnow snow`, `Transform exterior` (pivot inclinato), `TMP_Text[] markers` (segnali del cavo guida, riusati in ciclo), `float markerSpacing` (10), `Transform severedCable`, `float severedCableDepth` (1420), `Transform seabed`, `float seabedDepth` (2000), `Light surfaceLight`, `Camera view`, `Color surfaceWater`, `Color deepWater` (nebbia e sfondo).
+  - Uscita: `CanvasGroup blackout`, `float skipSeconds` (1.5), `float skipPromptSeconds` (3), `string nextScene` (`"SCN_Gameplay"`).
+- **API pubbliche**:
+  - `public bool IsPlaying { get; }`: discesa in corso e ancora visibile. `HelmetMenu.CanPause` lo usa al posto degli strumenti accesi.
+  - `public static bool ConsumeArrival()`: vero una volta sola nella scena caricata dall'intro. `HelmetMenu` lo legge per saltare il menu e far partire subito il risveglio.
+- **Riferimenti obbligatori**: tutti. Se ne manca uno il componente lancia un'eccezione al primo uso, senza ripieghi.
+
+### DescentSnow
+- **Responsabilità e ciclo di vita**: particelle ferme in un volume; chi esce da un lato rientra dall'altro. Il `ParticleSystem` è in pausa e serve solo a disegnare (rendering allungato, atlante 4 x 4 con fotogramma casuale). A capsula ferma la velocità passata al rendering resta 0.01 m/s, perché a zero il rendering allungato non disegna nulla.
+- **Campi Inspector**: `int count` (900), `Vector3 size` (9, 9, 10; non deve entrare nell'abitacolo), `Vector2 grain` (0.008, 0.03; in `SCN_Intro` 0.015, 0.05).
+- **API pubbliche**: `public void Move(Vector3 delta, float seconds)`: sposta la neve in spazio locale; con `seconds` 0 non fa nulla.
+
+### BathyScreen
+- **Responsabilità e ciclo di vita**: schermo in world space sopra l'oblò. Versione di graybox: al posto del volto c'è il nome, radar e conto alla rovescia non ci sono.
+- **Campi Inspector**: `TMP_Text depthText`, `Image[] cableBars` (tre principali, poi sicurezza), `TMP_Text subtitle`, `GameObject skip`, `Image skipFill` (si allarga con `anchorMax.x`), `AudioSource voice`, `float voiceTail` (0.1 s: silenzio in coda ai file della voce).
+- **API pubbliche**:
+  - `public SubtitleLine Current { get; }`: battuta in onda, `null` se tace.
+  - `public void Say(SubtitleLine line, float time)`: chiamata a ogni frame dalla clip. La prima volta fa partire la voce (volume da `GameSettings.VoiceVolume`), poi scrive il testo seguendo il tempo della Timeline.
+  - `public void EndLine(SubtitleLine line)`, `public void Silence()`.
+  - `public void SetStatus(float depth, int cables)`, `public void ShowSkip(bool visible, float fill)`: il comando di salto prende il posto del sottotitolo.
+
+### BathyLineTrack, BathyLineClip
+- `BathyLineTrack`: `TrackAsset` legato a un `BathyScreen`. Nessun mixer: le battute non si sovrappongono mai.
+- `BathyLineClip`: `SubtitleLine line`; la durata predefinita della clip è quella della voce. `BathyLineBehaviour`, nello stesso file, chiama `Say` a ogni frame ed `EndLine` quando la clip finisce. È l'unica fonte di voce e testo: non serve una traccia audio.
+
 ### SubtitleLine
 - **Responsabilità e ciclo di vita**:
   - `ScriptableObject` serializzato come asset `.asset`. Contiene i riferimenti alle stringhe localizzate per la battuta narrativa.
 - **Campi Inspector**:
   - `LocalizedString speaker`: LocalizedString per il nome del parlante (es. BATHY, H.E.L.M., Ascensore).
   - `LocalizedString text`: LocalizedString per il corpo del testo della battuta.
-  - `AudioClip voice` (default `null`, dal 2026-11-24): voce della battuta, opzionale. La usa solo `HelmetComms` ([Comms.md](Comms.md)); la traccia Timeline del prologo la ignora.
+  - `AudioClip voice` (default `null`, dal 2026-11-24): voce della battuta, opzionale. La usano `HelmetComms` ([Comms.md](Comms.md)) e `BathyScreen`; `SubtitleTrack` la ignora.
 - **API pubbliche**:
   - `public LocalizedString speaker`
   - `public LocalizedString text`
@@ -183,6 +225,14 @@ flowchart TD
 > Dal 2026-12-14 `PlayerWakeUpSequence` espone `public CanvasGroup FadeOverlay { get; }`: `HelmetMenu` lo usa per i passaggi dal nero e gli toglie `blocksRaycasts`, altrimenti copre il menu. Il risveglio conta su `Time.deltaTime`, quindi a menu aperto (`timeScale` 0) resta fermo e parte con New game.
 
 ## Setup in Unity
+- **`SCN_Intro` (graybox, 2026-12-15)**:
+  - `Intro`: `PlayableDirector` (`Intro_Descent.playable`, 212 s, GameTime: il menu a `timeScale` 0 lo ferma), `Animator`, `IntroDescent`. Tracce: «Regia» (`Intro_Descent.anim`, le curve dei campi) e «BATHY» (23 clip).
+  - `Intro_Cabin`: luce di cabina, luce d'emergenza, cartellino appeso, `BathyScreen` nell'incasso 16:9 di `MSH_Hatch_Latch`.
+  - `Intro_Exterior`: `Tilt` (cavo guida, 5 segnali, cavo tranciato, fondale), `MarineSnow`, `Headlight`, `SurfaceLight`. Nebbia esponenziale 0.02.
+  - `Intro_PostFX`: `VP_Base_Helmet` (0) e `VP_Style_Analog` (10). `Intro_Blackout`: nero a schermo intero.
+  - Player seduto: occhio a (0, 1.325, 0.145), yaw 180, `CharacterController` spento, `lockMovement` vero. Spenti ossigeno, stress, idrofono, idropropulsori, mani, torcia e bolle del respiro (la cabina è asciutta). `HelmetVisualPivot` z 0.168 invece di 0.238: senza, la cornice del casco copre lo schermo di BATHY.
+  - Il vetro dell'oblò è nascosto: il materiale attuale è opaco.
+- **Cambiare i tempi**: spostare le clip sulla traccia «BATHY» e le chiavi in `Intro_Descent.anim`. La profondità a fine discesa deve coincidere con `seabedDepth`.
 - **Rig Regia Cinematica (Cinemachine 2.10.7)**:
   - GameObject `Prologue_IntroCamera` (figlio di `01_CrashElevator`), dotato di `CinemachineVirtualCamera` (Priority = 0, FOV = 32.9, NearClip = 0.14, FarClip = 800) e `Animator`.
   - Animazione `IntroCam_Animation.anim` (durata 78 secondi) che guida posizione e rotazione attraverso i 7 beat narrativi e si allinea alla posizione e rotazione world di `PlayerCameraRoot` (`PlayerFollowCamera`).
@@ -214,13 +264,24 @@ Le note sotto sulla timeline intro descrivono la configurazione del 2026-09-13 e
 - Integrazione di eventi sonori FMOD o Unity AudioSource direttamente sui marker dei beat.
 
 ## Limiti e problemi noti
-- **Pianificato (2026-12-14), non implementato**: `SCN_Intro` si rifà da zero con un flusso nuovo (menu nella stessa scena, voce e schermo di BATHY, salto tenendo premuto). `ElevatorPrologueSequence`, `SubtitlePanel` e `SubtitleTrack` descritti qui verranno rimossi: non estenderli. Storyboard nel vault, `Storyboard-Intro.md` nella cartella Deeplonauts.
+- **Pianificato (2026-12-15), non implementato in `SCN_Intro`**: schermo definitivo di BATHY (volto, radar, conto alla rovescia), suoni della capsula e verso della Magnapinna, fondale e luci definitivi, vetro dell'oblò, menu principale spostato in questa scena. Storyboard nel vault, `Storyboard-Intro.md` nella cartella Deeplonauts.
+- La scritta «Hold SPACE to skip» è fissa in inglese nella scena: va localizzata con lo schermo definitivo.
+- `SCN_Intro` è spenta in Build Settings: in una build la discesa non si raggiunge ancora.
+- Il fondale si riconosce da circa 3:16 (3:14 nello storyboard): a 3:14 mancano 60 m e il faro non ci arriva.
+- `ElevatorPrologueSequence`, `SubtitlePanel` e `SubtitleTrack` verranno rimossi: non estenderli. `PrologueElevatorSceneBuilder` ricostruirebbe la vecchia scena sopra quella nuova: non lanciarlo.
 - Dal 2026-11-25 `PrologueCanvas/FadeOverlay` in `SCN_Gameplay` non ha più il figlio `TitleText` («Deeplonauts» sul nero del risveglio), tolto su richiesta di Manu: resta la dissolvenza pura, senza canvas aggiuntivi. `PrologueWave1Builder` lo ricrea se rilanciato: va tolto di nuovo a mano.
 - **Sottotitoli deprecati (2026-11-24)**: `SubtitlePanel` e `SubtitleTrack` restano solo per il prologo esistente; le battute nuove usano `HelmetComms`. `SubtitleLine` invece resta il dato delle battute per entrambi.
 - **Cinemachine Versioning**: Il progetto adotta Cinemachine 2.10.7 (`CinemachineTrack` e `CinemachineShot` nel namespace globale); vietato l'aggiornamento a Cinemachine 3.x.
 - **Pausa Director**: Durante `director.Pause()`, il cancello mantiene lo stato bloccato finché non viene invocato esplicitamente `director.Stop()`.
 
 ## Verifica
+Il 2026-12-15 su `SCN_Intro` (Unity 6000.3.19f1, Play Mode, prova automatica `Assets/_TempProbe/IntroProbe.cs` con tastiera e mouse simulati):
+- discesa intera in tempo reale: 23 battute su 23 senza sovrapposizioni, nero a 200 s a 2000 m, 212.3 s in tutto, ossigeno fermo a 400, nessun errore in console, frame peggiore 57 ms in Editor;
+- discesa ferma a menu aperto e da zero con New game; visuale chiusa fra yaw 160 e 200 e pitch -22 e -6; pausa e ripresa con voce e Timeline allineate;
+- comando di salto nascosto col mouse, visibile dopo un tasto, annullato al rilascio; Spazio tenuto carica `SCN_Gameplay`, che parte a nero, senza menu, e si sveglia;
+- menu in `SCN_Gameplay` dopo le modifiche a `HelmetMenu` e `DiverController`: `MenuProbe` 86 controlli su 86;
+- non verificati: prova di una persona con tastiera e mouse veri, sottotitoli italiani a schermo, build, formati diversi da 16:9.
+
 Il 2026-10-09 in Play Mode su `SCN_Gameplay` (Unity 6000.3.19f1, interazioni chiamate da codice, non con tastiera):
 - con `Prologue_IntroDirector` attivo, dopo 9 s il gate risultava ancora bloccato e `PlayerInteraction` spento: è la causa del portellone che non rispondeva;
 - risveglio: pitch della testa da 24.6° a 0 tra 1.2 e 3.8 s, con l'esitazione a 16–15° a metà; roll fisso a 16.8°; corpo dritto e fermo sul sedile, `CharacterController` spento; poi `DiverController` attivo con `ViewRoll` 16.8, `LockMovement` vero, nessuno scatto di posizione o rotazione della camera nel passaggio;
