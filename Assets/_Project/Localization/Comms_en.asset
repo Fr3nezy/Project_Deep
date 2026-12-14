@@ -182,6 +182,106 @@ MonoBehaviour:
     m_Localized: Two of two. Tower lower ring online.
     m_Metadata:
       m_Items: []
+  - m_Id: 7407907543965696
+    m_Localized: Good morning, diver. I am BATHY, your descent system. Welcome to
+      maintenance expedition M-93.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407908466712576
+    m_Localized: 'Destination: station DR-04, twelve hundred meters. Estimated descent:
+      two minutes and thirteen seconds.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407909284601856
+    m_Localized: Thaladyne. We go deeper, so our shareholders don't have to.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407910068936704
+    m_Localized: This capsule is built from the finest materials approved by the
+      budget.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407910870048768
+    m_Localized: You may notice the light fading. This is normal. Daylight is not
+      included in your contract.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407911662772224
+    m_Localized: Expeditions M-1 through M-92 were a complete success. Their reports
+      are expected any day now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407912518410240
+    m_Localized: Oh. The radar has found something. It is moving.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407913332105216
+    m_Localized: Company surveys confirm that nothing lives down here. I am logging
+      a malfunction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407914129022976
+    m_Localized: Please remain calm. That was a normal Atlantic current.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407914888192000
+    m_Localized: Normal Atlantic currents occasionally knock.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407915655749632
+    m_Localized: Two of three main cables have been severed. The third is rated for
+      the full load.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407916440084480
+    m_Localized: Thaladyne calls this redundancy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407917220225024
+    m_Localized: Correction. Three of three. The safety cable is holding.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407917983588352
+    m_Localized: We are twelve meters short of DR-04. Practically on time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407918889558016
+    m_Localized: We are no longer attached to anything.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407919627755520
+    m_Localized: Contact with the seabed in thirty-five seconds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407920357564416
+    m_Localized: Our speed is eighteen meters per second. This capsule is certified
+      for two.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407921125122048
+    m_Localized: There is no procedure for this. I have checked twice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407921854930944
+    m_Localized: Engaging hydro-thrusters. They were designed for parking.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407922588934144
+    m_Localized: Speed is falling. Not enough.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407923297771520
+    m_Localized: Diver. Hold on to something.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407923998220288
+    m_Localized: "For what it is worth, you were my fav\u2014"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407924723834880
+    m_Localized: "Depth: two thousand. Two thou\u2014 Welcome. Welcome to main\u2014"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

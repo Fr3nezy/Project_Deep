@@ -214,6 +214,7 @@ Le note sotto sulla timeline intro descrivono la configurazione del 2026-09-13 e
 - Integrazione di eventi sonori FMOD o Unity AudioSource direttamente sui marker dei beat.
 
 ## Limiti e problemi noti
+- **Pianificato (2026-12-14), non implementato**: `SCN_Intro` si rifà da zero con un flusso nuovo (menu nella stessa scena, voce e schermo di BATHY, salto tenendo premuto). `ElevatorPrologueSequence`, `SubtitlePanel` e `SubtitleTrack` descritti qui verranno rimossi: non estenderli. Storyboard nel vault, `Storyboard-Intro.md` nella cartella Deeplonauts.
 - Dal 2026-11-25 `PrologueCanvas/FadeOverlay` in `SCN_Gameplay` non ha più il figlio `TitleText` («Deeplonauts» sul nero del risveglio), tolto su richiesta di Manu: resta la dissolvenza pura, senza canvas aggiuntivi. `PrologueWave1Builder` lo ricrea se rilanciato: va tolto di nuovo a mano.
 - **Sottotitoli deprecati (2026-11-24)**: `SubtitlePanel` e `SubtitleTrack` restano solo per il prologo esistente; le battute nuove usano `HelmetComms`. `SubtitleLine` invece resta il dato delle battute per entrambi.
 - **Cinemachine Versioning**: Il progetto adotta Cinemachine 2.10.7 (`CinemachineTrack` e `CinemachineShot` nel namespace globale); vietato l'aggiornamento a Cinemachine 3.x.

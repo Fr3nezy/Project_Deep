@@ -1,0 +1,24 @@
+id,text,spoken,preset
+BATHY_01,"Good morning, diver. I am BATHY, your descent system. Welcome to maintenance expedition M-93.",,bathy
+BATHY_02,"Destination: station DR-04, twelve hundred meters. Estimated descent: two minutes and thirteen seconds.",,bathy
+BATHY_03,"Thaladyne. We go deeper, so our shareholders don't have to.",,bathy
+BATHY_04,This capsule is built from the finest materials approved by the budget.,,bathy
+BATHY_05,You may notice the light fading. This is normal. Daylight is not included in your contract.,,bathy
+BATHY_06,Expeditions M-1 through M-92 were a complete success. Their reports are expected any day now.,,bathy
+BATHY_07,Oh. The radar has found something. It is moving.,,bathy
+BATHY_08,Company surveys confirm that nothing lives down here. I am logging a malfunction.,,bathy
+BATHY_09,Please remain calm. That was a normal Atlantic current.,,bathy
+BATHY_10,Normal Atlantic currents occasionally knock.,,bathy
+BATHY_11,Two of three main cables have been severed. The third is rated for the full load.,,bathy
+BATHY_12,Thaladyne calls this redundancy.,,bathy
+BATHY_13,Correction. Three of three. The safety cable is holding.,,bathy
+BATHY_14,We are twelve meters short of DR-04. Practically on time.,,bathy
+BATHY_15,We are no longer attached to anything.,,bathy
+BATHY_16,Contact with the seabed in thirty-five seconds.,,bathy
+BATHY_17,Our speed is eighteen meters per second. This capsule is certified for two.,,bathy
+BATHY_18,There is no procedure for this. I have checked twice.,,bathy
+BATHY_19,Engaging hydro-thrusters. They were designed for parking.,,bathy
+BATHY_20,Speed is falling. Not enough.,,bathy
+BATHY_21,Diver. Hold on to something.,,bathy
+BATHY_22,"For what it is worth, you were my fav—","For what it is worth, you were my [[f'eIv]]",bathy
+BATHY_23,Depth: two thousand. Two thou— Welcome. Welcome to main—,Depth: two thousand. Two [[T'aU]]. Welcome. Welcome to [[m'eIn]],bathy

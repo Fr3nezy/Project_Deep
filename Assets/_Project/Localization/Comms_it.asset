@@ -189,6 +189,107 @@ MonoBehaviour:
     m_Localized: Due su due. Anello basso della Torre attivo.
     m_Metadata:
       m_Items: []
+  - m_Id: 7407907543965696
+    m_Localized: Buongiorno, diver. Sono BATHY, il tuo sistema di discesa. Benvenuto
+      nella spedizione di manutenzione M-93.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407908466712576
+    m_Localized: 'Destinazione: stazione DR-04, milleduecento metri. Discesa prevista:
+      due minuti e tredici secondi.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407909284601856
+    m_Localized: "Thaladyne. Andiamo a fondo noi, cos\xEC gli azionisti non devono."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407910068936704
+    m_Localized: "Questa capsula \xE8 costruita con i migliori materiali approvati
+      dal budget."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407910870048768
+    m_Localized: "Noterai che la luce sta calando. \xC8 normale. La luce del giorno
+      non \xE8 inclusa nel contratto."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407911662772224
+    m_Localized: Le spedizioni da M-1 a M-92 sono state un successo totale. Attendiamo
+      i rapporti da un giorno all'altro.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407912518410240
+    m_Localized: Oh. Il radar ha trovato qualcosa. Si muove.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407913332105216
+    m_Localized: "Le indagini aziendali confermano che quaggi\xF9 non vive nulla.
+      Registro un malfunzionamento."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407914129022976
+    m_Localized: Mantieni la calma. Era una normale corrente atlantica.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407914888192000
+    m_Localized: A volte le normali correnti atlantiche bussano.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407915655749632
+    m_Localized: "Due cavi principali su tre sono stati recisi. Il terzo \xE8 certificato
+      per l'intero carico."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407916440084480
+    m_Localized: Thaladyne la chiama ridondanza.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407917220225024
+    m_Localized: Correzione. Tre su tre. Il cavo di sicurezza regge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407917983588352
+    m_Localized: Siamo a dodici metri da DR-04. Praticamente in orario.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407918889558016
+    m_Localized: "Non siamo pi\xF9 attaccati a niente."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407919627755520
+    m_Localized: Contatto con il fondale tra trentacinque secondi.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407920357564416
+    m_Localized: "Velocit\xE0: diciotto metri al secondo. Questa capsula \xE8 certificata
+      per due."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407921125122048
+    m_Localized: Non esiste una procedura per questo. Ho controllato due volte.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407921854930944
+    m_Localized: Attivo gli idropropulsori. Sono progettati per le manovre di attracco.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407922588934144
+    m_Localized: "La velocit\xE0 cala. Non abbastanza."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407923297771520
+    m_Localized: Diver. Tieniti a qualcosa.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407923998220288
+    m_Localized: "Per quel che vale, eri il mio pref\u2014"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7407924723834880
+    m_Localized: "Profondit\xE0: duemila. Duemi\u2014 Benvenuto. Benvenuto nella
+      manu\u2014"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
