@@ -185310,15 +185310,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -20
+      value: -25
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -14.666676
+      value: -14.599621
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -115.99998
+      value: -116
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.w
@@ -185351,6 +185351,18 @@ PrefabInstance:
     - target: {fileID: 845399240329578011, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_Name
       value: Stazione_O2_Hub
+      objectReference: {fileID: 0}
+    - target: {fileID: 2891230287634972395, guid: ad8757c4b865b2143a48905d63779982, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2.4338531
+      objectReference: {fileID: 0}
+    - target: {fileID: 2891230287634972395, guid: ad8757c4b865b2143a48905d63779982, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.12381554
+      objectReference: {fileID: 0}
+    - target: {fileID: 2891230287634972395, guid: ad8757c4b865b2143a48905d63779982, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.6606222
       objectReference: {fileID: 0}
     - target: {fileID: 4347437405520486046, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: startsPowered
@@ -299706,15 +299718,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 54.112366
+      value: 54.11238
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -12.639062
+      value: -12.379739
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -50.800846
+      value: -50.800858
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.w
@@ -299747,6 +299759,18 @@ PrefabInstance:
     - target: {fileID: 845399240329578011, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_Name
       value: O2Station_v2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2891230287634972395, guid: ad8757c4b865b2143a48905d63779982, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2.4340577
+      objectReference: {fileID: 0}
+    - target: {fileID: 2891230287634972395, guid: ad8757c4b865b2143a48905d63779982, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.021222392
+      objectReference: {fileID: 0}
+    - target: {fileID: 2891230287634972395, guid: ad8757c4b865b2143a48905d63779982, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.65863466
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
