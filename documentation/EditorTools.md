@@ -90,14 +90,14 @@ flowchart TD
 
 ### CableSplineBaker
 - **Responsabilità**: classe statica di Editor, namespace `Deeplonauts.EditorTools`. Cuoce un cavo a terra continuo lungo una spline: i pezzi dritti di `SplineInstantiate` (0.5 m con tappi) si aprivano sulle curve e salivano e scendevano fra i nodi (2026-12-15, segnalato da Manu).
-  1. Legge la mesh di `PF_KS_Cavo_Terra.prefab` nello spazio del prefab (asse lungo +Z), ne ricava lunghezza del pezzo e raggio (0.021 m) e scarta i triangoli dei tappi (normale lungo l'asse, `|n.z| ≥ 0.9`).
+  1. Legge la mesh di `PF_KS_Cavo_Terra.prefab` nello spazio del prefab (asse lungo +Z), ne ricava lunghezza del pezzo e raggio (0.021 m) e tiene i triangoli dei tappi (normale lungo l'asse, `|n.z| ≥ 0.9`) solo sul primo capo del primo pezzo e sull'ultimo capo dell'ultimo: fra pezzi contigui sarebbero facce nascoste.
   2. Campiona la linea centrale della spline ogni 0.05 m e porta ogni campione sul fondale: raycast verso il basso da 5 m sopra, solo collider il cui nome inizia con `Cliff`, quota più vicina a quella della spline, più il raggio. Rocce e prop non sollevano il cavo. Senza fondale sotto il campione resta sulla spline.
   3. Ripete il pezzo un numero intero di volte (lunghezza adattata di poco perché l'ultimo finisca sul nodo finale) e piega ogni vertice nel riferimento del campione (avanti = tangente fra i vicini, su = Y del mondo). UV del trim copiate dal pezzo, UV2 con `Unwrapping.GenerateSecondaryUVSet`, indici a 32 bit.
   4. Salva la mesh in `Assets/_Project/Assets/Models/Generated/Cable_<scena>_<oggetto>.asset`, sopra l'asset esistente se c'è (`EditorUtility.CopySerialized`, GUID conservato), e la assegna al figlio `CableMesh` dello `SplineContainer` (creato se manca) con i materiali del pezzo e flag statici `ContributeGI` e `BatchingStatic`. Nessun collider.
 - **API pubbliche**: `public static Mesh Bake(SplineContainer sc)`: ritorna l'asset mesh salvato. Menu attivo solo con un oggetto selezionato che ha `SplineContainer`.
 - **Riferimenti obbligatori**: `PF_KS_Cavo_Terra.prefab` al percorso fisso (costante `PiecePrefab`); fondale con collider `Cliff*`.
 - **Uso**: dopo aver spostato i nodi della spline, rieseguire il menu: la mesh non segue la spline da sola.
-- **Stato**: implementato e verificato da codice (2026-12-15) su `Cavo_Guida_Z2` di `SCN_Gameplay`: 35.8 m, 0 vertici sotto il fondale oltre 1 cm, nessun collider non-`Cliff` attraversato dalla linea centrale. Non visto a schermo.
+- **Stato**: implementato e verificato da codice (2026-12-15) su `Cavo_Guida_Z2` di `SCN_Gameplay`: 36.8 m, 0 vertici sotto il fondale oltre 1 cm, nessun collider non-`Cliff` attraversato dalla linea centrale. Non visto a schermo.
 
 ## Setup in Unity
 - Per rigenerare il livello prototipo da zero (usare con cautela per non sovrascrivere modifiche manuali alla scena):

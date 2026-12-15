@@ -44,13 +44,15 @@ namespace Deeplonauts.EditorTools
                 radius = Mathf.Max(radius, new Vector2(pv[i].x, pv[i].y).magnitude);
             }
             float pieceLen = zMax - zMin;
-            // triangoli del tubo senza i tappi (normale lungo l'asse): fra pezzi contigui sarebbero solo facce nascoste
-            var tris = new List<int>();
+            // tappi (normale lungo l'asse) solo ai due capi del cavo: fra pezzi contigui sarebbero facce nascoste
+            var tris = new List<int>(); var capMin = new List<int>(); var capMax = new List<int>();
             var st = src.triangles;
+            float zMid = (zMin + zMax) * 0.5f;
             for (int i = 0; i < st.Length; i += 3)
             {
                 var n = Vector3.Cross(pv[st[i + 1]] - pv[st[i]], pv[st[i + 2]] - pv[st[i]]).normalized;
-                if (Mathf.Abs(n.z) < 0.9f) tris.AddRange(new[] { st[i], st[i + 1], st[i + 2] });
+                var list = Mathf.Abs(n.z) < 0.9f ? tris : (pv[st[i]].z < zMid ? capMin : capMax);
+                list.AddRange(new[] { st[i], st[i + 1], st[i + 2] });
             }
 
             // linea centrale campionata ogni Step, appoggiata sul fondale
@@ -93,6 +95,8 @@ namespace Deeplonauts.EditorTools
                     uvs.Add(srcUv[i]);
                 }
                 foreach (var t in tris) idx.Add(baseV + t);
+                if (k == 0) foreach (var t in capMin) idx.Add(baseV + t);
+                if (k == pieces - 1) foreach (var t in capMax) idx.Add(baseV + t);
             }
 
             var mesh = new Mesh { name = $"Cable_{sc.gameObject.scene.name}_{sc.name}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
