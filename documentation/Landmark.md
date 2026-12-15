@@ -89,6 +89,7 @@ Il renderer è in Forward+ (`PC_RPAsset`): nessun limite di luci per oggetto per
 - Altri landmark: stesso shader, `_MaxFog` più alto per quelli meno importanti.
 - Colore della sequenza: `_EmissionColor` sul materiale delle luci.
 - Una luce fissa in cima (faro): un secondo materiale con `_BeaconOn` 0 e `_MaxFog` basso.
+- Una lampada piccola da far vedere oltre la nebbia (2026-12-15): invece del materiale, un `LensFlareComponentSRP` con `Materials/Environment/Landmark/LF_WorkLight_Glow.asset` sulla luce (post-processing, la nebbia non lo tocca). Usato dalle luci da lavoro della Z2 e dalla centrale, vedi [Environment.md](Environment.md).
 - GI da Adaptive Probe Volumes: oggi lo shader usa solo l'ambient probe. Per i landmark vicini al gameplay si può passare a `SAMPLE_GI` con le varianti di `ProbeVolumeVariants.hlsl`.
 
 ## Limiti e problemi noti
