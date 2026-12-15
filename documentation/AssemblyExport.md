@@ -1,5 +1,5 @@
 # Assembly Export
-Ultima verifica: 2026-12-10
+Ultima verifica: 2026-12-15
 
 ## Scopo e confini
 
@@ -14,6 +14,7 @@ Stato:
 - **Implementato e verificato (2026-12-10):** script, 35 FBX esportati e importati, materiali rimappati, Mesh LOD, UV2, collider controllati con capsule di prova.
 - **Implementato e controllato a vista (2026-12-10/11):** prima postazione composta, `PF_KA_Postazione_RedLight` in Z0 al posto del graybox della red light.
 - **Implementato (2026-12-11), prima passata da rifinire da Manu:** `PF_KA_Postazione_O2` attorno a O₂ e power station di Z0.
+- **Implementato e verificato nelle posizioni (2026-12-15), non provato in Play:** `PF_KA_Hub`, avamposto T-01 di Z1 Center con console, dressing e collider a mesh.
 - **Pianificato:** allineamento dei modificatori delle istanze al pezzo del kit, dopo il quale si rilancia il batch.
 
 ## File e componenti
@@ -52,6 +53,7 @@ Unity: ModelImporter (remap su Models/Trims, Mesh LOD, UV2) + ColliderPrefixPost
 
 **Collider.**
 - Modalità `bounds`, il default: un `UBX_<nome>` sul bounding box della mesh unita.
+- Nessun collider, per le collezioni in `NO_COLLIDER`: l'FBX esce senza `UBX_` e il collider si mette sul prefab in Unity (`MeshCollider` non convesso). Serve dove il diver entra in un guscio chiuso su tutti i lati, come l'avamposto T-01 (decisione di Manu del 2026-12-15).
 - Modalità a pezzi, per le collezioni in `PIECES`: un `UBX_<pezzo>` per ogni pezzo, orientato sul pezzo, con scala 1 e un asse girato se il pezzo è specchiato. Unity non accetta `BoxCollider` con scala negativa. Spessore minimo `MIN_HALF`.
 
 **Costanti in testa al file.**
@@ -60,14 +62,15 @@ Unity: ModelImporter (remap su Models/Trims, Mesh LOD, UV2) + ColliderPrefixPost
 |---|---|---|---|
 | `OUT_DIR` | `str` | `Z:\_PROJECTS\Unity\Project_Deep\Assets\_Project\Assets\Models\Assembly` | Cartella degli FBX (percorso assoluto, `shortcut:` nel codice). |
 | `RENAME` | `dict` | `{}` | Nome della collezione → nome dell'FBX, se diverso. Vuoto dal 2026-12-10, quando la T-04 è diventata `KA_T04`. |
-| `EXCLUDE` | `set` | `{"KA_Hub", "KA_Carrello"}` | `KA_Hub` è il kit degli hub, non un assembly; `KA_Carrello` ha parti mobili composte in Unity. |
+| `EXCLUDE` | `set` | `{"KA_Hub", "KA_Carrello", "KA_Hub_FondazioneCementata"}` | `KA_Hub` è il kit degli hub, non un assembly; `KA_Carrello` ha parti mobili composte in Unity; `KA_Hub_FondazioneCementata` è una sottocollezione del kit hub non usata (lo script prende anche le sottocollezioni, quindi va esclusa per nome). |
 | `PIECES` | `set` | `{"KA_T04"}` | Collezioni con un collider per pezzo (il diver entra sotto la tettoia). |
+| `NO_COLLIDER` | `set` | `{"KA_Avamposto_T01"}` | Collezioni esportate senza `UBX_`: il collider si fa in Unity. |
 | `MIN_HALF` | `float` | `0.005` | Mezzo spessore minimo (m) dei box sui pezzi piatti. |
 
 **Uso.**
 - In Blender: apri `assembly_export.py` nel Text Editor di `Props.blend` e fai Run Script. Legge anche le modifiche non salvate.
 - Via MCP: `exec(open(path, encoding="utf-8").read(), g)`, con `g = {"__name__": "assembly"}`.
-- Per esportare solo alcune collezioni: metti `g["ASSEMBLY_ONLY"] = ["KA_T04", ...]` prima di eseguire.
+- Per esportare solo alcune collezioni: metti `g["ASSEMBLY_ONLY"] = ["KA_T04", ...]` prima di eseguire. **Attenzione:** l'ultima riga del file chiama `run()`, quindi un `exec` senza `ASSEMBLY_ONLY` riesporta tutto il batch, anche solo per usare le funzioni dello script. Il 2026-12-15 è successo così: gli FBX non toccati sono stati rimessi com'erano con `git checkout`.
 - Il risultato sta in `ASSEMBLY_RESULT`: lista di dict con `name, src, pieces, tris, mats, uv, colliders, min, max, fbx`. Per ogni FBX stampa anche una riga `ASSEMBLY_OK`.
 
 **Errori.** Se un oggetto della collezione non è nel view layer anche dopo la reinclusione, lo script si ferma con `RuntimeError` e non esporta quella collezione. Le collezioni già esportate restano.
@@ -95,6 +98,23 @@ Unity: ModelImporter (remap su Models/Trims, Mesh LOD, UV2) + ColliderPrefixPost
 Rotazione: una rotazione Z di θ in Blender diventa yaw −θ in Unity, composta con la rotazione della radice FBX: `localRotation = Euler(0, −θ°, 0) * Euler(270.02, 0, 0)`. Verificata il 2026-12-11 sul vertice estremo lungo (1, 2, 0.3) di casse e monitor: scarto sotto 0.6 mm.
 
 Il basamento (`KA_Basamento_T04`, 2026-12-11) sono 12 lastre forate spesse 0.197 m (le `KT_Fondazione_Grigliata_*` del kit, copie a mesh propria) sotto la pedana, per assorbire il terreno irregolare: 5 × 3 m, da −0.2 a +0.01 m, 8448 tris, collider in modalità bounds. Sta nelle coordinate della T-04 (spostato di −8 m in Y dal layout); `instance_offset` = pivot (2, 15.5, −0.2).
+
+**`PF_KA_Hub`** (2026-12-15, layout `LY_Hub`, radice `Hub` in Blender a (110, −15.5, 0)): avamposto T-01 di Z1 Center, in scena in `Zones/Z1_Center` a (−5, −11.25, −122), yaw −168.4°, con la finestra (sud in Blender, +Z locale in Unity) rivolta alla Torre (−38.5, −285). La y tiene il pavimento interno (+0.4) sopra il punto più alto del fondale dentro il guscio.
+
+**Eccezione sul pivot.** In `LY_Hub` l'`instance_offset` di `KA_Avamposto_T01` è (84.5, −15.5, 0), ma il pivot calcolato dallo script è (85.5, −15.5, 0), perché il bounding box si è allargato con le lastre di bordo e il serbatoio sferico. In generale la posizione di un figlio è `locale_Blender = (inst_loc − root_loc) + Rz(θ_inst) · (pivot − instance_offset)`, poi la mappatura (−x, z, −y). Qui l'avamposto finisce a Unity (−1, 0, 0). Prima di comporre un prefab, confronta il pivot con l'offset.
+
+| Figlio | Locale Unity | Da Blender |
+|---|---|---|
+| `SM_KA_Avamposto_T01_low` (+ `MeshCollider` non convesso) | (−1, 0, 0) | (0, 0, 0) + correzione del pivot (1, 0, 0) |
+| `SM_KA_Console_Hub_low` | (0, 0.4, 1.266) | (0, −1.266, 0.4) |
+| `SM_KA_Rack_Server_low` | (−1.595, 0.4, −0.006), yaw 90 | (1.595, 0.006, 0.4), rot Z −π/2 |
+| `SM_KA_Armadio_Ventole_low` (2) | (−1.57, 0.4, −0.9) e (−1.57, 0.4, −1.666), yaw 90 | rot Z −π/2 |
+| `SM_KA_Crate_200_low` | (2.28, 0.4, −0.2), yaw −90 | (−2.28, 0.2, 0.4), rot Z π/2 |
+| `SM_KA_Crate_100_low` | (2.28, 0.4, −2.1), yaw −8 | (−2.28, 2.1, 0.4), rot Z 0.1396 rad |
+| `SM_KA_T02_Grande_Grigliato_Bombole_low` (+ `_Carico` figlio a zero) | (−5.997, 0.4, −0.5), yaw −85.49 | (5.997, 0.5, 0.4), rot Z 1.4921 rad |
+| `Anchor_Screen_Z2` / `_Torre` / `_Z3` | (−0.895, 1.458, 1.419) / (0, 1.458, 1.577) / (0.894, 1.458, 1.419) | empty `Screen_*` di `LY_Hub`, yaw +160 / 180 / −160 |
+
+`KA_Serbatoio_Sferico.ly` in `LY_Hub` punta a una collezione vuota: il serbatoio sferico sta dentro `KA_Avamposto_T01`. Verifica: centro dei renderer di ogni figlio nello spazio del prefab uguale al layout Blender (scarto sotto 1 cm).
 
 **`PF_KA_Postazione_O2`** (2026-12-11, layout `LY_Postazione_O2`, radice in Blender a (2, 38, 0)). Qui la radice del prefab coincide con la radice di `Chiusa1_Puzzle/O2Station` (posizione e yaw), così la stazione non si sposta; nel layout `O2Station` e `PowerStation` (collezioni di `30_Unici`, origine 0) sono istanze di riferimento, non esportate da qui.
 
@@ -126,7 +146,7 @@ Un assembly **nuovo** produce un FBX nuovo, che va impostato allo stesso modo: d
 
 ## Configurazione verificata in prefab e scene
 
-`PF_KA_Postazione_RedLight` usa `SM_KA_T04_low`, `SM_KA_Basamento_T04_low`, `SM_KA_Pedana_T04_low`, `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` e `SM_KA_Monitor_91x55_Vuoto_low` (vedi «Postazioni composte»). `PF_KA_Postazione_O2` usa `SM_KA_Basamento_O2_low`, `SM_KA_Crate_100_low` e `SM_KA_GruppoBombola_low`. Gli altri FBX non sono ancora in scena.
+`PF_KA_Postazione_RedLight` usa `SM_KA_T04_low`, `SM_KA_Basamento_T04_low`, `SM_KA_Pedana_T04_low`, `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` e `SM_KA_Monitor_91x55_Vuoto_low` (vedi «Postazioni composte»). `PF_KA_Postazione_O2` usa `SM_KA_Basamento_O2_low`, `SM_KA_Crate_100_low` e `SM_KA_GruppoBombola_low`. `PF_KA_Hub` usa avamposto, console, rack, armadio ventole (2), casse 100 e 200 e il container grande con bombole e carico; `PF_KA_Cartello_F_Hub` usa `SM_KA_Cartello_F_low` (vedi [Environment.md](Environment.md)). Gli altri FBX non sono ancora in scena.
 
 | FBX | Pezzi | Tris | Collider |
 |---|---|---|---|
@@ -146,6 +166,9 @@ Un assembly **nuovo** produce un FBX nuovo, che va impostato allo stesso modo: d
 | `SM_KA_Cartello_F_low`, `SM_KA_Cartello_Animato_low` | 9, 8 | 2.2k | 1 |
 | `SM_KA_Recinzione_Campata/_Rotta/_Palo_low` | 8/5/3 | 1.2k/0.8k/0.7k | 1 |
 | `SM_KA_Armadietti_low`, `SM_KA_GruppoBombola_low`, `SM_KA_Luce_Lavoro_low` | 3/7/3 | 0.7k/0.9k/0.5k | 1 |
+| `SM_KA_Avamposto_T01_low` | 49 | 4242 | 0 (`MeshCollider` sul prefab) |
+| `SM_KA_Console_Hub_low` | 2 | 1106 | 1 |
+| `SM_KA_Rack_Server_low`, `SM_KA_Armadio_Ventole_low` | 2/2 | 0.9k/1.3k | 1 |
 
 ## Estensione del sistema
 
@@ -159,6 +182,9 @@ Un assembly **nuovo** produce un FBX nuovo, che va impostato allo stesso modo: d
 - Il box unico dei container blocca anche i vani grigliati: va bene finché il diver non deve entrarci.
 - Con la modalità a pezzi, 2 box della T-04 escono fino a 2 cm dal bounding box della mesh: sono gli spessori minimi e gli arrotondamenti dei bounds.
 - `OUT_DIR` è assoluto.
+- `SM_KA_Avamposto_T01_low` in Unity ha 5 materiali, l'export ne elencava 6 (`MTL_TrimE` in più): probabilmente uno slot senza facce. Da controllare se manca un pezzo di trim E.
+- Il fondale sotto l'avamposto varia di circa 1.7 m: il lato basso delle lastre resta sollevato fino a 1.3 m. Va riempito in MapBlocking (Blender) o spostato l'hub.
+- Lo scatter (`World/Scatter/ScatterGenerated_Map`) mette penne di mare e spugne dentro l'avamposto: va escluso l'ingombro dell'hub e rigenerato.
 - Gli oggetti con `hide_render` vengono saltati: un pezzo nascosto al render per errore sparisce dall'FBX.
 
 ## Verifica

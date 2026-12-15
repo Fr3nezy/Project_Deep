@@ -17,8 +17,10 @@ from mathutils import Matrix, Vector
 OUT_DIR = r"Z:\_PROJECTS\Unity\Project_Deep\Assets\_Project\Assets\Models\Assembly"
 RENAME = {}                                  # nome della collezione in Blender -> nome dell'FBX, se diverso
 EXCLUDE = {"KA_Hub",                         # kit degli hub, non un assembly
-           "KA_Carrello"}                    # parti mobili composte in Unity
+           "KA_Carrello",                    # parti mobili composte in Unity
+           "KA_Hub_FondazioneCementata"}     # sottocollezione del kit KA_Hub, non usata
 PIECES = {"KA_T04"}                          # un box per pezzo (il diver entra sotto la tettoia)
+NO_COLLIDER = {"KA_Avamposto_T01"}           # niente UBX_: MeshCollider sul prefab in Unity (il diver entra)
 MIN_HALF = 0.005                             # spessore minimo dei box su pezzi piatti
 
 
@@ -128,7 +130,9 @@ def export_one(coll, depsgraph):
         root.data.name = sm
 
         cols = []  # (oggetto, matrice nello spazio del pivot)
-        if coll.name in PIECES:
+        if coll.name in NO_COLLIDER:
+            pass
+        elif coll.name in PIECES:
             for obj in mesh_objects(coll):
                 mw, half = piece_box(obj, depsgraph, to_root)
                 c = bpy.data.objects.new("UBX_" + obj.name, box_mesh("UBX_" + obj.name, half))
