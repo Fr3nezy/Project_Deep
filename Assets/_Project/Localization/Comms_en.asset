@@ -188,8 +188,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 7407908466712576
-    m_Localized: 'Destination: station DR-04, twelve hundred meters. Estimated descent:
-      two minutes and thirteen seconds.'
+    m_Localized: 'Docking clamps released. Descent initiated. Destination: station
+      DR-04, twelve hundred meters, in one minute and fifty-seven seconds.'
     m_Metadata:
       m_Items: []
   - m_Id: 7407909284601856

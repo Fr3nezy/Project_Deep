@@ -1,5 +1,5 @@
 # Prologue
-Ultima verifica: 2026-12-15
+Ultima verifica: 2026-12-16
 
 ## Scopo e confini
 Dal 2026-12-15 la discesa giocabile è quella di `SCN_Intro` guidata da `IntroDescent` (versione graybox, non ancora in Build Settings). Il resto della pagina documenta anche il prologo precedente, i cui script restano nel progetto ma non sono più usati in `SCN_Intro`.
@@ -11,7 +11,9 @@ Fornisce i componenti C#, le estensioni Timeline e l'infrastruttura della Wave 1
 - `Assets/_Project/Code/Prologue/ElevatorPrologueSequence.cs`: Sequencer della vecchia scena dell'ascensore, non più presente in `SCN_Intro` dal 2026-12-15, da rimuovere: blocco locomozione con freelook, treadmill di cubi esterni dall'oblò, screenshake continuo e da impatto, sequenza sottotitoli a battute, dissolvenza a nero e caricamento asincrono/sincrono del gameplay loop.
 - `Assets/_Project/Code/Prologue/IntroDescent.cs`: Regia della discesa in `SCN_Intro`: traduce i campi animati dalla Timeline in movimento dell'esterno, luci, scossoni e nero; gestisce limiti di visuale, salto e passaggio a `SCN_Gameplay`.
 - `Assets/_Project/Code/Prologue/DescentSnow.cs`: Neve marina vista dall'oblò, spostata di quanto scende la capsula.
-- `Assets/_Project/Code/Prologue/BathyScreen.cs`: Schermo di BATHY: voce, sottotitolo, profondità, cavi, comando di salto.
+- `Assets/_Project/Code/Prologue/BathyScreen.cs`: Schermo di BATHY: voce, sottotitolo, profondità, radar, cavi, comando di salto.
+- `Assets/_Project/Code/Prologue/BathyFace.cs`: Volto di BATHY: `BathyMood`, `BathyEyeMotion`, `BathyExpression`; espressione per battuta, bocca dalla voce, ammiccare.
+- `Assets/_Project/Code/Editor/Bathy/export_bathy_sprites.py`: esporta dal mockup del vault (`UI/Mockup-BATHY.html`) i 68 sprite `T_Bathy_*` in `Assets/_Project/Assets/Textures/UI/Bathy/`.
 - `Assets/_Project/Code/Prologue/BathyLineTrack.cs`: Traccia Timeline delle battute di BATHY.
 - `Assets/_Project/Code/Prologue/BathyLineClip.cs`: Clip di una battuta, con il suo `BathyLineBehaviour`.
 - `Assets/_Project/Code/Prologue/PlayerWakeUpSequence.cs`: Componente per la sequenza di rinvenimento in `SCN_Gameplay.unity`, con il diver agganciato al sedile della capsula: partenza da schermo nero con la testa reclinata, dissolvenza in apertura, prima battuta di H.E.L.M. sullo schermo comunicazioni del casco ([Comms.md](Comms.md)), testa che si rialza ruotando su X attorno al collo, restituzione della visuale con il diver ancora seduto.
@@ -126,7 +128,7 @@ flowchart TD
   - `Update()`: comando di salto. Un tasto qualsiasi (non il mouse, non Esc) lo mostra per `skipPromptSeconds`; Spazio tenuto per `skipSeconds` salta. A `timeScale` 0 o a schermo nero non legge tasti.
   - Uscita: a fine Timeline (`director.stopped`) o al salto tace la voce, va a nero, aspetta due frame e carica `nextScene`.
 - **Campi Inspector**:
-  - Regia, animati: `float depth` (0, metri), `roll` (0, gradi), `nose` (0, gradi, positivo = muso in basso), `sway` (0, metri), `shake` (0), `cabinLight` (1), `emergencyLight` (0), `daylight` (1), `cables` (4: tre principali e uno di sicurezza), `black` (0).
+  - Regia, animati: `float depth` (0, metri), `roll` (0, gradi), `nose` (0, gradi, positivo = muso in basso), `sway` (0, metri), `shake` (0), `cabinLight` (1), `emergencyLight` (0), `daylight` (1), `cables` (4: tre principali e uno di sicurezza), `black` (0), `contactRange` (0: contatto sul radar di BATHY in unità del radar, 0 = nessuno, da 88 in su fuori dal riquadro), `contactBearing` (0: gradi in senso orario dall'alto).
   - Vista: `DiverController diver`, `float restPitch` (-17), `float yawLimit` (20), `Vector2 pitchLimits` (-22, -6; negativo = in alto), `float shakePosition` (0.02), `shakeRotation` (1.6), `shakeFrequency` (14).
   - Abitacolo: `BathyScreen screen`, `Light cabin`, `Light emergency`, `Transform hangingTag` (resta a piombo).
   - Esterno: `DescentSnow snow`, `Transform exterior` (pivot inclinato), `TMP_Text[] markers` (segnali del cavo guida, riusati in ciclo), `float markerSpacing` (10), `Transform severedCable`, `float severedCableDepth` (1420), `Transform seabed`, `float seabedDepth` (2000), `Light surfaceLight`, `Camera view`, `Color surfaceWater`, `Color deepWater` (nebbia e sfondo).
@@ -142,17 +144,37 @@ flowchart TD
 - **API pubbliche**: `public void Move(Vector3 delta, float seconds)`: sposta la neve in spazio locale; con `seconds` 0 non fa nulla.
 
 ### BathyScreen
-- **Responsabilità e ciclo di vita**: schermo in world space sopra l'oblò. Versione di graybox: al posto del volto c'è il nome, radar e conto alla rovescia non ci sono.
-- **Campi Inspector**: `TMP_Text depthText`, `Image[] cableBars` (tre principali, poi sicurezza), `TMP_Text subtitle`, `GameObject skip`, `Image skipFill` (si allarga con `anchorMax.x`), `AudioSource voice`, `float voiceTail` (0.1 s: silenzio in coda ai file della voce).
+- **Responsabilità e ciclo di vita** (dal 2026-12-16, dal mockup approvato `UI/Mockup-BATHY.html` nel vault): schermo world space 960 x 544 sopra l'oblò, griglia a 12 colonne (margine 24, canalina 16, righe 304 e 176; il mockup ha 336 e 144, cambiate il 2026-12-16 perché dal sedile il testo era illeggibile). Volto (7 colonne) con il sottotitolo sotto, profondità (2 colonne, tutta altezza), radar (3 colonne) e cavi sotto. Solo ambra (1, 0.69, 0.25), linee divisorie a ambra x 0.48. Tutto in tempo scalato: col menu a `timeScale` 0 si ferma.
+  - Sottotitolo: VT323 52 (circa 35 px per em a 1080p dal sedile; a 30, come nel mockup, erano 20 e non si leggeva), centrato, tre righe per pagina (overflow `Page`): oltre, la battuta passa alla pagina successiva mentre si scrive. Si scrive col tempo della voce e un cursore a blocco 20 x 40 lampeggia dopo l'ultima lettera. Volto ridotto a 296.
+  - Profondità: numero in Jersey25 44; capsula che scende lungo la colonna 0-2000 m (DR-04 a 1200, fondale in fondo), tratteggio del percorso fatto, frecce di velocità (da 0.5, 6 e 12 m/s; con tre lampeggiano). La velocità è la pendenza della profondità, smussata; in pausa e ai salti di Timeline (oltre 100 m/s) non cambia.
+  - Radar: scansione a 90°/s; il contatto si accende al passaggio della scansione e sbiadisce fino a 0.12, con l'anello sotto 30 unità e onde nei primi `pingSeconds`.
+  - Cavi: tre principali e quello di sicurezza (più sottile, tratteggiato); un cavo che si tronca mentre si guarda lampeggia per `cutFlashSeconds`.
+  - Colpi: con `shake` della Regia da `knockShake` in su tutto il contenuto trema di 3 unità.
+- **Campi Inspector**: `BathyFace face`, `TMP_Text depthText`, `TMP_Text subtitle`, `Image caret`, `GameObject skip`, `Image skipFill` (si allarga con `anchorMax.x`), `AudioSource voice`, `float voiceTail` (0.1 s), `RectTransform content`, `float knockShake` (1). Profondità: `RectTransform depthColumn` (colonna senza margine, viewBox 90 x 380), `float seabedDepth` (2000), `Image depthTrail` (Filled verticale dall'alto), `RectTransform capsule` (frecce come figli), `Image[] speedArrows`, `Vector3 speedSteps` (0.5, 6, 12). Radar: `RectTransform radar` (viewBox 200 x 200), `RectTransform sweep`, `float sweepSpeed` (90), `Image blip`, `Image blipRing`, `Image ping`, `float pingSeconds` (3). Cavi: `Image[] cablesIntact`, `Image[] cablesCut` (tre principali, poi sicurezza), `float cutFlashSeconds` (1).
 - **API pubbliche**:
   - `public SubtitleLine Current { get; }`: battuta in onda, `null` se tace.
-  - `public void Say(SubtitleLine line, float time)`: chiamata a ogni frame dalla clip. La prima volta fa partire la voce (volume da `GameSettings.VoiceVolume`), poi scrive il testo seguendo il tempo della Timeline.
-  - `public void EndLine(SubtitleLine line)`, `public void Silence()`.
-  - `public void SetStatus(float depth, int cables)`, `public void ShowSkip(bool visible, float fill)`: il comando di salto prende il posto del sottotitolo.
+  - `public void Say(SubtitleLine line, BathyMood mood, float time)`: chiamata a ogni frame dalla clip. La prima volta fa partire la voce (volume da `GameSettings.VoiceVolume`) e cambia espressione, poi scrive il testo e muove la bocca seguendo il tempo della Timeline.
+  - `public void EndLine(SubtitleLine line)`, `public void Silence()`: chiudono la bocca, l'espressione resta.
+  - `public void SetStatus(float depth, int cables, float shake, float contactRange, float contactBearing)`: a ogni frame da `IntroDescent`.
+  - `public void ShowSkip(bool visible, float fill)`: il comando di salto prende il posto del sottotitolo.
+- **Riferimenti obbligatori**: tutti; se ne manca uno il componente lancia un'eccezione. Gli sprite hanno 12 unità di margine per lato per il bagliore (`SpritePad`, uguale a `PAD` dell'esportatore): i layer stanno stesi sul loro riquadro con offset -12/+12.
+
+### BathyFace
+- **Responsabilità e ciclo di vita**: volto nell'esagono Thaladyne, 320 x 320. Layer sovrapposti, tutti col viewBox 200 x 200 del mockup: cornice, sopracciglia, occhi, pupille, goccia, bocca, tre puntini. Parte in `Standby`; ogni battuta porta la sua espressione, che resta finché non parte la successiva.
+  - Bocca: all'inizio della battuta calcola l'inviluppo RMS della voce a 12 passi al secondo, normalizzato sul picco del file (`AudioClip.GetData`, servono clip `DecompressOnLoad`). Sotto 0.28 chiusa, sotto 0.6 mezza, sopra aperta. Non dipende dal volume della voce.
+  - Tra le battute ammicca ogni `blinkPeriod` per `blinkTime`, se l'espressione lo prevede.
+  - Movimenti: `Scan` (pupille avanti e indietro), `Jitter` (pupille che tremano), `Pulse` (occhi che pulsano dell'8%); `shake` sposta il volto di 3 unità a scatti di 0.06 s, `glitch` lo sposta e lo sbiadisce a scatti di 0.12 s (`CanvasGroup`).
+- **Enum**:
+  - `BathyMood`: `Standby`, `Neutral`, `Proud`, `Surprised`, `Computing`, `Tense`, `Worried`, `Scared`, `Affection`, `Broken`. È anche l'indice di `expressions`.
+  - `BathyEyeMotion`: `None`, `Scan`, `Jitter`, `Pulse`.
+- **`BathyExpression`** (struct serializzata): `Sprite eyes`, `Sprite pupils` (vuoto se non servono), `BathyEyeMotion motion`, `Sprite brows`, `bool sweat`, `bool computing` (puntini in sequenza), `bool blinks`, `bool shake`, `bool glitch`, `Sprite[] mouth` (chiusa, mezza, aperta).
+- **Campi Inspector**: `Image eyes`, `pupils`, `brows`, `sweat`, `mouth`, `Image[] dots`, `Sprite blink`, `BathyExpression[] expressions` (10, ordine di `BathyMood`), `float blinkPeriod` (4.3), `float blinkTime` (0.13), `float mouthRate` (12), `Vector2 mouthThresholds` (0.28, 0.6), `CanvasGroup group`.
+- **API pubbliche**: `public BathyMood Mood { get; }`; `public void Say(BathyMood next, AudioClip voice)`; `public void Talk(float time)` (a ogni frame, secondi dall'inizio del file); `public void Hush()`.
+- **Espressioni in `SCN_Intro`**: Standby occhi chiusi; Neutral occhi a barra, ammicca; Proud occhi a caret, sorriso largo; Surprised occhi tondi, bocca a O; Computing occhi a riquadro con pupille Scan e puntini; Tense occhi a barra, sorriso coi denti, goccia; Worried occhi a punto, sopracciglia in su, bocca in giù; Scared anelli con pupille Jitter, sopracciglia, bocca a zigzag, trema; Affection cuori che pulsano; Broken occhi a X, sfarfalla.
 
 ### BathyLineTrack, BathyLineClip
 - `BathyLineTrack`: `TrackAsset` legato a un `BathyScreen`. Nessun mixer: le battute non si sovrappongono mai.
-- `BathyLineClip`: `SubtitleLine line`; la durata predefinita della clip è quella della voce. `BathyLineBehaviour`, nello stesso file, chiama `Say` a ogni frame ed `EndLine` quando la clip finisce. È l'unica fonte di voce e testo: non serve una traccia audio.
+- `BathyLineClip`: `SubtitleLine line`, `BathyMood mood` (default `Neutral`, dal 2026-12-16: espressione di BATHY per la battuta); la durata predefinita della clip è quella della voce. `BathyLineBehaviour`, nello stesso file, chiama `Say` a ogni frame ed `EndLine` quando la clip finisce. È l'unica fonte di voce e testo: non serve una traccia audio.
 
 ### SubtitleLine
 - **Responsabilità e ciclo di vita**:
@@ -226,14 +248,20 @@ flowchart TD
 
 ## Setup in Unity
 - **`SCN_Intro` (graybox, 2026-12-15)**:
-  - `Intro`: `PlayableDirector` (`Intro_Descent.playable`, 212 s, GameTime: il menu a `timeScale` 0 lo ferma), `Animator`, `IntroDescent`. Tracce: «Regia» (`Intro_Descent.anim`, le curve dei campi) e «BATHY» (23 clip).
-  - `Intro_Cabin`: luce di cabina, luce d'emergenza, cartellino appeso, `BathyScreen` nell'incasso 16:9 di `MSH_Hatch_Latch`.
+  - `Intro`: `PlayableDirector` (`Intro_Descent.playable`, 212 s, GameTime: il menu a `timeScale` 0 lo ferma), `Animator`, `IntroDescent`. Tracce: «Regia» (`Intro_Descent.anim`, le curve dei campi), «BATHY» (23 clip; dal 2026-12-15 BATHY_01 a 5 s e BATHY_02 a 14.2 s) e «Suoni 1»-«Suoni 8» (audio 2D senza binding, clip mai sovrapposte nella stessa traccia).
+  - Suoni (2026-12-15, mix provvisorio approvato da Manu come base): 24 WAV in `Assets/_Project/Assets/Audio/Intro/`, generati fuori dal repo da `Desktop/Deeplonauts/Audio/intro_sfx.py` (sorgenti Pixabay e crediti in `Audio/Intro/Source`). Il livello è già nel file, il volume di clip fa solo i ritocchi (massimo 1). Fondi in loop: `AMB_Intro_Cabin` 0-132.05 s (muore con la luce principale), `AMB_Intro_Outside` 0-150 s, `SFX_Cable_Tense` 133-149.5 s e 153-200 s, `SFX_Alarm` 153-200 s, `SFX_Thrusters` 186-200 s. Eventi: sgancio 14 s, scricchiolii, colpi `SFX_Hull_Hit_1..4` sui picchi di `shake` (88, 109-113, 132, 150, 186 s), cavi 113, 113.6, 132, 150 s, Magnapinna lontano 102 s e vicino 146-150 s (troncato dal tonfo), schianto 200 s, fischio dalle orecchie 200.6 s. Fra 150 e 153 s nessun fondo.
+  - Partenza (2026-12-15, richiesta di Manu): la capsula parte ferma, agganciata a 150 m. `depth` 150 fino a 14.5 s, accelera fino a 26 s (203 m), poi 9.29 m/s fino a 1188 m a 132 s; `daylight` 0.55 fino a 14.5 s; `shake` 0.03 da agganciata, scossone 0.7 a 14.05 s, 0.12 da 26 s; `sway` 0.25 allo sgancio. BATHY_02: «Docking clamps released. Descent initiated…» (voce rigenerata col preset `bathy`).
+  - Luci rosse: `emergencyLight` 1 da 132.9 s; da 153 s sfarfalla a tempo con `SFX_Alarm` (ciclo 3.7 s: acceso 1.8 s con due guizzi in apertura, poi 0.2).
+  - `Intro_Cabin`: luce di cabina, luce d'emergenza, cartellino appeso, `BathyScreen` nell'incasso 16:9 di `MSH_Hatch_Latch` (960 x 544, scala 0.0003917: 0.376 m di larghezza). Figli: `Background`, `Content` con `FaceCell/Face` (`BathyFace`, `CanvasGroup`), `SubtitleCell` (`Subtitle` con `Caret`, `Skip`), `DepthCell` (`Depth`, `Column` con `Capsule`), `RadarCell/Radar` (`SweepMask` con `RectMask2D` attorno alla scia), `CablesCell/Cables`.
+  - Stati delle 23 clip «BATHY» come nella tabella del mockup: 01, 02, 05 Neutral; 03, 04, 06 Proud; 07 Surprised; 08, 18 Computing; 09, 10, 12, 14 Tense; 11, 13, 16 Worried; 15, 17, 19, 20, 21 Scared; 22 Affection; 23 Broken.
+  - Contatto Magnapinna in `Intro_Descent.anim` (`contactRange`, `contactBearing`): da 70 s a 86 unità e 300°, si avvicina fino a 22 a 97 s, oscilla vicino fino a 101 s, si allontana fino a 96 a 114 s, poi 0.
   - `Intro_Exterior`: `Tilt` (cavo guida, 5 segnali, cavo tranciato, fondale), `MarineSnow`, `Headlight`, `SurfaceLight`. Nebbia esponenziale 0.02.
   - Fondale `Tilt/Seabed` (2026-12-16): `Ground` (piano 160 x 160 m) con `MeshCollider`, `GroundMaterialPublisher` e `M_Intro_Seafloor_Mud` (copia di `M_Seafloor_Mud` con `_Brightness` 0.35: con 1 il faro a 2000 cd lo brucia). 44 rocce dai prefab del gameplay (`SM_SmallRock`, `SM_PillowSlope`, `SM_MediumRock`, `SM_LargeRock`, `SM_Slope` in `Prefabs/Rocks`), con `GroundBlendProbe`: si fondono col fango come in gioco. World UV: durante un'inclinazione a fondale in vista la texture scorre di poco.
   - `Intro_PostFX`: `VP_Base_Helmet` (0) e `VP_Style_Analog` (10). `Intro_Blackout`: nero a schermo intero.
   - Player seduto: occhio a (0, 1.325, 0.145), yaw 180, `CharacterController` spento, `lockMovement` vero. Spenti ossigeno, stress, idrofono, idropropulsori, mani, torcia e bolle del respiro (la cabina è asciutta). `HelmetVisualPivot` z 0.168 invece di 0.238: senza, la cornice del casco copre lo schermo di BATHY.
   - Il vetro dell'oblò è nascosto: il materiale attuale è opaco.
-- **Cambiare i tempi**: spostare le clip sulla traccia «BATHY» e le chiavi in `Intro_Descent.anim`. La profondità a fine discesa deve coincidere con `seabedDepth`.
+- **Cambiare i tempi**: spostare le clip sulla traccia «BATHY» e le chiavi in `Intro_Descent.anim` (anche quelle del contatto radar).
+- **Cambiare la grafica di BATHY**: modificare il mockup nel vault, poi `python Assets/_Project/Code/Editor/Bathy/export_bathy_sprites.py` (usa Chrome di sistema tramite Playwright) e reimportare. I nomi dei file non cambiano, quindi i riferimenti in scena restano. La profondità a fine discesa deve coincidere con `seabedDepth`.
 - **Rig Regia Cinematica (Cinemachine 2.10.7)**:
   - GameObject `Prologue_IntroCamera` (figlio di `01_CrashElevator`), dotato di `CinemachineVirtualCamera` (Priority = 0, FOV = 32.9, NearClip = 0.14, FarClip = 800) e `Animator`.
   - Animazione `IntroCam_Animation.anim` (durata 78 secondi) che guida posizione e rotazione attraverso i 7 beat narrativi e si allinea alla posizione e rotazione world di `PlayerCameraRoot` (`PlayerFollowCamera`).
@@ -265,7 +293,9 @@ Le note sotto sulla timeline intro descrivono la configurazione del 2026-09-13 e
 - Integrazione di eventi sonori FMOD o Unity AudioSource direttamente sui marker dei beat.
 
 ## Limiti e problemi noti
-- **Pianificato (2026-12-15), non implementato in `SCN_Intro`**: schermo definitivo di BATHY (volto, radar, conto alla rovescia), suoni della capsula e verso della Magnapinna, fondale e luci definitivi, vetro dell'oblò, menu principale spostato in questa scena. Storyboard nel vault, `Storyboard-Intro.md` nella cartella Deeplonauts.
+- Schermo di BATHY (2026-12-16): niente scanline né vignettatura del mockup sullo schermo (resta il post-processing analogico della scena); il testo che si scrive non si ricentra mentre cresce come nel mockup, perché TMP impagina la battuta intera; il volto resta in `Standby` fino alla prima battuta (nel mockup passa a neutro a 4 s); i colpi della Regia (88, 112-113, 132, 150, 186-200 s) non coincidono con quelli del mockup (97-101 s), lo schermo segue la Regia.
+- Suoni provvisori (2026-12-15): mancano acqua che corre sullo scafo, sabbia vera, jingle di BATHY, argano e verso dell'epilogo; le eliche sono un ronzio di sottomarino rallentato. Se cambia un tempo della Regia, i suoni vanno spostati a mano nelle tracce «Suoni».
+- **Pianificato (2026-12-15), non implementato in `SCN_Intro`**: fondale e luci definitivi, vetro dell'oblò, menu principale spostato in questa scena. Storyboard nel vault, `Storyboard-Intro.md` nella cartella Deeplonauts.
 - La scritta «Hold SPACE to skip» è fissa in inglese nella scena: va localizzata con lo schermo definitivo.
 - `SCN_Intro` è spenta in Build Settings: in una build la discesa non si raggiunge ancora.
 - Il fondale si riconosce da circa 3:16 (3:14 nello storyboard): a 3:14 mancano 60 m e il faro non ci arriva.
@@ -276,7 +306,15 @@ Le note sotto sulla timeline intro descrivono la configurazione del 2026-09-13 e
 - **Pausa Director**: Durante `director.Pause()`, il cancello mantiene lo stato bloccato finché non viene invocato esplicitamente `director.Stop()`.
 
 ## Verifica
+Il 2026-12-16 su `SCN_Intro`, schermo di BATHY (Unity 6000.3.19f1, Play Mode, `IntroProbe` modalità `bathy`: camera ortografica davanti allo schermo, 10 quadri):
+- 0 errori di compilazione, 0 falliti, nessun errore in console;
+- espressioni giuste per battuta a 12, 30, 72, 79, 99, 114.5, 119, 168, 199, 206 s (Neutral, Proud, Surprised, Computing, Tense, Tense tra le battute, Worried, Scared, Affection, Broken); bocche aperte durante la voce;
+- profondità, capsula e frecce coerenti (108 m a 12 s, 2000 m a 206 s); contatto con onde a 72 s e anello vicino a 99 s; cavi tagliati 2 a 119 s e 4 a 168 s;
+- larghezza del sottotitolo come nel mockup, ma dal sedile illeggibile (Manu, screenshot in gioco): portato a VT323 52, 35 px per em a 1080p; con 52 le 23 battute stanno al massimo in 2 pagine da 3 righe, in inglese e in italiano (controllo da editor con le due tabelle);
+- non verificati: lampeggio del cavo appena tranciato e tremito ai colpi (servono più fotogrammi di fila), ammiccare, sottotitoli italiani, vista dal sedile con il post-processing.
+
 Il 2026-12-15 su `SCN_Intro` (Unity 6000.3.19f1, Play Mode, prova automatica `Assets/_TempProbe/IntroProbe.cs` con tastiera e mouse simulati):
+- 2026-12-15, probe `audio` in Play: 8 uscite audio della Timeline; profondità 150 m fino a 14 s, scossone 0.30 a 14 s, 155 m a 18 s, 203.8 m a 26 s, 259.6 m a 32 s; BATHY_01, 02 e 03 in ordine senza sovrapposizioni; 0 falliti, console vuota. Giro standard del probe: tutti ok, 1188 m a 138 s, 2000 m al nero. Non verificati in Play: ascolto del mix e luci rosse a tempo con l'allarme (i tempi coincidono per costruzione).
 - discesa intera in tempo reale: 23 battute su 23 senza sovrapposizioni, nero a 200 s a 2000 m, 212.3 s in tutto, ossigeno fermo a 400, nessun errore in console, frame peggiore 57 ms in Editor;
 - discesa ferma a menu aperto e da zero con New game; visuale chiusa fra yaw 160 e 200 e pitch -22 e -6; pausa e ripresa con voce e Timeline allineate;
 - comando di salto nascosto col mouse, visibile dopo un tasto, annullato al rilascio; Spazio tenuto carica `SCN_Gameplay`, che parte a nero, senza menu, e si sveglia;

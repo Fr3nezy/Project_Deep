@@ -36,6 +36,10 @@ namespace Deeploration.Prologue
         [Tooltip("Cavi integri: tre principali e uno di sicurezza.")]
         [SerializeField] private float cables = 4f;
         [SerializeField] private float black;
+        [Tooltip("Contatto sul radar di BATHY: distanza in unità del radar (0 = nessuno, oltre 88 fuori dal riquadro).")]
+        [SerializeField] private float contactRange;
+        [Tooltip("Rilevamento del contatto, gradi in senso orario dall'alto.")]
+        [SerializeField] private float contactBearing;
 
         [Header("Vista dal sedile")]
         [SerializeField] private DiverController diver;
@@ -136,7 +140,7 @@ namespace Deeploration.Prologue
         private void LateUpdate()
         {
             blackout.alpha = leaving ? 1f : black;
-            screen.SetStatus(depth, Mathf.RoundToInt(cables));
+            screen.SetStatus(depth, Mathf.RoundToInt(cables), shake, contactRange, contactBearing);
 
             // Su per chi sta fuori, visto da una capsula inclinata.
             Quaternion outside = Quaternion.Euler(nose, 0f, roll);

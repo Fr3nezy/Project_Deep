@@ -1,6 +1,6 @@
 id,file,duration,preset,lang,room,variant,text
 BATHY_01,Assets/_Project/Assets/Audio/VO/BATHY\BATHY_01.wav,8.08,bathy,en,cabina,bathy,"Good morning, diver. I am BATHY, your descent system. Welcome to maintenance expedition M-93."
-BATHY_02,Assets/_Project/Assets/Audio/VO/BATHY\BATHY_02.wav,9.51,bathy,en,cabina,bathy,"Destination: station DR-04, twelve hundred meters. Estimated descent: two minutes and thirteen seconds."
+BATHY_02,Assets/_Project/Assets/Audio/VO/BATHY\BATHY_02.wav,11.83,bathy,en,cabina,bathy,"Docking clamps released. Descent initiated. Destination: station DR-04, twelve hundred meters, in one minute and fifty-seven seconds."
 BATHY_03,Assets/_Project/Assets/Audio/VO/BATHY\BATHY_03.wav,4.91,bathy,en,cabina,bathy,"Thaladyne. We go deeper, so our shareholders don't have to."
 BATHY_04,Assets/_Project/Assets/Audio/VO/BATHY\BATHY_04.wav,4.82,bathy,en,cabina,bathy,This capsule is built from the finest materials approved by the budget.
 BATHY_05,Assets/_Project/Assets/Audio/VO/BATHY\BATHY_05.wav,7.03,bathy,en,cabina,bathy,You may notice the light fading. This is normal. Daylight is not included in your contract.

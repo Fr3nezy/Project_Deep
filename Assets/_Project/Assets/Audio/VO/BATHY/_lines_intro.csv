@@ -1,6 +1,6 @@
 id,text,spoken,preset
 BATHY_01,"Good morning, diver. I am BATHY, your descent system. Welcome to maintenance expedition M-93.",,bathy
-BATHY_02,"Destination: station DR-04, twelve hundred meters. Estimated descent: two minutes and thirteen seconds.",,bathy
+BATHY_02,"Docking clamps released. Descent initiated. Destination: station DR-04, twelve hundred meters, in one minute and fifty-seven seconds.",,bathy
 BATHY_03,"Thaladyne. We go deeper, so our shareholders don't have to.",,bathy
 BATHY_04,This capsule is built from the finest materials approved by the budget.,,bathy
 BATHY_05,You may notice the light fading. This is normal. Daylight is not included in your contract.,,bathy

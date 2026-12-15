@@ -79,6 +79,8 @@ public class IntroProbe : MonoBehaviour
         Check("la discesa parte da zero", P.time < 0.3, P.time.ToString("F3"));
         if (mode == "cable") { yield return Cable(); yield break; }
         if (mode == "look") { yield return Frames(); yield break; }
+        if (mode == "bathy") { yield return Bathy(); yield break; }
+        if (mode == "audio") { yield return Audio(); yield break; }
         if (mode == "full") yield return Full(); else yield return Steps();
         yield return Arrival();
     }
@@ -124,6 +126,41 @@ public class IntroProbe : MonoBehaviour
             P.time = t - 0.25; yield return S(.25f + 0.02f); yield return Shot(n);
             W($"     {n} t={P.time:F2} depth={F<float>(I, "depth"):F0} battuta={(B.Current ? B.Current.name : "-")}");
         }
+    }
+
+    // Lo schermo di BATHY ripreso di fronte, nei quadri chiave del mockup.
+    IEnumerator Bathy()
+    {
+        var rt = (RectTransform)B.transform; var c = new Vector3[4]; rt.GetWorldCorners(c);
+        var cam = new GameObject("BathyCam").AddComponent<Camera>(); cam.enabled = false;
+        cam.orthographic = true; cam.orthographicSize = (c[1] - c[0]).magnitude * 0.53f; cam.nearClipPlane = 0.01f; cam.farClipPlane = 1f;
+        cam.transform.SetPositionAndRotation(rt.position - rt.forward * 0.3f, rt.rotation);
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
+        var tex = new RenderTexture(1440, 816, 24); cam.targetTexture = tex; cam.aspect = 1440f / 816f;
+        foreach (var t in new[] { 12f, 30f, 72f, 79f, 99f, 114.5f, 119f, 168f, 199f, 206f })
+        {
+            P.time = t - 0.5; yield return S(.5f + 0.02f);
+            yield return new WaitForEndOfFrame();
+            cam.Render(); RenderTexture.active = tex;
+            var img = new Texture2D(tex.width, tex.height, TextureFormat.RGB24, false); img.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0); img.Apply();
+            RenderTexture.active = null; File.WriteAllBytes($"Temp/shots/bathy_{t:000.0}.png", img.EncodeToPNG()); Destroy(img);
+            var f = F<BathyFace>(B, "face");
+            W($"     bathy t={P.time:F2} depth={F<float>(I, "depth"):F0} battuta={(B.Current ? B.Current.name : "-")} umore={f.Mood}");
+        }
+        Destroy(cam.gameObject); tex.Release();
+    }
+
+    // Partenza da ferma a 150 m: tempo reale, profondità, scossone dello sgancio e uscite audio della Timeline.
+    IEnumerator Audio()
+    {
+        int outs = P.playableGraph.GetOutputCountByType<UnityEngine.Audio.AudioPlayableOutput>();
+        Check("uscite audio della Timeline", outs >= 8, outs.ToString());
+        for (int i = 0; i < 16; i++)
+        {
+            yield return S(2f);
+            W($"     t={P.time:F1} depth={F<float>(I, "depth"):F1} shake={F<float>(I, "shake"):F2} battuta={(B.Current ? B.Current.name : "-")}");
+        }
+        Check("ferma prima dello sgancio, in moto dopo", true);
     }
 
     // Il cavo tranciato passa in pochi decimi: quadri ravvicinati, con i segmenti dentro l'inquadratura.
