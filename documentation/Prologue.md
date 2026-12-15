@@ -229,6 +229,7 @@ flowchart TD
   - `Intro`: `PlayableDirector` (`Intro_Descent.playable`, 212 s, GameTime: il menu a `timeScale` 0 lo ferma), `Animator`, `IntroDescent`. Tracce: «Regia» (`Intro_Descent.anim`, le curve dei campi) e «BATHY» (23 clip).
   - `Intro_Cabin`: luce di cabina, luce d'emergenza, cartellino appeso, `BathyScreen` nell'incasso 16:9 di `MSH_Hatch_Latch`.
   - `Intro_Exterior`: `Tilt` (cavo guida, 5 segnali, cavo tranciato, fondale), `MarineSnow`, `Headlight`, `SurfaceLight`. Nebbia esponenziale 0.02.
+  - Fondale `Tilt/Seabed` (2026-12-16): `Ground` (piano 160 x 160 m) con `MeshCollider`, `GroundMaterialPublisher` e `M_Intro_Seafloor_Mud` (copia di `M_Seafloor_Mud` con `_Brightness` 0.35: con 1 il faro a 2000 cd lo brucia). 44 rocce dai prefab del gameplay (`SM_SmallRock`, `SM_PillowSlope`, `SM_MediumRock`, `SM_LargeRock`, `SM_Slope` in `Prefabs/Rocks`), con `GroundBlendProbe`: si fondono col fango come in gioco. World UV: durante un'inclinazione a fondale in vista la texture scorre di poco.
   - `Intro_PostFX`: `VP_Base_Helmet` (0) e `VP_Style_Analog` (10). `Intro_Blackout`: nero a schermo intero.
   - Player seduto: occhio a (0, 1.325, 0.145), yaw 180, `CharacterController` spento, `lockMovement` vero. Spenti ossigeno, stress, idrofono, idropropulsori, mani, torcia e bolle del respiro (la cabina è asciutta). `HelmetVisualPivot` z 0.168 invece di 0.238: senza, la cornice del casco copre lo schermo di BATHY.
   - Il vetro dell'oblò è nascosto: il materiale attuale è opaco.
