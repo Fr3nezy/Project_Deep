@@ -14,7 +14,7 @@ Stato:
 - **Implementato e verificato (2026-12-10):** script, 35 FBX esportati e importati, materiali rimappati, Mesh LOD, UV2, collider controllati con capsule di prova.
 - **Implementato e controllato a vista (2026-12-10/11):** prima postazione composta, `PF_KA_Postazione_RedLight` in Z0 al posto del graybox della red light.
 - **Implementato (2026-12-11), prima passata da rifinire da Manu:** `PF_KA_Postazione_O2` attorno a O₂ e power station di Z0.
-- **Implementato e verificato nelle posizioni (2026-12-15), non provato in Play:** `PF_KA_Hub`, avamposto T-01 di Z1 Center con console, dressing e collider a mesh.
+- **Implementato, posizioni verificate (2026-12-15), NON giocabile:** `PF_KA_Hub`, avamposto T-01 di Z1 Center con console, dressing e collider a mesh. Il diver non entra: la porta ha 2.08 m di luce libera e il `CharacterController` del diver è alto 2 m (skin compresa resta bloccato a z locale −2.96, prova con un `CharacterController` r 0.5 h 2 spinto dalla porta su tre corsie).
 - **Pianificato:** allineamento dei modificatori delle istanze al pezzo del kit, dopo il quale si rilancia il batch.
 
 ## File e componenti
@@ -182,6 +182,7 @@ Un assembly **nuovo** produce un FBX nuovo, che va impostato allo stesso modo: d
 - Il box unico dei container blocca anche i vani grigliati: va bene finché il diver non deve entrarci.
 - Con la modalità a pezzi, 2 box della T-04 escono fino a 2 cm dal bounding box della mesh: sono gli spessori minimi e gli arrotondamenti dei bounds.
 - `OUT_DIR` è assoluto.
+- **Porta dell'avamposto troppo bassa:** 2.08 m dal pavimento (+0.4) all'architrave, larga 1.64 m. Il diver (h 2, r 0.5) non passa. Va alzata in `Props.blend` (pezzo porta KH) o va rivista l'altezza del diver.
 - `SM_KA_Avamposto_T01_low` in Unity ha 5 materiali, l'export ne elencava 6 (`MTL_TrimE` in più): probabilmente uno slot senza facce. Da controllare se manca un pezzo di trim E.
 - Il fondale sotto l'avamposto varia di circa 1.7 m: il lato basso delle lastre resta sollevato fino a 1.3 m. Va riempito in MapBlocking (Blender) o spostato l'hub.
 - Lo scatter (`World/Scatter/ScatterGenerated_Map`) mette penne di mare e spugne dentro l'avamposto: va escluso l'ingombro dell'hub e rigenerato.
