@@ -19,7 +19,7 @@ RENAME = {}                                  # nome della collezione in Blender 
 EXCLUDE = {"KA_Hub",                         # kit degli hub, non un assembly
            "KA_Carrello",                    # parti mobili composte in Unity
            "KA_Hub_FondazioneCementata"}     # sottocollezione del kit KA_Hub, non usata
-PIECES = {"KA_T04"}                          # un box per pezzo (il diver entra sotto la tettoia)
+PIECES = {"KA_T04", "KA_Centrale_Z2"}        # un box per pezzo (il diver entra sotto la tettoia)
 NO_COLLIDER = {"KA_Avamposto_T01"}           # niente UBX_: MeshCollider sul prefab in Unity (il diver entra)
 MIN_HALF = 0.005                             # spessore minimo dei box su pezzi piatti
 

@@ -63,7 +63,7 @@ Unity: ModelImporter (remap su Models/Trims, Mesh LOD, UV2) + ColliderPrefixPost
 | `OUT_DIR` | `str` | `Z:\_PROJECTS\Unity\Project_Deep\Assets\_Project\Assets\Models\Assembly` | Cartella degli FBX (percorso assoluto, `shortcut:` nel codice). |
 | `RENAME` | `dict` | `{}` | Nome della collezione → nome dell'FBX, se diverso. Vuoto dal 2026-12-10, quando la T-04 è diventata `KA_T04`. |
 | `EXCLUDE` | `set` | `{"KA_Hub", "KA_Carrello", "KA_Hub_FondazioneCementata"}` | `KA_Hub` è il kit degli hub, non un assembly; `KA_Carrello` ha parti mobili composte in Unity; `KA_Hub_FondazioneCementata` è una sottocollezione del kit hub non usata (lo script prende anche le sottocollezioni, quindi va esclusa per nome). |
-| `PIECES` | `set` | `{"KA_T04"}` | Collezioni con un collider per pezzo (il diver entra sotto la tettoia). |
+| `PIECES` | `set` | `{"KA_T04", "KA_Centrale_Z2"}` | Collezioni con un collider per pezzo (il diver entra sotto la tettoia). |
 | `NO_COLLIDER` | `set` | `{"KA_Avamposto_T01"}` | Collezioni esportate senza `UBX_`: il collider si fa in Unity. |
 | `MIN_HALF` | `float` | `0.005` | Mezzo spessore minimo (m) dei box sui pezzi piatti. |
 
@@ -116,6 +116,17 @@ Il basamento (`KA_Basamento_T04`, 2026-12-11) sono 12 lastre forate spesse 0.197
 
 `KA_Serbatoio_Sferico.ly` in `LY_Hub` punta a una collezione vuota: il serbatoio sferico sta dentro `KA_Avamposto_T01`. Verifica: centro dei renderer di ogni figlio nello spazio del prefab uguale al layout Blender (scarto sotto 1 cm).
 
+**`PF_KA_Centrale_Z2`** (2026-12-15, layout `LY_Centrale_Z2`, radice `Centrale_Z2` in Blender a (130, 0, 0)): centrale della cava di Z2 (opzione A di `Flusso-Slice.md`), in scena in `Zones/Z2_Viperfish/Z3_Puzzle` a (52.7, −22.25, −156.6), yaw −29°, al posto di `World/MapBlocking/BLK_Centrale` (disattivato). `KA_Centrale_Z2` sono 48 pezzi separati, copie dei pezzi del kit con i loro modificatori (modificabili da Manu, non un'istanza): 2 `KH_Fondazione_Bordo_400x200` (piastra 4 × 4 m, piano a 0.4), i 36 pezzi del telaio `KA_T04`, 2 `KG_Generatore`, `KE_V12_QuadroElettrico` con anta, `KE_Armadietto`, scarico `KC_Tubo_D25_200` + `KC_Flangia_Cieca_D25`, 2 `KS_Testa_Luce_Lavoro` sul tetto, monitor `KE_V10_MonitorStaffa.i` con la faccia grande spostata nella riserva nera di `T_S` (u 0.72–0.88, v 0.04–0.07). Export: `SM_KA_Centrale_Z2_low`, 11268 tris, `MTL_TrimA/B/C/E/Schermi`, 48 `UBX_` (modalità a pezzi). Il fondale sotto l'ingombro varia da −22.31 a −22.11.
+
+| Figlio | Locale Unity | Da Blender |
+|---|---|---|
+| `SM_KA_Centrale_Z2_low` | (0, 0, 0), rot (270.02, 0, 0) | `KA_Centrale_Z2.ly` |
+| `Anchor_PowerStation_1` | (1.143, 0.5, 1.338), yaw 0 | `PowerStation_1.ly` (−1.143, −1.338, 0.5) |
+| `Anchor_PowerStation_2` | (0.203, 0.5, 1.337), yaw 0 | `PowerStation_2.ly` (−0.203, −1.337, 0.5) |
+| `Anchor_Screen` | (−0.963, 1.278, 0.946), yaw 162 | empty `Centrale_ScreenCenter` (0.963, −0.946, 1.278), faccia 0.678 × 0.349 |
+
+In scena (sotto `Centrale_Socket`): `PowerStation_1/2` sugli ancoraggi con `GroundSnap` spento (altrimenti scendono sotto la piastra); `GeneratorScreen` su `Anchor_Screen`, scala 0.79 rispetto al genitore, `Housing` spento; `Beacon_Unpowered` (con `BeaconLight` e `BeaconBulb`) nella testa luce sinistra, locale (2, 3.62, 1.2), `CentraleOnlineLight` nella destra (−2, 3.62, 1.2); `Comms_Z2/Comms_Generator` al centro, locale (0, 1.2, 0). Scatter da togliere dalla maschera: `SM_SmallRock_low` (53.5, −22.2, −158.9) e `SM_SeaPen_B` (56, −160.3) sul bordo della piastra.
+
 **`PF_KA_Postazione_O2`** (2026-12-11, layout `LY_Postazione_O2`, radice in Blender a (2, 38, 0)). Qui la radice del prefab coincide con la radice di `Chiusa1_Puzzle/O2Station` (posizione e yaw), così la stazione non si sposta; nel layout `O2Station` e `PowerStation` (collezioni di `30_Unici`, origine 0) sono istanze di riferimento, non esportate da qui.
 
 | Figlio | Locale Unity | Da Blender |
@@ -146,7 +157,7 @@ Un assembly **nuovo** produce un FBX nuovo, che va impostato allo stesso modo: d
 
 ## Configurazione verificata in prefab e scene
 
-`PF_KA_Postazione_RedLight` usa `SM_KA_T04_low`, `SM_KA_Basamento_T04_low`, `SM_KA_Pedana_T04_low`, `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` e `SM_KA_Monitor_91x55_Vuoto_low` (vedi «Postazioni composte»). `PF_KA_Postazione_O2` usa `SM_KA_Basamento_O2_low`, `SM_KA_Crate_100_low` e `SM_KA_GruppoBombola_low`. `PF_KA_Hub` usa avamposto, console, rack, armadio ventole (2), casse 100 e 200 e il container grande con bombole e carico; `PF_KA_Cartello_F_Hub` usa `SM_KA_Cartello_F_low` (vedi [Environment.md](Environment.md)). Gli altri FBX non sono ancora in scena.
+`PF_KA_Postazione_RedLight` usa `SM_KA_T04_low`, `SM_KA_Basamento_T04_low`, `SM_KA_Pedana_T04_low`, `SM_KA_Crate_100_low`, `SM_KA_Crate_200_low` e `SM_KA_Monitor_91x55_Vuoto_low` (vedi «Postazioni composte»). `PF_KA_Postazione_O2` usa `SM_KA_Basamento_O2_low`, `SM_KA_Crate_100_low` e `SM_KA_GruppoBombola_low`. `PF_KA_Hub` usa avamposto, console, rack, armadio ventole (2), casse 100 e 200 e il container grande con bombole e carico; `PF_KA_Centrale_Z2` usa `SM_KA_Centrale_Z2_low`; `PF_KA_Luce_Lavoro` usa `SM_KA_Luce_Lavoro_low`; `PF_KA_Cartello_F_Hub` usa `SM_KA_Cartello_F_low` (vedi [Environment.md](Environment.md)). Gli altri FBX non sono ancora in scena.
 
 | FBX | Pezzi | Tris | Collider |
 |---|---|---|---|
