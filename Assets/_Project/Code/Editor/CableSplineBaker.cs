@@ -5,15 +5,18 @@ using UnityEngine.Splines;
 
 namespace Deeplonauts.EditorTools
 {
-    // Piega il pezzo KS_Cavo_Terra lungo la spline selezionata e lo cuoce in una mesh statica unica:
-    // niente fessure sulle curve (i pezzi dritti di SplineInstantiate si aprivano) e il cavo segue il fondale.
+    // Piega un pezzo del kit (cavo a terra, binario) lungo la spline selezionata e lo cuoce in una mesh statica unica:
+    // niente fessure sulle curve (i pezzi dritti di SplineInstantiate si aprivano) e il pezzo segue il fondale.
     public static class CableSplineBaker
     {
         const string PiecePrefab = "Assets/_Project/Prefabs/Environment/PF_KS_Cavo_Terra.prefab";
+        const string RailPrefab = "Assets/_Project/Prefabs/Environment/PF_KG_Binario.prefab";
+        const float RailSmooth = 1.5f;         // il binario è rigido: quota del fondale mediata su 1.5 m
         const string OutDir = "Assets/_Project/Assets/Models/Generated";
         const string GroundPrefix = "Cliff";   // solo il fondale: rocce e prop non sollevano il cavo
         const float Step = 0.05f;              // passo dei campioni della linea centrale, m
         const string MeshChild = "CableMesh";
+        const string RailChild = "RailMesh";
 
         [MenuItem("Deeplonauts/Cavo/Cuoci cavo lungo la spline selezionata")]
         static void BakeSelected()
@@ -24,24 +27,38 @@ namespace Deeplonauts.EditorTools
         }
 
         [MenuItem("Deeplonauts/Cavo/Cuoci cavo lungo la spline selezionata", true)]
+        [MenuItem("Deeplonauts/Cavo/Cuoci binario lungo la spline selezionata", true)]
         static bool BakeSelectedValid() =>
             Selection.activeGameObject != null && Selection.activeGameObject.GetComponent<SplineContainer>() != null;
 
-        public static Mesh Bake(SplineContainer sc)
+        [MenuItem("Deeplonauts/Cavo/Cuoci binario lungo la spline selezionata")]
+        static void BakeRailSelected()
         {
-            var pf = AssetDatabase.LoadAssetAtPath<GameObject>(PiecePrefab);
+            var sc = Selection.activeGameObject.GetComponent<SplineContainer>();
+            var mesh = BakeRail(sc);
+            Debug.Log($"CableSplineBaker: {sc.name} → {AssetDatabase.GetAssetPath(mesh)}, {mesh.vertexCount} vertici");
+        }
+
+        public static Mesh Bake(SplineContainer sc) => Bake(sc, PiecePrefab, 0f, true, "Cable", MeshChild);
+        public static Mesh BakeRail(SplineContainer sc) => Bake(sc, RailPrefab, RailSmooth, false, "Rail", RailChild);
+
+        // piecePrefab: pezzo con l'asse lungo +Z e sezione centrata in X. smooth: finestra in metri della media
+        // della quota del fondale (0 = segue ogni campione). endCapsOnly: tiene le facce lungo l'asse solo ai capi.
+        public static Mesh Bake(SplineContainer sc, string piecePrefab, float smooth, bool endCapsOnly, string prefix, string childName)
+        {
+            var pf = AssetDatabase.LoadAssetAtPath<GameObject>(piecePrefab);
             var mf = pf.GetComponentInChildren<MeshFilter>();
             var src = mf.sharedMesh;
             // spazio del prefab: asse lungo +Z centrato sull'origine, sezione in XY
             var toPiece = pf.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
             var pv = src.vertices; var pn = src.normals;
-            float zMin = float.MaxValue, zMax = float.MinValue, radius = 0f;
+            float zMin = float.MaxValue, zMax = float.MinValue, yMin = float.MaxValue;
             for (int i = 0; i < pv.Length; i++)
             {
                 pv[i] = toPiece.MultiplyPoint3x4(pv[i]);
                 pn[i] = toPiece.MultiplyVector(pn[i]).normalized;
                 zMin = Mathf.Min(zMin, pv[i].z); zMax = Mathf.Max(zMax, pv[i].z);
-                radius = Mathf.Max(radius, new Vector2(pv[i].x, pv[i].y).magnitude);
+                yMin = Mathf.Min(yMin, pv[i].y);
             }
             float pieceLen = zMax - zMin;
             // tappi (normale lungo l'asse) solo ai due capi del cavo: fra pezzi contigui sarebbero facce nascoste
@@ -51,7 +68,7 @@ namespace Deeplonauts.EditorTools
             for (int i = 0; i < st.Length; i += 3)
             {
                 var n = Vector3.Cross(pv[st[i + 1]] - pv[st[i]], pv[st[i + 2]] - pv[st[i]]).normalized;
-                var list = Mathf.Abs(n.z) < 0.9f ? tris : (pv[st[i]].z < zMid ? capMin : capMax);
+                var list = !endCapsOnly || Mathf.Abs(n.z) < 0.9f ? tris : (pv[st[i]].z < zMid ? capMin : capMax);
                 list.AddRange(new[] { st[i], st[i + 1], st[i + 2] });
             }
 
@@ -64,7 +81,19 @@ namespace Deeplonauts.EditorTools
             {
                 spline.GetPointAtLinearDistance(0f, Mathf.Min(i * Step, len), out float t);
                 var p = sc.transform.TransformPoint((Vector3)spline.EvaluatePosition(t));
-                c[i] = Ground(p, out float gy) ? new Vector3(p.x, gy + radius, p.z) : p;
+                c[i] = Ground(p, out float gy) ? new Vector3(p.x, gy - yMin, p.z) : p;
+            }
+            int half = Mathf.RoundToInt(smooth * 0.5f / Step);
+            if (half > 0)
+            {
+                var y = new float[samples];
+                for (int i = 0; i < samples; i++)
+                {
+                    float sum = 0f; int n = 0;
+                    for (int j = Mathf.Max(0, i - half); j <= Mathf.Min(samples - 1, i + half); j++) { sum += c[j].y; n++; }
+                    y[i] = sum / n;
+                }
+                for (int i = 0; i < samples; i++) c[i].y = y[i];
             }
             var rot = new Quaternion[samples];
             for (int i = 0; i < samples; i++)
@@ -99,7 +128,7 @@ namespace Deeplonauts.EditorTools
                 if (k == pieces - 1) foreach (var t in capMax) idx.Add(baseV + t);
             }
 
-            var mesh = new Mesh { name = $"Cable_{sc.gameObject.scene.name}_{sc.name}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            var mesh = new Mesh { name = $"{prefix}_{sc.gameObject.scene.name}_{sc.name}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(verts); mesh.SetNormals(norms); mesh.SetUVs(0, uvs); mesh.SetTriangles(idx, 0);
             mesh.RecalculateBounds(); mesh.RecalculateTangents();
             Unwrapping.GenerateSecondaryUVSet(mesh);
@@ -112,10 +141,10 @@ namespace Deeplonauts.EditorTools
             else { EditorUtility.CopySerialized(mesh, asset); Object.DestroyImmediate(mesh); }
             AssetDatabase.SaveAssets();
 
-            var child = sc.transform.Find(MeshChild);
+            var child = sc.transform.Find(childName);
             if (child == null)
             {
-                child = new GameObject(MeshChild, typeof(MeshFilter), typeof(MeshRenderer)).transform;
+                child = new GameObject(childName, typeof(MeshFilter), typeof(MeshRenderer)).transform;
                 Undo.RegisterCreatedObjectUndo(child.gameObject, "Bake cable");
                 child.SetParent(sc.transform, false);
             }
