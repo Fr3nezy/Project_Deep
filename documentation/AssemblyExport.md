@@ -99,7 +99,7 @@ Rotazione: una rotazione Z di θ in Blender diventa yaw −θ in Unity, composta
 
 Il basamento (`KA_Basamento_T04`, 2026-12-11) sono 12 lastre forate spesse 0.197 m (le `KT_Fondazione_Grigliata_*` del kit, copie a mesh propria) sotto la pedana, per assorbire il terreno irregolare: 5 × 3 m, da −0.2 a +0.01 m, 8448 tris, collider in modalità bounds. Sta nelle coordinate della T-04 (spostato di −8 m in Y dal layout); `instance_offset` = pivot (2, 15.5, −0.2).
 
-**`PF_KA_Hub`** (2026-12-15, layout `LY_Hub`, radice `Hub` in Blender a (110, −15.5, 0)): avamposto T-01 di Z1 Center, in scena in `Zones/Z1_Center` a (−5, −11.25, −122), yaw −168.4°, con la finestra (sud in Blender, +Z locale in Unity) rivolta alla Torre (−38.5, −285). La y tiene il pavimento interno (+0.4) sopra il punto più alto del fondale dentro il guscio.
+**`PF_KA_Hub`** (2026-12-15, layout `LY_Hub`, radice `Hub` in Blender a (110, −15.5, 0)): avamposto T-01 di Z1 Center, in scena in `Zones/Z1_Center`. Dal 2026-12-15 (spostato da Manu) a (−17.2, −14.77, −126.7), yaw 183.1°, con la finestra (sud in Blender, +Z locale in Unity) verso sud e la porta verso la chiusa 1; prima era a (−5, −11.25, −122), yaw −168.4°. Il fondale lì è spianato dallo stampo `Cylinder.004` di `TerrainStamps` in `MapBlocking.blend` (Blender (18.4, 127.1)): sotto l'ingombro varia da −15.03 a −14.62, quindi le lastre restano sollevate al massimo 0.26 m e affondano al massimo 0.15 m.
 
 **Eccezione sul pivot.** In `LY_Hub` l'`instance_offset` di `KA_Avamposto_T01` è (84.5, −15.5, 0), ma il pivot calcolato dallo script è (85.5, −15.5, 0), perché il bounding box si è allargato con le lastre di bordo e il serbatoio sferico. In generale la posizione di un figlio è `locale_Blender = (inst_loc − root_loc) + Rz(θ_inst) · (pivot − instance_offset)`, poi la mappatura (−x, z, −y). Qui l'avamposto finisce a Unity (−1, 0, 0). Prima di comporre un prefab, confronta il pivot con l'offset.
 
@@ -184,8 +184,8 @@ Un assembly **nuovo** produce un FBX nuovo, che va impostato allo stesso modo: d
 - `OUT_DIR` è assoluto.
 - **Porta dell'avamposto troppo bassa:** 2.08 m dal pavimento (+0.4) all'architrave, larga 1.64 m. Il diver (h 2, r 0.5) non passa. Va alzata in `Props.blend` (pezzo porta KH) o va rivista l'altezza del diver.
 - `SM_KA_Avamposto_T01_low` in Unity ha 5 materiali, l'export ne elencava 6 (`MTL_TrimE` in più): probabilmente uno slot senza facce. Da controllare se manca un pezzo di trim E.
-- Il fondale sotto l'avamposto varia di circa 1.7 m: il lato basso delle lastre resta sollevato fino a 1.3 m. Va riempito in MapBlocking (Blender) o spostato l'hub.
-- Lo scatter (`World/Scatter/ScatterGenerated_Map`) mette penne di mare e spugne dentro l'avamposto: va escluso l'ingombro dell'hub e rigenerato.
+- Il fondale sotto l'avamposto (posizione del 2026-12-15) varia di 0.41 m: lastre sollevate al massimo 0.26 m, interrate al massimo 0.15 m.
+- Lo scatter (`World/Scatter/ScatterGenerated_Map`) metteva penne di mare e spugne dentro l'avamposto nella posizione vecchia: da ricontrollare a vista nella nuova (nessun renderer dello scatter ha il centro dentro l'ingombro, ma lo scatter può essere disegnato senza renderer per oggetto).
 - Gli oggetti con `hide_render` vengono saltati: un pezzo nascosto al render per errore sparisce dall'FBX.
 
 ## Verifica

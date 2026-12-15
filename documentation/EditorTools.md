@@ -1,5 +1,5 @@
 # Editor Tools & Level Builders
-Ultima verifica: 2026-10-13
+Ultima verifica: 2026-12-15
 
 ## Scopo e confini
 Raggruppa gli strumenti di automazione, generazione procedurale e utility dell'Editor di Unity per accelerare il blockout delle scene, la configurazione dei prefab e la creazione di asset di dati:
@@ -16,6 +16,7 @@ Raggruppa gli strumenti di automazione, generazione procedurale e utility dell'E
 - `Assets/_Project/Code/Editor/PlayerPrefabValidator.cs`: Script Editor con menu `Deeplonauts/Validate Player` che controlla il prefab `Player` e le sue istanze nelle scene di `Assets/_Project/Scenes`. Solo lettura.
 - `Assets/_Project/Code/Editor/RockBlendDebugMenu.cs`: Script Editor con menu `Deeplonauts/Debug/Rock Blend Masks` che mostra le maschere di fusione delle rocce come colori. Documentato in [EnvironmentShading.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/EnvironmentShading.md).
 - `Assets/_Project/Code/Editor/ColliderPrefixPostprocessor.cs`: `AssetPostprocessor` che crea i collider dai prefissi `UBX_`/`USP_`/`UCP_`/`UCX_`/`UMC_` all'import dei modelli. Strumento lato Blender: `C:\Users\manue\Desktop\Deeplonauts\Blend\Collider_tools.py` (fuori repo).
+- `Assets/_Project/Code/Editor/CableSplineBaker.cs` (2026-12-15): menu `Deeplonauts/Cavo/Cuoci cavo lungo la spline selezionata`, piega il pezzo `KS_Cavo_Terra` lungo uno `SplineContainer` in una mesh statica unica appoggiata sul fondale.
 - `CreatureProfileCreator` (ex `Assets/_Project/Code/EntitySystem/Editor/`) è stato rimosso il 2026-10-13 con il vecchio sistema creature: duplicava il `CreateAssetMenu` già presente su `CreatureProfile`.
 
 ```mermaid
@@ -86,6 +87,17 @@ flowchart TD
 - **Strumento Blender** (`Collider_tools.py`, Blender 5.3): Text Editor -> Run Script, oppure installabile come add-on. Pannello nella sidebar N del 3D Viewport, tab "Collider", bottoni Box / Sphere / Capsule / Convex / Mesh sugli oggetti mesh selezionati. Crea `<PREFISSO><nome>` figlio del sorgente (posa conservata, stesse collezioni), display WIRE, `hide_render` False (finisce nell'FBX), senza materiali. Convex = convex hull della mesh valutata, decimato se supera 255 triangoli. Funzioni richiamabili senza UI: `create_box/sphere/capsule/convex/mesh(obj)`.
 - **Limiti**: il box/sfera/capsula usano i bounds locali, quindi non seguono forme ruotate rispetto all'oggetto; la capsula Blender è solo visiva. Serve riesportare l'FBX dopo aver creato i collider. Le mesh dei collider UCX/UMC restano nel modello importato.
 - **Stato**: implementato e verificato (2026-12-10) con un FBX di prova (cubo e cilindro ruotati, un collider per tipo): vedi Verifica.
+
+### CableSplineBaker
+- **Responsabilità**: classe statica di Editor, namespace `Deeplonauts.EditorTools`. Cuoce un cavo a terra continuo lungo una spline: i pezzi dritti di `SplineInstantiate` (0.5 m con tappi) si aprivano sulle curve e salivano e scendevano fra i nodi (2026-12-15, segnalato da Manu).
+  1. Legge la mesh di `PF_KS_Cavo_Terra.prefab` nello spazio del prefab (asse lungo +Z), ne ricava lunghezza del pezzo e raggio (0.021 m) e scarta i triangoli dei tappi (normale lungo l'asse, `|n.z| ≥ 0.9`).
+  2. Campiona la linea centrale della spline ogni 0.05 m e porta ogni campione sul fondale: raycast verso il basso da 5 m sopra, solo collider il cui nome inizia con `Cliff`, quota più vicina a quella della spline, più il raggio. Rocce e prop non sollevano il cavo. Senza fondale sotto il campione resta sulla spline.
+  3. Ripete il pezzo un numero intero di volte (lunghezza adattata di poco perché l'ultimo finisca sul nodo finale) e piega ogni vertice nel riferimento del campione (avanti = tangente fra i vicini, su = Y del mondo). UV del trim copiate dal pezzo, UV2 con `Unwrapping.GenerateSecondaryUVSet`, indici a 32 bit.
+  4. Salva la mesh in `Assets/_Project/Assets/Models/Generated/Cable_<scena>_<oggetto>.asset`, sopra l'asset esistente se c'è (`EditorUtility.CopySerialized`, GUID conservato), e la assegna al figlio `CableMesh` dello `SplineContainer` (creato se manca) con i materiali del pezzo e flag statici `ContributeGI` e `BatchingStatic`. Nessun collider.
+- **API pubbliche**: `public static Mesh Bake(SplineContainer sc)`: ritorna l'asset mesh salvato. Menu attivo solo con un oggetto selezionato che ha `SplineContainer`.
+- **Riferimenti obbligatori**: `PF_KS_Cavo_Terra.prefab` al percorso fisso (costante `PiecePrefab`); fondale con collider `Cliff*`.
+- **Uso**: dopo aver spostato i nodi della spline, rieseguire il menu: la mesh non segue la spline da sola.
+- **Stato**: implementato e verificato da codice (2026-12-15) su `Cavo_Guida_Z2` di `SCN_Gameplay`: 35.8 m, 0 vertici sotto il fondale oltre 1 cm, nessun collider non-`Cliff` attraversato dalla linea centrale. Non visto a schermo.
 
 ## Setup in Unity
 - Per rigenerare il livello prototipo da zero (usare con cautela per non sovrascrivere modifiche manuali alla scena):
