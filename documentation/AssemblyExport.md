@@ -1,5 +1,5 @@
 # Assembly Export
-Ultima verifica: 2026-12-15
+Ultima verifica: 2026-12-16
 
 ## Scopo e confini
 
@@ -114,7 +114,7 @@ Il basamento (`KA_Basamento_T04`, 2026-12-11) sono 12 lastre forate spesse 0.197
 | `SM_KA_T02_Grande_Grigliato_Bombole_low` (+ `_Carico` figlio a zero) | (−5.997, 0.4, −0.5), yaw −85.49 | (5.997, 0.5, 0.4), rot Z 1.4921 rad |
 | `Anchor_Screen_Z2` / `_Torre` / `_Z3` | (−0.895, 1.458, 1.419) / (0, 1.458, 1.577) / (0.894, 1.458, 1.419) | empty `Screen_*` di `LY_Hub`, yaw +160 / 180 / −160 |
 
-`KA_Serbatoio_Sferico.ly` in `LY_Hub` punta a una collezione vuota: il serbatoio sferico sta dentro `KA_Avamposto_T01`. Verifica: centro dei renderer di ogni figlio nello spazio del prefab uguale al layout Blender (scarto sotto 1 cm).
+`KA_Serbatoio_Sferico.ly` in `LY_Hub` punta a una collezione vuota: il serbatoio sferico sta dentro `KA_Avamposto_T01`. Il 2026-12-16 Manu l'ha spostato dietro (Blender, rispetto al pivot, da (4.96, 4.5) a (4.96, −3.78), cioè da locale prefab z −4.5 a +3.78) per liberare l'angolo davanti alla porta, dove ora sta `Stazione_O2_Hub` (vedi [Environment.md](Environment.md)). Riesportato solo `SM_KA_Avamposto_T01_low` (49 pezzi, 4242 tris); pivot invariato (85.5, −15.5, 0), quindi nessun figlio del prefab si sposta; `MeshCollider` riassegnato dall'import. Verifica: centro dei renderer di ogni figlio nello spazio del prefab uguale al layout Blender (scarto sotto 1 cm).
 
 **`PF_KA_Centrale_Z2`** (2026-12-15, layout `LY_Centrale_Z2`, radice `Centrale_Z2` in Blender a (130, 0, 0)): centrale della cava di Z2 (opzione A di `Flusso-Slice.md`), in scena in `Zones/Z2_Viperfish/Z3_Puzzle` a (52.7, −22.25, −156.6), yaw −29°, al posto di `World/MapBlocking/BLK_Centrale` (disattivato). `KA_Centrale_Z2` sono 48 pezzi separati, copie dei pezzi del kit con i loro modificatori (modificabili da Manu, non un'istanza): 2 `KH_Fondazione_Bordo_400x200` (piastra 4 × 4 m, piano a 0.4), i 36 pezzi del telaio `KA_T04`, 2 `KG_Generatore`, `KE_V12_QuadroElettrico` con anta, `KE_Armadietto`, scarico `KC_Tubo_D25_200` + `KC_Flangia_Cieca_D25`, 2 `KS_Testa_Luce_Lavoro` sul tetto, monitor `KE_V10_MonitorStaffa.i` con la faccia grande spostata nella riserva nera di `T_S` (u 0.72–0.88, v 0.04–0.07). Export: `SM_KA_Centrale_Z2_low`, 11268 tris, `MTL_TrimA/B/C/E/Schermi`, 48 `UBX_` (modalità a pezzi). Il fondale sotto l'ingombro varia da −22.31 a −22.11.
 
