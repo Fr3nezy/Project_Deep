@@ -33,8 +33,10 @@ namespace Deeploration.Player
         [Tooltip("Dà la quota per la profondità. Default: il transform dell'OxygenSystem.")]
         [SerializeField] private Transform depthSource;
 
-        [Header("Lancette (perni del modello: Y = su, Z = verso chi guarda)")]
+        [Header("Lancette (perni: Y = su; ossigeno Z dentro il gauge, pressione Z verso chi guarda)")]
         [SerializeField] private Transform oxygenNeedle;
+        [Tooltip("Quadrante CRT sotto la lancetta dell'ossigeno (O2_Dial): si accende con il gauge nella cascata d'avvio.")]
+        [SerializeField] private Renderer oxygenDial;
         [SerializeField] private Transform pressureNeedle;
 
         [Header("Spie")]
@@ -159,8 +161,7 @@ namespace Deeploration.Player
         [SerializeField, Range(0.2f, 1f)] private float compassTickScale = 0.6f;
 
         [Header("Lancette: gradi")]
-        [Tooltip("Rotazione della lancetta dalla fine verde (0) alla fine rossa (1) della scala: 270° in senso orario " +
-                 "a partire da in basso a sinistra.")]
+        [Tooltip("Corsa della lancetta da frazione 0 a frazione 1, simmetrica attorno all'alto del quadrante.")]
         [SerializeField, Range(90f, 359f)] private float sweepDegrees = 270f;
         [Tooltip("Prontezza con cui la lancetta raggiunge il valore (1/s).")]
         [SerializeField, Min(0.1f)] private float needleResponse = 6f;
@@ -470,7 +471,7 @@ namespace Deeploration.Player
                     if (!powered || mats[i] == null || !mats[i].IsKeywordEnabled("_EMISSION") || !mats[i].HasProperty(EmissionColorId)) continue;
                     Color emission = mats[i].GetColor(EmissionColorId);
                     if (emission.maxColorComponent < 0.001f) continue;
-                    int group = band >= 0 || needle ? 2 : mats[i] == compassMaterial ? 1 : 0;
+                    int group = band >= 0 || needle || r == oxygenDial ? 2 : mats[i] == compassMaterial ? 1 : 0;
                     powerSlots.Add((r, i, emission, group));
                 }
             }
@@ -567,8 +568,8 @@ namespace Deeploration.Player
 
         private float PressureFraction(float depth) => Mathf.InverseLerp(gaugeMinDepth, gaugeMaxDepth, depth);
 
-        // A frazione 0 la lancetta punta in basso a sinistra, a 1 in basso a destra. Unity ruota in senso orario
-        // per angoli positivi visto da chi guarda (Z locale verso lo spettatore).
+        // Ossigeno: a frazione 0 (bombola piena) la lancetta punta in basso a destra (100 sul quadrante), a 1 in basso
+        // a sinistra (teschio). Con Z locale dentro il gauge gli angoli positivi girano in senso antiorario per chi guarda.
         private void RotateNeedle(Transform needle, Quaternion rest, float fraction, float jitterDegrees)
         {
             if (needle == null) return;
