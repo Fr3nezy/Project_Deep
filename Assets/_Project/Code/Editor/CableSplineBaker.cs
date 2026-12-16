@@ -106,6 +106,8 @@ namespace Deeplonauts.EditorTools
         const string EnergyPrefab = "Assets/_Project/Prefabs/Environment/PF_KS_CavoEnergia.prefab";
         const string EnergyChild = "Segmenti";
         const float EnergySegment = 2f;        // m per tratto: LampChain accende un tratto alla volta, dalla sorgente
+        const string ArrowChild = "Frecce";
+        const float ArrowStart = 0.9f, ArrowEvery = 3f;  // m: frecce del cavo guida, dalla sorgente
         const int AudioEvery = 4;              // un ronzio ogni 4 tratti (~8 m)
         const float CapTol = 0.003f;           // m: una faccia assiale è un tappo solo se sta su un capo del pezzo
 
@@ -223,6 +225,18 @@ namespace Deeplonauts.EditorTools
                 var tan = (c[Mathf.Min(i + 1, samples - 1)] - c[Mathf.Max(i - 1, 0)]).normalized;
                 rot[i] = Quaternion.LookRotation(tan, Vector3.up);
             }
+
+            // frecce (figli di ArrowChild): sulla linea centrale cotta ogni ArrowEvery m da ArrowStart, orientate sulla tangente
+            var arrows = sc.transform.Find(ArrowChild);
+            if (arrows != null)
+                for (int i = 0; i < arrows.childCount; i++)
+                {
+                    float f = Mathf.Clamp((ArrowStart + ArrowEvery * i) / Step, 0f, samples - 1.001f);
+                    int a = (int)f; float u = f - a;
+                    var tr = arrows.GetChild(i);
+                    Undo.RecordObject(tr, "Bake cable");
+                    tr.SetPositionAndRotation(Vector3.Lerp(c[a], c[a + 1], u), Quaternion.Slerp(rot[a], rot[a + 1], u));
+                }
 
             // pezzi interi: la lunghezza si adatta di poco perché l'ultimo finisca sul nodo finale
             int pieces = Mathf.Max(1, Mathf.RoundToInt(len / pieceLen));
