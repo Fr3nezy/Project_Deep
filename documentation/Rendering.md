@@ -1,9 +1,9 @@
 # Rendering — post-processing e finish analogico
-Ultima verifica: 2026-12-03
+Ultima verifica: 2026-12-16
 
 ## Scopo e confini
 Il look finale del gioco in due strati, entrambi sul Volume stack di URP:
-- **A, base "casco"**: sempre attivo. Bloom, vignette, distorsione e aberrazione leggere, grana fine e un lieve grading freddo.
+- **A, base "casco"**: sempre attivo. Bloom, vignette, distorsione e aberrazione leggere, grana fine e un lieve grading freddo. Dal 2026-12-16 anche lo sporco di visiera e lente (dirt mask), in due modi sommati: la `dirtTexture` del Bloom URP (si accende solo sugli emissivi che fanno bloom) e lo sporco di `AnalogLook` (si accende sulla luminosità sfocata dell'immagine finale, lens flare comprese, che URP 17 disegna dopo il Bloom).
 - **B, finish analogico**: opzionale, sopra A. Grana più pesante e, con l'override `AnalogLook`, pixel grossi, posterizzazione con dither Bayer e scanline (riferimento: Iron Lung, Buckshot Roulette).
 
 È una scelta di stile non diegetica (decisa il 2026-10-07): niente lore del visore a telecamere e nessuna meccanica legata al degrado del segnale.
@@ -20,6 +20,7 @@ Stato: **implementato e verificato in Play Mode** in `SCN_EnvDemo` (scena elimin
 - `Assets/_Project/Rendering/Shaders/AnalogLook.shader` (`Hidden/Deeplonauts/AnalogLook`): shader a schermo intero.
 - `Assets/_Project/Rendering/PostFX/VP_Base_Helmet.asset`: profilo A.
 - `Assets/_Project/Rendering/PostFX/VP_Style_Analog.asset`: profilo B.
+- `Assets/_Project/Assets/Textures/PostFX/TX_LensDirt.png` (2026-12-16): dirt mask 2048², grigi (nero = pulito), centro quasi pulito e sporco verso bordi e angoli. Composta da due texture CC0 di ShareTextures: macchie da `Decal 17` (mappa opacity, 16 bit normalizzata, 5 copie ruotate verso i bordi) e graffi da `Scratches 1` (al 60%), il tutto moltiplicato per una maschera radiale (15% al centro, 100% agli angoli). Segnaposto: in futuro una texture fatta a mano. Import: compressione HQ, wrap Clamp.
 - `Assets/_Project/Code/Rendering/SonarScanFeature.cs`: `ScriptableRendererFeature` della scansione del sonar.
 - `Assets/_Project/Rendering/Shaders/SonarScan.shader` (`Hidden/Deeplonauts/SonarScan`): scansione a schermo intero dalla depth.
 - `Assets/_Project/Code/Rendering/BiomeAtmosphere.cs` (2026-12-03): override di Volume con nebbia e luce ambiente di un bioma.
@@ -44,7 +45,9 @@ flowchart TD
     Feat -->|blit + AnalogLook.shader| Out[Immagine finale]
 ```
 
-`AnalogLookFeature` accoda il pass `AfterRenderingPostProcessing` solo se la camera ha il post-processing attivo e `AnalogLook.IsActive()` (override attivo e `intensity > 0`). Il pass usa Render Graph: legge `activeColorTexture`, lo copia con il materiale in una texture temporanea e la imposta come `cameraColor`. Se il target attivo è il back buffer il pass non fa nulla.
+`AnalogLookFeature` accoda il pass `AfterRenderingPostProcessing` solo se la camera ha il post-processing attivo e `AnalogLook.IsActive()` (override attivo e `intensity > 0`, oppure sporco attivo: `dirtIntensity > 0` con `dirtTexture` assegnata). Il pass usa Render Graph: legge `activeColorTexture`, lo copia con il materiale in una texture temporanea e la imposta come `cameraColor`. Se il target attivo è il back buffer il pass non fa nulla.
+
+Con lo sporco attivo, prima del pass principale copia `activeColorTexture` in una texture a 1/4 di risoluzione con mip generati (`_AnalogDirtGlow`). Lo shader legge il mip 3 (a 1080p circa 60×34 texel, cioè la luminosità già sfocata) e somma `dirtTexture × glow × dirtIntensity` all'immagine, prima della posterizzazione: lo sporco prende il colore della luce che lo illumina. Se `intensity > 0` lo sporco è campionato sulla griglia dei pixel virtuali, altrimenti a piena risoluzione. La texture copre la larghezza dello schermo e viene tagliata in alto e in basso (cover-fit, valido solo per texture quadrate).
 
 `SonarScanFeature` non legge il Volume stack: legge i globali shader `_SonarColor`, `_SonarCenter`, `_SonarShape`, `_SonarGrid` scritti da `SonarPing` ([Environment.md](Environment.md)) mentre l'onda corre. Accoda il pass `BeforeRenderingPostProcessing` (quindi dopo la nebbia dei materiali e prima di bloom e finish analogico) solo se `_SonarColor.a > 0`; chiede la depth texture (`ConfigureInput(Depth)`), copia `activeColorTexture` con il materiale in una texture temporanea e la imposta come `cameraColor`.
 
@@ -61,8 +64,10 @@ flowchart TD
 | `colorLevels` | `ClampedIntParameter` 2–64 | 12 | Livelli per canale colore |
 | `dither` | `ClampedFloatParameter` 0–1 | 1 | Forza del dither ordinato Bayer 4×4 |
 | `scanlines` | `ClampedFloatParameter` 0–1 | 0.15 | Oscuramento delle righe alterne |
+| `dirtTexture` | `TextureParameter` | `null` | Sporco di visiera e lente, nero = pulito (2026-12-16) |
+| `dirtIntensity` | `ClampedFloatParameter` 0–5 | 0 | Forza dello sporco, moltiplica la luminosità sfocata; indipendente da `intensity` (2026-12-16) |
 
-- API pubbliche: `public bool IsActive()`.
+- API pubbliche: `public bool IsActive()` (vero con `intensity > 0` o con lo sporco attivo), `public bool HasDirt` (`dirtIntensity > 0` e `dirtTexture` assegnata).
 - Riferimenti: nessuno; è un dato letto dal Volume stack.
 
 ### AnalogLookFeature
@@ -118,7 +123,7 @@ flowchart TD
 Ritoccare i colori di una zona: profilo `VP_Biome_*` → `Biome Atmosphere` (acqua, luce ambiente, neve), `Split Toning` (la tinta del bioma, soprattutto nelle ombre), `Color Adjustments` (`saturation`, `contrast`, `colorFilter`). Regola: tinta nelle ombre, luci quasi neutre e `colorFilter` leggero, perché il grading colora anche CRT e strumenti del casco, che devono restare ambra. Niente `White Balance`: agisce su tutta la gamma e nella prima prova portava l'ambra al rosa in Z3 (tint +10) e al giallo-verde in Z4 (temperatura −10).
 
 Valori dei profili al 2026-10-07 (misurati con una luminosità media pari a quella della scena prima dei filtri, entro il 3%):
-- A: contrasto 0, saturazione −10, post exposure +0.11, vignette 0.24, lens distortion 0.12, aberrazione cromatica 0.12, grana `Thin1` 0.2, split toning con ombre ciano.
+- A: contrasto 0, saturazione −10, post exposure +0.11, vignette 0.24, lens distortion 0.12, aberrazione cromatica 0.12, grana `Thin1` 0.2, split toning con ombre ciano. Dal 2026-12-16: Bloom `dirtTexture` = `TX_LensDirt`, `dirtIntensity` 1.5; override `Analog Look` con solo `dirtTexture` = `TX_LensDirt` e `dirtIntensity` 1.5 spuntati (`intensity` non spuntata: la decide B).
 - B: contrasto 5, saturazione −40, post exposure +0.52, vignette 0.32, aberrazione cromatica 0.35, grana `Medium3` 0.6; `Analog Look` con pixel 3, 24 livelli, dither 0.6, scanline 0.15.
 
 ## Configurazione verificata in prefab e scene
@@ -172,6 +177,7 @@ Il degrado dell'`AnalogLook` verso il fondo della Z4 è solo stile visivo della 
 - La posterizzazione schiaccia le ombre: con `colorLevels` bassi il buio perde gradazioni. 24 livelli è il compromesso corrente.
 - `Camera.Render` da script nell'Editor fermo non rende la torcia: le catture per giudicare il look vanno fatte in Play Mode.
 - Il confronto tra A e A+B per il relatore non è ancora catturato.
+- Sporco (2026-12-16): le due versioni si sommano sugli emissivi, che quindi ricevono sporco due volte; tenerle basse. Il pass in più (copia a 1/4 con mip) costa solo con `dirtIntensity > 0`. `TX_LensDirt` è 2048² composta da texture CC0 a 2K: da vicino resta morbida. Cover-fit solo per texture quadrate su schermo più largo che alto.
 - `SonarScanFeature` gira su ogni camera non di anteprima mentre l'onda corre, comprese Scene View e camere secondarie; con un solo ping per volta i globali sono unici (un secondo `SonarPing` sovrascriverebbe il primo).
 - La scansione attraversa la geometria come una sfera: colora anche superfici che la sorgente non "vede" (dietro rocce). Voluto per leggibilità, non coerente con l'ombra del riparo.
 - Superfici trasparenti (neve marina, vetri) non scrivono depth: la scansione le salta e colora ciò che sta dietro.

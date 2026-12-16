@@ -1,4 +1,5 @@
-// Look "analogico" a schermo intero: pixel grossi, posterizzazione con dither Bayer 4x4, scanline.
+// Look "analogico" a schermo intero: pixel grossi, posterizzazione con dither Bayer 4x4, scanline,
+// sporco di visiera/lente acceso dalla luminosità sfocata dell'immagine.
 // Usato da Deeploration.Rendering.AnalogLookFeature dopo il post-processing (colore già in LDR).
 Shader "Hidden/Deeplonauts/AnalogLook"
 {
@@ -19,7 +20,9 @@ Shader "Hidden/Deeplonauts/AnalogLook"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             float4 _AnalogParams;  // x: intensity, y: pixel size (px), z: colour levels, w: dither
-            float4 _AnalogParams2; // x: scanlines
+            float4 _AnalogParams2; // x: scanlines, y: dirt intensity (0 = off), z: glow mip
+            TEXTURE2D(_DirtTex);
+            TEXTURE2D(_DirtGlow);
 
             static const float Bayer4[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
@@ -34,6 +37,18 @@ Shader "Hidden/Deeplonauts/AnalogLook"
                 float2 cell = floor(uv * _ScreenParams.xy / px);
                 float2 uvCell = (cell + 0.5) * px / _ScreenParams.xy;
                 half3 col = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uvCell).rgb;
+
+                // sporco: texture x luce sfocata della scena, sulla griglia dei pixel virtuali se il look è attivo.
+                // shortcut: cover-fit valido solo per texture quadrate e schermo più largo che alto
+                if (_AnalogParams2.y > 0.0)
+                {
+                    float2 uvDirt = _AnalogParams.x > 0.0 ? uvCell : uv;
+                    float2 uvTex = float2(uvDirt.x, (uvDirt.y - 0.5) * _ScreenParams.y / _ScreenParams.x + 0.5);
+                    half3 glow = SAMPLE_TEXTURE2D_LOD(_DirtGlow, sampler_LinearClamp, uvDirt, _AnalogParams2.z).rgb;
+                    half3 dirt = SAMPLE_TEXTURE2D(_DirtTex, sampler_LinearClamp, uvTex).rgb * glow * _AnalogParams2.y;
+                    original += dirt;
+                    col += dirt;
+                }
 
                 // posterizzazione in spazio percettivo con dither ordinato per cella
                 uint2 b = (uint2)cell % 4;
