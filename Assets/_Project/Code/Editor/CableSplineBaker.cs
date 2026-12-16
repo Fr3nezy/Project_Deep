@@ -97,12 +97,25 @@ namespace Deeplonauts.EditorTools
 
             // linea centrale campionata ogni Step, appoggiata sul fondale
             var spline = sc.Spline;
-            float len = spline.GetLength();
+            // tabella t → distanza propria: GetPointAtLinearDistance salta tratti sulle spline lunghe (CavoEnergia_Z2,
+            // 2026-12-16: a 26 m saltava 25 m di curva e si fermava a 70 m su 135), e un pezzo si stirava sul buco
+            int fine = Mathf.CeilToInt(spline.GetLength() / Step) * 4 + 1;
+            var tt = new float[fine + 1]; var dd = new float[fine + 1];
+            Vector3 prev = (Vector3)spline.EvaluatePosition(0f);
+            for (int j = 1; j <= fine; j++)
+            {
+                tt[j] = j / (float)fine;
+                var q = (Vector3)spline.EvaluatePosition(tt[j]);
+                dd[j] = dd[j - 1] + Vector3.Distance(prev, q); prev = q;
+            }
+            float len = dd[fine];
             int samples = Mathf.CeilToInt(len / Step) + 1;
             var c = new Vector3[samples];
-            for (int i = 0; i < samples; i++)
+            for (int i = 0, j = 0; i < samples; i++)
             {
-                spline.GetPointAtLinearDistance(0f, Mathf.Min(i * Step, len), out float t);
+                float target = Mathf.Min(i * Step, len);
+                while (j < fine - 1 && dd[j + 1] < target) j++;
+                float t = Mathf.Lerp(tt[j], tt[j + 1], Mathf.InverseLerp(dd[j], dd[j + 1], target));
                 var p = sc.transform.TransformPoint((Vector3)spline.EvaluatePosition(t));
                 c[i] = Ground(p, out float gy) ? new Vector3(p.x, gy - yMin, p.z) : p;
             }
