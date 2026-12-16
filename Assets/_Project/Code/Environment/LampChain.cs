@@ -6,7 +6,7 @@ namespace Deeploration.Environment
 {
     /// <summary>
     /// Fila di lampade alimentate insieme (luci da lavoro di un percorso). Ogni figlio diretto è una lampada, in ordine
-    /// di gerarchia. Spenta: Light e flare disattivati, emissione dei renderer a nero. PowerOn le accende una dopo
+    /// di gerarchia. Spenta: Light, flare e AudioSource disattivati, emissione dei renderer a nero. PowerOn le accende una dopo
     /// l'altra a stepDelay secondi, così la cascata indica la direzione del percorso.
     /// </summary>
     public sealed class LampChain : MonoBehaviour
@@ -57,6 +57,8 @@ namespace Deeploration.Environment
         {
             foreach (var l in lamp.GetComponentsInChildren<Light>(true)) l.enabled = on;
             foreach (var f in lamp.GetComponentsInChildren<LensFlareComponentSRP>(true)) f.enabled = on;
+            // Ronzio della lampada o del tratto di cavo: con Play On Awake parte quando la sorgente si abilita.
+            foreach (var a in lamp.GetComponentsInChildren<AudioSource>(true)) a.enabled = on;
             foreach (var r in lamp.GetComponentsInChildren<MeshRenderer>(true))
             {
                 // Accesa = nessun override, torna l'emissione del materiale.

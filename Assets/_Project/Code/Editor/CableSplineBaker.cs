@@ -17,6 +17,11 @@ namespace Deeplonauts.EditorTools
         const float Step = 0.05f;              // passo dei campioni della linea centrale, m
         const string MeshChild = "CableMesh";
         const string RailChild = "RailMesh";
+        const string EnergyPrefab = "Assets/_Project/Prefabs/Environment/PF_KS_CavoEnergia.prefab";
+        const string EnergyChild = "Segmenti";
+        const float EnergySegment = 2f;        // m per tratto: LampChain accende un tratto alla volta, dalla sorgente
+        const int AudioEvery = 4;              // un ronzio ogni 4 tratti (~8 m)
+        const float CapTol = 0.003f;           // m: una faccia assiale è un tappo solo se sta su un capo del pezzo
 
         [MenuItem("Deeplonauts/Cavo/Cuoci cavo lungo la spline selezionata")]
         static void BakeSelected()
@@ -26,8 +31,17 @@ namespace Deeplonauts.EditorTools
             Debug.Log($"CableSplineBaker: {sc.name} → {AssetDatabase.GetAssetPath(mesh)}, {mesh.vertexCount} vertici");
         }
 
+        [MenuItem("Deeplonauts/Cavo/Cuoci cavo energia lungo la spline selezionata")]
+        static void BakeEnergySelected()
+        {
+            var sc = Selection.activeGameObject.GetComponent<SplineContainer>();
+            var meshes = BakeEnergy(sc);
+            Debug.Log($"CableSplineBaker: {sc.name} → {meshes.Length} tratti in {AssetDatabase.GetAssetPath(meshes[0])}");
+        }
+
         [MenuItem("Deeplonauts/Cavo/Cuoci cavo lungo la spline selezionata", true)]
         [MenuItem("Deeplonauts/Cavo/Cuoci binario lungo la spline selezionata", true)]
+        [MenuItem("Deeplonauts/Cavo/Cuoci cavo energia lungo la spline selezionata", true)]
         static bool BakeSelectedValid() =>
             Selection.activeGameObject != null && Selection.activeGameObject.GetComponent<SplineContainer>() != null;
 
@@ -39,12 +53,14 @@ namespace Deeplonauts.EditorTools
             Debug.Log($"CableSplineBaker: {sc.name} → {AssetDatabase.GetAssetPath(mesh)}, {mesh.vertexCount} vertici");
         }
 
-        public static Mesh Bake(SplineContainer sc) => Bake(sc, PiecePrefab, 0f, true, "Cable", MeshChild);
-        public static Mesh BakeRail(SplineContainer sc) => Bake(sc, RailPrefab, RailSmooth, false, "Rail", RailChild);
+        public static Mesh Bake(SplineContainer sc) => Bake(sc, PiecePrefab, 0f, true, "Cable", MeshChild)[0];
+        public static Mesh BakeRail(SplineContainer sc) => Bake(sc, RailPrefab, RailSmooth, false, "Rail", RailChild)[0];
+        public static Mesh[] BakeEnergy(SplineContainer sc) => Bake(sc, EnergyPrefab, 0f, true, "Energy", EnergyChild, EnergySegment);
 
         // piecePrefab: pezzo con l'asse lungo +Z e sezione centrata in X. smooth: finestra in metri della media
         // della quota del fondale (0 = segue ogni campione). endCapsOnly: tiene le facce lungo l'asse solo ai capi.
-        public static Mesh Bake(SplineContainer sc, string piecePrefab, float smooth, bool endCapsOnly, string prefix, string childName)
+        // segLen > 0: tratti di circa segLen metri, figli Seg_000… del contenitore childName con LampChain.
+        public static Mesh[] Bake(SplineContainer sc, string piecePrefab, float smooth, bool endCapsOnly, string prefix, string childName, float segLen = 0f)
         {
             var pf = AssetDatabase.LoadAssetAtPath<GameObject>(piecePrefab);
             var mf = pf.GetComponentInChildren<MeshFilter>();
@@ -61,15 +77,22 @@ namespace Deeplonauts.EditorTools
                 yMin = Mathf.Min(yMin, pv[i].y);
             }
             float pieceLen = zMax - zMin;
-            // tappi (normale lungo l'asse) solo ai due capi del cavo: fra pezzi contigui sarebbero facce nascoste
-            var tris = new List<int>(); var capMin = new List<int>(); var capMax = new List<int>();
-            var st = src.triangles;
-            float zMid = (zMin + zMax) * 0.5f;
-            for (int i = 0; i < st.Length; i += 3)
+            // tappi (normale lungo l'asse e tutti i vertici su un capo del pezzo) solo ai due capi del cavo: fra pezzi
+            // contigui sarebbero facce nascoste. Le facce assiali interne (gradini delle fasce) restano. Una lista per submesh.
+            int subs = src.subMeshCount;
+            var tris = new List<int>[subs]; var capMin = new List<int>[subs]; var capMax = new List<int>[subs];
+            for (int sm = 0; sm < subs; sm++)
             {
-                var n = Vector3.Cross(pv[st[i + 1]] - pv[st[i]], pv[st[i + 2]] - pv[st[i]]).normalized;
-                var list = !endCapsOnly || Mathf.Abs(n.z) < 0.9f ? tris : (pv[st[i]].z < zMid ? capMin : capMax);
-                list.AddRange(new[] { st[i], st[i + 1], st[i + 2] });
+                tris[sm] = new List<int>(); capMin[sm] = new List<int>(); capMax[sm] = new List<int>();
+                var st = src.GetTriangles(sm);
+                for (int i = 0; i < st.Length; i += 3)
+                {
+                    Vector3 a = pv[st[i]], b = pv[st[i + 1]], d = pv[st[i + 2]];
+                    var n = Vector3.Cross(b - a, d - a).normalized;
+                    bool atMin = Mathf.Max(a.z, b.z, d.z) < zMin + CapTol, atMax = Mathf.Min(a.z, b.z, d.z) > zMax - CapTol;
+                    var list = !endCapsOnly || Mathf.Abs(n.z) < 0.9f || !(atMin || atMax) ? tris[sm] : atMin ? capMin[sm] : capMax[sm];
+                    list.AddRange(new[] { st[i], st[i + 1], st[i + 2] });
+                }
             }
 
             // linea centrale campionata ogni Step, appoggiata sul fondale
@@ -105,54 +128,111 @@ namespace Deeplonauts.EditorTools
             // pezzi interi: la lunghezza si adatta di poco perché l'ultimo finisca sul nodo finale
             int pieces = Mathf.Max(1, Mathf.RoundToInt(len / pieceLen));
             float stretch = len / (pieces * pieceLen);
-            var verts = new List<Vector3>(); var norms = new List<Vector3>();
-            var uvs = new List<Vector2>(); var idx = new List<int>();
+            // segLen > 0: pezzi raggruppati in tratti, un renderer per tratto, dalla sorgente (primo nodo) in avanti
+            int perSeg = segLen > 0f ? Mathf.Max(1, Mathf.RoundToInt(segLen / pieceLen)) : pieces;
+            int segCount = Mathf.CeilToInt(pieces / (float)perSeg);
             var srcUv = src.uv;
             var toLocal = sc.transform.worldToLocalMatrix;
-            for (int k = 0; k < pieces; k++)
+            string baseName = $"{prefix}_{sc.gameObject.scene.name}_{sc.name}";
+            var meshes = new Mesh[segCount];
+            for (int sg = 0; sg < segCount; sg++)
             {
-                int baseV = verts.Count;
-                for (int i = 0; i < pv.Length; i++)
+                var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uvs = new List<Vector2>();
+                var idx = new List<int>[subs];
+                for (int sm = 0; sm < subs; sm++) idx[sm] = new List<int>();
+                for (int k = sg * perSeg; k < Mathf.Min(pieces, (sg + 1) * perSeg); k++)
                 {
-                    float s = (k * pieceLen + (pv[i].z - zMin)) * stretch;
-                    float f = Mathf.Clamp(s / Step, 0f, samples - 1.001f);
-                    int a = (int)f; float u = f - a;
-                    var centre = Vector3.Lerp(c[a], c[a + 1], u);
-                    var q = Quaternion.Slerp(rot[a], rot[a + 1], u);
-                    verts.Add(toLocal.MultiplyPoint3x4(centre + q * new Vector3(pv[i].x, pv[i].y, 0f)));
-                    norms.Add(toLocal.MultiplyVector(q * pn[i]).normalized);
-                    uvs.Add(srcUv[i]);
+                    int baseV = verts.Count;
+                    for (int i = 0; i < pv.Length; i++)
+                    {
+                        float s = (k * pieceLen + (pv[i].z - zMin)) * stretch;
+                        float f = Mathf.Clamp(s / Step, 0f, samples - 1.001f);
+                        int a = (int)f; float u = f - a;
+                        var centre = Vector3.Lerp(c[a], c[a + 1], u);
+                        var q = Quaternion.Slerp(rot[a], rot[a + 1], u);
+                        verts.Add(toLocal.MultiplyPoint3x4(centre + q * new Vector3(pv[i].x, pv[i].y, 0f)));
+                        norms.Add(toLocal.MultiplyVector(q * pn[i]).normalized);
+                        uvs.Add(srcUv[i]);
+                    }
+                    for (int sm = 0; sm < subs; sm++)
+                    {
+                        foreach (var t in tris[sm]) idx[sm].Add(baseV + t);
+                        if (k == 0) foreach (var t in capMin[sm]) idx[sm].Add(baseV + t);
+                        if (k == pieces - 1) foreach (var t in capMax[sm]) idx[sm].Add(baseV + t);
+                    }
                 }
-                foreach (var t in tris) idx.Add(baseV + t);
-                if (k == 0) foreach (var t in capMin) idx.Add(baseV + t);
-                if (k == pieces - 1) foreach (var t in capMax) idx.Add(baseV + t);
+                var mesh = new Mesh { name = segLen > 0f ? $"{baseName}_{sg:000}" : baseName, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                mesh.SetVertices(verts); mesh.SetNormals(norms); mesh.SetUVs(0, uvs);
+                mesh.subMeshCount = subs;
+                for (int sm = 0; sm < subs; sm++) mesh.SetTriangles(idx[sm], sm);
+                mesh.RecalculateBounds(); mesh.RecalculateTangents();
+                Unwrapping.GenerateSecondaryUVSet(mesh);
+                meshes[sg] = mesh;
             }
 
-            var mesh = new Mesh { name = $"{prefix}_{sc.gameObject.scene.name}_{sc.name}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.SetVertices(verts); mesh.SetNormals(norms); mesh.SetUVs(0, uvs); mesh.SetTriangles(idx, 0);
-            mesh.RecalculateBounds(); mesh.RecalculateTangents();
-            Unwrapping.GenerateSecondaryUVSet(mesh);
-
-            // salva sopra l'asset esistente per tenere il GUID
             if (!AssetDatabase.IsValidFolder(OutDir)) AssetDatabase.CreateFolder("Assets/_Project/Assets/Models", "Generated");
-            string path = $"{OutDir}/{mesh.name}.asset";
-            var asset = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (asset == null) { AssetDatabase.CreateAsset(mesh, path); asset = mesh; }
-            else { EditorUtility.CopySerialized(mesh, asset); Object.DestroyImmediate(mesh); }
-            AssetDatabase.SaveAssets();
-
-            var child = sc.transform.Find(childName);
-            if (child == null)
+            string path = $"{OutDir}/{baseName}.asset";
+            var mats = mf.GetComponent<MeshRenderer>().sharedMaterials;
+            if (segLen <= 0f)
             {
-                child = new GameObject(childName, typeof(MeshFilter), typeof(MeshRenderer)).transform;
-                Undo.RegisterCreatedObjectUndo(child.gameObject, "Bake cable");
-                child.SetParent(sc.transform, false);
+                // salva sopra l'asset esistente per tenere il GUID
+                var asset = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                if (asset == null) { AssetDatabase.CreateAsset(meshes[0], path); asset = meshes[0]; }
+                else { EditorUtility.CopySerialized(meshes[0], asset); Object.DestroyImmediate(meshes[0]); }
+                AssetDatabase.SaveAssets();
+                var child = sc.transform.Find(childName);
+                if (child == null)
+                {
+                    child = new GameObject(childName, typeof(MeshFilter), typeof(MeshRenderer)).transform;
+                    Undo.RegisterCreatedObjectUndo(child.gameObject, "Bake cable");
+                    child.SetParent(sc.transform, false);
+                }
+                SetupRenderer(child.gameObject, asset, mats);
+                return new[] { asset };
             }
-            child.GetComponent<MeshFilter>().sharedMesh = asset;
-            child.GetComponent<MeshRenderer>().sharedMaterials = mf.GetComponent<MeshRenderer>().sharedMaterials;
-            GameObjectUtility.SetStaticEditorFlags(child.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic);
-            EditorUtility.SetDirty(child.gameObject);
-            return asset;
+
+            // tratti: un solo .asset con i tratti come sotto-asset; a ogni bake si rifà da zero (lo usano solo questi figli)
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(meshes[0], path);
+            for (int sg = 1; sg < segCount; sg++) AssetDatabase.AddObjectToAsset(meshes[sg], path);
+            AssetDatabase.SaveAssets();
+            var root = sc.transform.Find(childName);
+            if (root == null)
+            {
+                root = new GameObject(childName).transform;
+                Undo.RegisterCreatedObjectUndo(root.gameObject, "Bake cable");
+                root.SetParent(sc.transform, false);
+            }
+            for (int i = root.childCount - 1; i >= 0; i--) Undo.DestroyObjectImmediate(root.GetChild(i).gameObject);
+            // AudioSource sul contenitore = modello del ronzio, copiato ogni AudioEvery tratti; il modello resta spento
+            var hum = root.GetComponent<AudioSource>();
+            if (hum != null) hum.enabled = false;
+            for (int sg = 0; sg < segCount; sg++)
+            {
+                var seg = new GameObject($"Seg_{sg:000}", typeof(MeshFilter), typeof(MeshRenderer));
+                Undo.RegisterCreatedObjectUndo(seg, "Bake cable");
+                seg.transform.SetParent(root, false);
+                SetupRenderer(seg, meshes[sg], mats);
+                if (hum != null && sg % AudioEvery == AudioEvery / 2)
+                {
+                    // la sorgente sta sul centro del tratto, non sull'origine del contenitore
+                    var go = new GameObject("Hum"); go.transform.SetParent(seg.transform, false);
+                    go.transform.localPosition = meshes[sg].bounds.center;
+                    var a = go.AddComponent<AudioSource>(); EditorUtility.CopySerialized(hum, a); a.enabled = true;
+                }
+            }
+            if (root.GetComponent<Deeploration.Environment.LampChain>() == null)
+                Undo.AddComponent<Deeploration.Environment.LampChain>(root.gameObject);
+            EditorUtility.SetDirty(root.gameObject);
+            return meshes;
+        }
+
+        static void SetupRenderer(GameObject go, Mesh mesh, Material[] mats)
+        {
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            go.GetComponent<MeshRenderer>().sharedMaterials = mats;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic);
+            EditorUtility.SetDirty(go);
         }
 
         // quota del fondale (collider che iniziano con GroundPrefix) più vicina alla quota della spline

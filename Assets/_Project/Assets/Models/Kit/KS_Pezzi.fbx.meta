@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MTL_Energia
+    second: {fileID: 2100000, guid: e1bfde14bf2f30c4db425176cba39d85, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MTL_TrimA
     second: {fileID: 2100000, guid: 4a651d68d7f13e14ca2ed4c085118531, type: 2}
   - first:
