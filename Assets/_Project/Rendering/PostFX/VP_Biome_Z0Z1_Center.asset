@@ -15,7 +15,7 @@ MonoBehaviour:
   active: 1
   fogColor:
     m_OverrideState: 1
-    m_Value: {r: 0.035, g: 0.085, b: 0.165, a: 1}
+    m_Value: {r: 0, g: 0.044596914, b: 0.11320752, a: 1}
   fogDensity:
     m_OverrideState: 1
     m_Value: 0.065
@@ -87,7 +87,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70afe9e12c7a7ed47911bb608a23a8ff, type: 3}
   m_Name: SplitToning
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.SplitToning
-  active: 1
+  active: 0
   shadows:
     m_OverrideState: 1
     m_Value: {r: 0.18, g: 0.42, b: 0.55, a: 1}

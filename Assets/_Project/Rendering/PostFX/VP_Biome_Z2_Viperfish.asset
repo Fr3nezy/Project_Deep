@@ -80,10 +80,10 @@ MonoBehaviour:
   active: 1
   fogColor:
     m_OverrideState: 1
-    m_Value: {r: 0.062, g: 0.096, b: 0.066, a: 1}
+    m_Value: {r: 0.08503916, g: 0.122641504, b: 0.09041092, a: 1}
   fogDensity:
     m_OverrideState: 1
-    m_Value: 0.085
+    m_Value: 0.0643
   ambientColor:
     m_OverrideState: 1
     m_Value: {r: 0.014, g: 0.022, b: 0.015, a: 1}
