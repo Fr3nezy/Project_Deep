@@ -84,7 +84,7 @@ A menu aperto il gioco è fermo: `Time.timeScale` 0, `AudioListener.pause` vero,
 - Continue: `continueGame.interactable` in `BindRows`, quando esisterà il salvataggio.
 
 ## Limiti e problemi noti
-- Dal 2026-12-17 i vetri nuovi stanno 2.3 mm più in profondità dei vecchi schermi: `ScreenAnchor`, `CommsTexts` e i tre cloni di `MSH_Screen_*` sono stati spinti di 3 mm lungo l'avanti dello schermo (0.7 mm dietro il vetro più profondo) e `ScreenAnchor` alzato di 0.5 mm al centro della pila di vetri. `topTravel` e `middleTravel` non sono cambiati: la posa chiusa (stato di gioco) delle fasce nuove non è ancora stata guardata da Manu; il telaio alto passa davanti a quello medio (fronte −1.35 mm contro 0.86 mm), quello medio dietro al basso.
+- Dal 2026-12-17 i vetri nuovi stanno 2.3 mm più in profondità dei vecchi schermi: `ScreenAnchor`, `CommsTexts` e i tre cloni di `MSH_Screen_*` sono stati spinti di 3 mm lungo l'avanti dello schermo (0.7 mm dietro il vetro più profondo) e `ScreenAnchor` alzato di 0.5 mm al centro della pila di vetri. `topTravel` e `middleTravel` non sono cambiati: la posa chiusa (stato di gioco) delle fasce nuove è stata verificata in Play il 2026-12-17 con una battuta di H.E.L.M. (`HELM_FISH_01`: titolo e tre righe dentro lo schermo), ma non ancora guardata da Manu; il telaio alto passa davanti a quello medio (fronte −1.35 mm contro 0.86 mm), quello medio dietro al basso.
 - Testi in inglese scritti in scena e nel codice, non nelle tabelle di Localization.
 - Master agisce su tutto, Voice solo sulle voci: non c'è un `AudioMixer`, quindi niente volumi per musica ed effetti.
 - L'elenco dei tasti in Controls è testo fisso.
