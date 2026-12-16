@@ -277,7 +277,20 @@ namespace Deeplonauts.EditorTools
                 // salva sopra l'asset esistente per tenere il GUID
                 var asset = AssetDatabase.LoadAssetAtPath<Mesh>(path);
                 if (asset == null) { AssetDatabase.CreateAsset(meshes[0], path); asset = meshes[0]; }
-                else { EditorUtility.CopySerialized(meshes[0], asset); Object.DestroyImmediate(meshes[0]); }
+                else
+                {
+                    // non CopySerialized: aggiorna i dati ma non la mesh sulla GPU, la Scene view mostrava il bake vecchio
+                    var m = meshes[0];
+                    asset.Clear();
+                    asset.indexFormat = m.indexFormat;
+                    asset.SetVertices(m.vertices); asset.SetNormals(m.normals); asset.SetTangents(m.tangents);
+                    asset.SetUVs(0, m.uv); asset.SetUVs(1, m.uv2);
+                    asset.subMeshCount = m.subMeshCount;
+                    for (int sm = 0; sm < m.subMeshCount; sm++) asset.SetTriangles(m.GetTriangles(sm), sm);
+                    asset.RecalculateBounds();
+                    EditorUtility.SetDirty(asset);
+                    Object.DestroyImmediate(m);
+                }
                 AssetDatabase.SaveAssets();
                 var child = sc.transform.Find(childName);
                 if (child == null)
