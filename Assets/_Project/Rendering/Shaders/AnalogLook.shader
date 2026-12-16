@@ -20,7 +20,7 @@ Shader "Hidden/Deeplonauts/AnalogLook"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             float4 _AnalogParams;  // x: intensity, y: pixel size (px), z: colour levels, w: dither
-            float4 _AnalogParams2; // x: scanlines, y: dirt intensity (0 = off), z: glow mip
+            float4 _AnalogParams2; // x: scanlines, y: dirt intensity (0 = off)
             TEXTURE2D(_DirtTex);
             TEXTURE2D(_DirtGlow);
 
@@ -44,7 +44,7 @@ Shader "Hidden/Deeplonauts/AnalogLook"
                 {
                     float2 uvDirt = _AnalogParams.x > 0.0 ? uvCell : uv;
                     float2 uvTex = float2(uvDirt.x, (uvDirt.y - 0.5) * _ScreenParams.y / _ScreenParams.x + 0.5);
-                    half3 glow = SAMPLE_TEXTURE2D_LOD(_DirtGlow, sampler_LinearClamp, uvDirt, _AnalogParams2.z).rgb;
+                    half3 glow = SAMPLE_TEXTURE2D(_DirtGlow, sampler_LinearClamp, uvDirt).rgb;
                     half3 dirt = SAMPLE_TEXTURE2D(_DirtTex, sampler_LinearClamp, uvTex).rgb * glow * _AnalogParams2.y;
                     original += dirt;
                     col += dirt;

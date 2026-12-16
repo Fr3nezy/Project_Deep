@@ -151,7 +151,7 @@ MonoBehaviour:
   - {fileID: -8304252195746160998}
   - {fileID: -507473377621383255}
   - {fileID: -4142973693414014404}
-  - {fileID: 0}
+  - {fileID: 9079831382148402586}
 --- !u!114 &330051078120717653
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -189,7 +189,7 @@ MonoBehaviour:
     m_Value: 0.9
   intensity:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 5
   scatter:
     m_OverrideState: 1
     m_Value: 0.4
@@ -217,4 +217,39 @@ MonoBehaviour:
     dimension: 1
   dirtIntensity:
     m_OverrideState: 1
-    m_Value: 1.5
+    m_Value: 4
+--- !u!114 &9079831382148402586
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f5597d22d391db4d8fba0d813e5141b, type: 3}
+  m_Name: AnalogLook
+  m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Rendering.AnalogLook
+  active: 1
+  intensity:
+    m_OverrideState: 0
+    m_Value: 0
+  pixelSize:
+    m_OverrideState: 0
+    m_Value: 3
+  colorLevels:
+    m_OverrideState: 0
+    m_Value: 12
+  dither:
+    m_OverrideState: 0
+    m_Value: 1
+  scanlines:
+    m_OverrideState: 0
+    m_Value: 0.15
+  dirtTexture:
+    m_OverrideState: 1
+    m_Value: {fileID: 2800000, guid: 064bcdcfdbb624f4b807fe8958889074, type: 3}
+    dimension: 1
+  dirtIntensity:
+    m_OverrideState: 1
+    m_Value: 10

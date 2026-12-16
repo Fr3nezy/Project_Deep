@@ -30,7 +30,7 @@ namespace Deeploration.Rendering
         public TextureParameter dirtTexture = new(null);
 
         [UnityEngine.Tooltip("Forza dello sporco: moltiplica la luminosità sfocata della scena.")]
-        public ClampedFloatParameter dirtIntensity = new(0f, 0f, 5f);
+        public ClampedFloatParameter dirtIntensity = new(0f, 0f, 20f);
 
         // lo sporco è del casco, non dello stile: resta anche senza il profilo analogico
         public bool IsActive() => active && (intensity.value > 0f || HasDirt);

@@ -59,8 +59,9 @@ namespace Deeploration.Rendering
             private static readonly int DirtTexId = Shader.PropertyToID("_DirtTex");
             private static readonly int DirtGlowId = Shader.PropertyToID("_DirtGlow");
 
-            // mip della copia a 1/4 letto per la luce dello sporco: a 1080p circa 60x34 texel, cioè già sfocata
-            private const float GlowMip = 3f;
+            // dimezzamenti bilineari per la luce dello sporco: 5 = 1/32, a 1080p 60x34 texel, cioè già sfocata.
+            // Ogni passo media 2x2 texel, così una flare piccola non sparisce né sfarfalla.
+            private const int GlowSteps = 5;
 
             private sealed class PassData
             {
@@ -92,7 +93,7 @@ namespace Deeploration.Rendering
                 float pixel = Mathf.Max(1f, Mathf.Round(settings.pixelSize.value * camera.cameraTargetDescriptor.height / 1080f));
                 material.SetVector(ParamsId, new Vector4(settings.intensity.value, pixel, settings.colorLevels.value, settings.dither.value));
                 bool dirt = settings.HasDirt;
-                material.SetVector(Params2Id, new Vector4(settings.scanlines.value, dirt ? settings.dirtIntensity.value : 0f, GlowMip, 0f));
+                material.SetVector(Params2Id, new Vector4(settings.scanlines.value, dirt ? settings.dirtIntensity.value : 0f, 0f, 0f));
 
                 TextureHandle source = resources.activeColorTexture;
                 TextureDesc desc = renderGraph.GetTextureDesc(source);
@@ -100,21 +101,25 @@ namespace Deeploration.Rendering
                 desc.clearBuffer = false;
                 TextureHandle destination = renderGraph.CreateTexture(desc);
 
-                // copia piccola con mip: il mip alto è la luminosità sfocata che accende lo sporco (flare comprese)
+                // copia piccola e sfocata dell'immagine: la luminosità che accende lo sporco (flare comprese).
+                // Niente mip automatici: con Render Graph non venivano generati e lo sporco restava nero.
                 TextureHandle glow = TextureHandle.nullHandle;
                 if (dirt)
                 {
                     material.SetTexture(DirtTexId, settings.dirtTexture.value);
+                    glow = source;
                     TextureDesc glowDesc = desc;
-                    glowDesc.name = "_AnalogDirtGlow";
-                    glowDesc.width = Mathf.Max(1, desc.width / 4);
-                    glowDesc.height = Mathf.Max(1, desc.height / 4);
                     glowDesc.msaaSamples = MSAASamples.None;
-                    glowDesc.useMipMap = true;
-                    glowDesc.autoGenerateMips = true;
                     glowDesc.filterMode = FilterMode.Bilinear;
-                    glow = renderGraph.CreateTexture(glowDesc);
-                    renderGraph.AddBlitPass(source, glow, Vector2.one, Vector2.zero, passName: "Analog Look Dirt Glow");
+                    for (int i = 0; i < GlowSteps; i++)
+                    {
+                        glowDesc.name = "_AnalogDirtGlow" + i;
+                        glowDesc.width = Mathf.Max(1, glowDesc.width / 2);
+                        glowDesc.height = Mathf.Max(1, glowDesc.height / 2);
+                        TextureHandle half = renderGraph.CreateTexture(glowDesc);
+                        renderGraph.AddBlitPass(glow, half, Vector2.one, Vector2.zero, passName: "Analog Look Dirt Glow");
+                        glow = half;
+                    }
                 }
 
                 using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass("Analog Look", out PassData data))
