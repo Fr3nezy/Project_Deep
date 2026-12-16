@@ -7,8 +7,94 @@ namespace Deeplonauts.EditorTools
 {
     // Piega un pezzo del kit (cavo a terra, binario) lungo la spline selezionata e lo cuoce in una mesh statica unica:
     // niente fessure sulle curve (i pezzi dritti di SplineInstantiate si aprivano) e il pezzo segue il fondale.
+    [InitializeOnLoad]
     public static class CableSplineBaker
     {
+        // auto-bake: a ogni modifica di una spline già cotta (ha il figlio del bake) la ricuoce appena il mouse è
+        // rilasciato e la spline resta ferma AutoDelay secondi; il bake finisce nello stesso Undo della modifica
+        const string AutoKey = "Deeplonauts.CableSplineBaker.Auto";
+        const string AutoMenu = "Deeplonauts/Cavo/Cuoci in automatico quando la spline cambia";
+        const double AutoDelay = 0.4;
+        static readonly HashSet<SplineContainer> pending = new();
+        static double due;
+        static int undoGroup = -1;
+
+        static CableSplineBaker()
+        {
+            Spline.Changed += OnSplineChanged;
+            Undo.undoRedoPerformed += OnUndoRedo;
+        }
+
+        // Undo/Redo non lancia Spline.Changed e rimette i tratti del bake precedente, le cui mesh il bake energia ha
+        // già cancellato: ricuoce le spline cotte con forma diversa dall'ultimo bake o con mesh mancanti
+        static readonly Dictionary<SplineContainer, int> bakedShape = new();
+
+        static int Shape(SplineContainer sc)
+        {
+            int h = sc.transform.localToWorldMatrix.GetHashCode();
+            foreach (var s in sc.Splines) { h = h * 31 + s.Closed.GetHashCode(); foreach (var k in s.Knots) h = h * 31 + k.GetHashCode(); }
+            return h;
+        }
+
+        static void OnUndoRedo()
+        {
+            if (!Auto || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            foreach (var sc in Object.FindObjectsByType<SplineContainer>(FindObjectsSortMode.None))
+            {
+                var child = sc.transform.Find(EnergyChild) ?? sc.transform.Find(RailChild) ?? sc.transform.Find(MeshChild);
+                if (child == null) continue;
+                bool missing = false;
+                foreach (var mf in child.GetComponentsInChildren<MeshFilter>()) missing |= mf.sharedMesh == null;
+                if (missing || (bakedShape.TryGetValue(sc, out int h) && h != Shape(sc))) pending.Add(sc);
+            }
+            if (pending.Count == 0) return;
+            undoGroup = -1;  // non fondere il ribake nell'Undo appena fatto
+            due = EditorApplication.timeSinceStartup;
+            EditorApplication.update -= AutoTick;
+            EditorApplication.update += AutoTick;
+        }
+
+        static bool Auto => EditorPrefs.GetBool(AutoKey, true);
+
+        [MenuItem(AutoMenu)]
+        static void ToggleAuto() => EditorPrefs.SetBool(AutoKey, !Auto);
+
+        [MenuItem(AutoMenu, true)]
+        static bool ToggleAutoValid() { Menu.SetChecked(AutoMenu, Auto); return true; }
+
+        static void OnSplineChanged(Spline spline, int knot, SplineModification mod)
+        {
+            if (!Auto || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            foreach (var sc in Object.FindObjectsByType<SplineContainer>(FindObjectsSortMode.None))
+            {
+                if (sc.transform.Find(EnergyChild) == null && sc.transform.Find(RailChild) == null && sc.transform.Find(MeshChild) == null) continue;
+                foreach (var s in sc.Splines) if (s == spline) pending.Add(sc);
+            }
+            if (pending.Count == 0) return;
+            if (undoGroup < 0) undoGroup = Undo.GetCurrentGroup();
+            due = EditorApplication.timeSinceStartup + AutoDelay;
+            EditorApplication.update -= AutoTick;
+            EditorApplication.update += AutoTick;
+        }
+
+        static void AutoTick()
+        {
+            // hotControl: un gizmo è ancora trascinato
+            if (EditorApplication.timeSinceStartup < due || GUIUtility.hotControl != 0) return;
+            EditorApplication.update -= AutoTick;
+            var list = new List<SplineContainer>(pending);
+            pending.Clear();
+            foreach (var sc in list)
+            {
+                if (sc == null) continue;
+                if (sc.transform.Find(EnergyChild) != null) BakeEnergy(sc);
+                else if (sc.transform.Find(RailChild) != null) BakeRail(sc);
+                else Bake(sc);
+            }
+            if (undoGroup >= 0) Undo.CollapseUndoOperations(undoGroup);
+            undoGroup = -1;
+        }
+
         const string PiecePrefab = "Assets/_Project/Prefabs/Environment/PF_KS_Cavo_Terra.prefab";
         const string RailPrefab = "Assets/_Project/Prefabs/Environment/PF_KG_Binario.prefab";
         const float RailSmooth = 1.5f;         // il binario è rigido: quota del fondale mediata su 1.5 m
@@ -201,6 +287,7 @@ namespace Deeplonauts.EditorTools
                     child.SetParent(sc.transform, false);
                 }
                 SetupRenderer(child.gameObject, asset, mats);
+                bakedShape[sc] = Shape(sc);
                 return new[] { asset };
             }
 
@@ -237,6 +324,7 @@ namespace Deeplonauts.EditorTools
             if (root.GetComponent<Deeploration.Environment.LampChain>() == null)
                 Undo.AddComponent<Deeploration.Environment.LampChain>(root.gameObject);
             EditorUtility.SetDirty(root.gameObject);
+            bakedShape[sc] = Shape(sc);
             return meshes;
         }
 
