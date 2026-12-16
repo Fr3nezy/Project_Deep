@@ -28,6 +28,13 @@ MonoBehaviour:
   scanlines:
     m_OverrideState: 1
     m_Value: 0
+  dirtTexture:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
+    dimension: 1
+  dirtIntensity:
+    m_OverrideState: 1
+    m_Value: 0
 --- !u!114 &-5496437877400615588
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -222,7 +229,7 @@ MonoBehaviour:
     m_Value: {fileID: 0}
     dimension: 1
   dirtIntensity:
-    m_OverrideState: 0
+    m_OverrideState: 1
     m_Value: 0
 --- !u!114 &8998235754871276838
 MonoBehaviour:

@@ -8874,7 +8874,7 @@ MonoBehaviour:
   screenSize: {x: 0.09528, y: 0.05359}
   topTravel: 0.019874
   middleTravel: 0.009937
-  viewFill: 0.94
+  viewFill: 0.8
   seconds: 1.1
   nearClip: 0.07
   screenLight: {fileID: 2506081867808002702}
