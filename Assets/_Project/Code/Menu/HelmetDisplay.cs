@@ -40,7 +40,7 @@ namespace Deeploration.HelmMenu
         [SerializeField, Min(0.01f)] private float nearClip = 0.07f;
 
         [Header("Luce")]
-        [Tooltip("Luce neutra dello schermo sul telaio.")]
+        [Tooltip("Luce dello schermo sul telaio. Tenerla sopra la camera: davanti, il vetro la riflette come un punto bianco al centro.")]
         [SerializeField] private Light screenLight;
         [SerializeField, Min(0f)] private float screenLightIntensity = 0.02f;
 
