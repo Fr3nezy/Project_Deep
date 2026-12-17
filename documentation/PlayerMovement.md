@@ -1,5 +1,5 @@
 # Player Movement
-Ultima verifica: 2026-12-15
+Ultima verifica: 2026-12-17
 
 ## Scopo e confini
 Gestisce la locomozione sul fondale marino del diver in scafandro pesante ispirata a *SOMA*. Non prevede salto convenzionale né manovre 6DOF in acqua libera: il movimento è vincolato al contatto col fondale tramite `CharacterController`, con inerzia percepibile, roll/pitch del casco e head-bob sinusoidale legato al passo. La verticalità è dell'Hydropack, componente a sé (`DiverHydropack`, reference [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md)) che imposta `Thrust`.
@@ -31,7 +31,7 @@ flowchart LR
 - **Responsabilità e ciclo di vita**:
   - `Awake()`: Cache di `CharacterController`, `StarterAssetsInputs`, posizione neutra di `cameraTarget`, validazione profilo.
   - `Update()`: Controllo fondale (`GroundedCheck`), calcolo gravità (`ApplyGravity`), calcolo velocità e moto con inerzia (`Move`), applicazione head-bob prima del campionamento Cinemachine (`ApplyHeadBob`).
-  - `LateUpdate()`: Rotazione visuale yaw del diver e pitch del casco (`RotateView`).
+  - `LateUpdate()`: Rotazione visuale yaw del diver e pitch del casco (`RotateView`). Dal 2026-12-17, quando `PlayerInput.currentControlScheme == "Gamepad"`, la scala di `input.look` usa la base ridotta `PadBaseLookScale = 0.5f` moltiplicata per `GameSettings.PadSensitivity * Time.deltaTime` (mentre il mouse usa `GameSettings.MouseSensitivity`) e l'inversione verticale combina `profile.invertLookY` con `GameSettings.InvertPadY` o `GameSettings.InvertMouseY`.
 
 - **Campi Inspector**:
   - `DiverProfile profile` (default: `null`): Riferimento obbligatorio alla configurazione fisica.

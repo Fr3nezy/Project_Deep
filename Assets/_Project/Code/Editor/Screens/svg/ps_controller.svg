@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" width="420" height="300" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Triggers L2 / R2 -->
+  <path d="M 96 50 L 103 23 C 106 15 126 15 132 24 L 137 44" stroke-width="2.6"/>
+  <path d="M 324 50 L 317 23 C 314 15 294 15 288 24 L 283 44" stroke-width="2.6"/>
+
+  <!-- Bumpers L1 / R1 -->
+  <path d="M 78 72 C 88 46 122 40 148 46 L 146 58" stroke-width="2.6"/>
+  <path d="M 342 72 C 332 46 298 40 272 46 L 274 58" stroke-width="2.6"/>
+
+  <!-- DualSense Outer Body Contour -->
+  <path d="M 146 56
+           C 116 54 88 62 72 82
+           C 50 110 32 184 26 232
+           C 22 264 42 282 66 274
+           C 88 266 108 228 126 214
+           C 140 204 176 204 210 204
+           C 244 204 280 204 294 214
+           C 312 228 332 266 354 274
+           C 378 282 398 264 394 232
+           C 388 184 370 110 348 82
+           C 332 62 304 54 274 56 Z" stroke-width="3.2"/>
+
+  <!-- DualSense Two-Tone Inner Trim Seams -->
+  <path d="M 144 62 C 134 128 122 178 96 246" stroke-width="1.9" opacity="0.7"/>
+  <path d="M 276 62 C 286 128 298 178 324 246" stroke-width="1.9" opacity="0.7"/>
+
+  <!-- Center Touchpad -->
+  <path d="M 150 56 H 270 L 260 122 C 259 127 254 130 248 130 H 172 C 166 130 161 127 160 122 Z" stroke-width="2.5"/>
+
+  <!-- Create & Options Pills -->
+  <rect x="131" y="68" width="9" height="18" rx="4.5" stroke-width="2.2"/>
+  <rect x="280" y="68" width="9" height="18" rx="4.5" stroke-width="2.2"/>
+
+  <!-- PlayStation Split D-Pad (High-Left, center 110, 126) -->
+  <!-- Up -->
+  <path d="M 102 98 H 118 V 114 L 110 121 L 102 114 Z" stroke-width="2.3"/>
+  <!-- Down -->
+  <path d="M 102 154 H 118 V 138 L 110 131 L 102 138 Z" stroke-width="2.3"/>
+  <!-- Left -->
+  <path d="M 82 118 V 134 H 98 L 105 126 L 98 118 Z" stroke-width="2.3"/>
+  <!-- Right -->
+  <path d="M 138 118 V 134 H 122 L 115 126 L 122 118 Z" stroke-width="2.3"/>
+
+  <!-- Symmetric Sticks (Lower Center: Left 158,184  Right 262,184) -->
+  <circle cx="158" cy="184" r="28" stroke-width="2.6"/>
+  <circle cx="158" cy="184" r="19" stroke-width="2"/>
+  <circle cx="158" cy="184" r="13" stroke-width="1.5" opacity="0.8"/>
+
+  <circle cx="262" cy="184" r="28" stroke-width="2.6"/>
+  <circle cx="262" cy="184" r="19" stroke-width="2"/>
+  <circle cx="262" cy="184" r="13" stroke-width="1.5" opacity="0.8"/>
+
+  <!-- Center PS Button & Mute Pill -->
+  <circle cx="210" cy="176" r="9" stroke-width="2.1"/>
+  <rect x="202" y="192" width="16" height="6" rx="3" stroke-width="1.8"/>
+
+  <!-- PlayStation Face Buttons (High-Right, center 310, 126) -->
+  <!-- Triangle (North: 310, 100) -->
+  <circle cx="310" cy="100" r="13" stroke-width="2.5"/>
+  <polygon points="310,92 317,105 303,105" stroke-width="1.8"/>
+  <!-- Square (West: 284, 126) -->
+  <circle cx="284" cy="126" r="13" stroke-width="2.5"/>
+  <rect x="278.5" y="120.5" width="11" height="11" stroke-width="1.8"/>
+  <!-- Circle (East: 336, 126) -->
+  <circle cx="336" cy="126" r="13" stroke-width="2.5"/>
+  <circle cx="336" cy="126" r="6" stroke-width="1.8"/>
+  <!-- Cross (South: 310, 152) -->
+  <circle cx="310" cy="152" r="13" stroke-width="2.5"/>
+  <path d="M 304.5 146.5 L 315.5 157.5 M 315.5 146.5 L 304.5 157.5" stroke-width="1.8"/>
+</svg>

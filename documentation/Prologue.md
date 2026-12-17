@@ -1,5 +1,5 @@
 # Prologue
-Ultima verifica: 2026-12-16
+Ultima verifica: 2026-12-17
 
 ## Scopo e confini
 Dal 2026-12-15 la discesa giocabile è quella di `SCN_Intro` guidata da `IntroDescent` (versione graybox, non ancora in Build Settings). Il resto della pagina documenta anche il prologo precedente, i cui script restano nel progetto ma non sono più usati in `SCN_Intro`.
@@ -125,7 +125,7 @@ flowchart TD
 - **Responsabilità e ciclo di vita** (dal 2026-12-15, `[DefaultExecutionOrder(50)]`: dopo `DiverController`, prima di `CinemachineBrain`):
   - La capsula e il diver non si spostano mai. La Timeline `Intro_Descent` anima i campi di «Regia» e `LateUpdate()` li applica: si muove e si inclina solo l'esterno visto dall'oblò. Tutto deriva dalla profondità, quindi pausa, salto e spostamenti sulla Timeline restano coerenti. La velocità non è un campo: è la pendenza della curva `depth`.
   - `Start()`: limita la visuale attorno allo yaw del diver in scena (`DiverController.LimitView`) e la porta a `restPitch`.
-  - `Update()`: comando di salto. Un tasto qualsiasi (non il mouse, non Esc) lo mostra per `skipPromptSeconds`; Spazio tenuto per `skipSeconds` salta. A `timeScale` 0 o a schermo nero non legge tasti.
+  - `Update()`: comando di salto. Un tasto qualsiasi della tastiera (non Esc) o del pad (`PadInput.AnyPressed` escluso `PadInput.Pause`) lo mostra per `skipPromptSeconds`; `Spazio` o `PadInput.Skip` (`A` / `Croce`) tenuto per `skipSeconds` salta. `BathyScreen.ShowSkip` aggiorna testo e nome del tasto secondo controller collegato e lingua EN/IT. A `timeScale` 0 o a schermo nero non legge tasti.
   - Uscita: a fine Timeline (`director.stopped`) o al salto tace la voce, va a nero, aspetta due frame e carica `nextScene`.
 - **Campi Inspector**:
   - Regia, animati: `float depth` (0, metri), `roll` (0, gradi), `nose` (0, gradi, positivo = muso in basso), `sway` (0, metri), `shake` (0), `cabinLight` (1), `emergencyLight` (0), `daylight` (1), `cables` (4: tre principali e uno di sicurezza), `black` (0), `contactRange` (0: contatto sul radar di BATHY in unità del radar, 0 = nessuno, da 88 in su fuori dal riquadro), `contactBearing` (0: gradi in senso orario dall'alto).
@@ -182,10 +182,12 @@ flowchart TD
 - **Campi Inspector**:
   - `LocalizedString speaker`: LocalizedString per il nome del parlante (es. BATHY, H.E.L.M., Ascensore).
   - `LocalizedString text`: LocalizedString per il corpo del testo della battuta.
-  - `AudioClip voice` (default `null`, dal 2026-11-24): voce della battuta, opzionale. La usano `HelmetComms` ([Comms.md](Comms.md)) e `BathyScreen`; `SubtitleTrack` la ignora.
+  - `AudioClip voice` (default `null`, dal 2026-11-24): voce inglese della battuta, opzionale. La usano `HelmetComms` ([Comms.md](Comms.md)) e `BathyScreen`; `SubtitleTrack` la ignora.
+  - `AudioClip voiceItalian` (default `null`, dal 2026-12-17): voce italiana opzionale (23 clip placeholder in `Assets/_Project/Assets/Audio/VO/BATHY_IT/` generate con `robot.py -p bathy -l it`, più le 36 di `HELM_IT/`). In `Intro_Descent.playable` le clip `BATHY_01`, `BATHY_11` e `BATHY_19` sono state allargate a `9.10 s`, `7.70 s` e `6.34 s` per contenere l'intera durata parlata italiana senza sovrapposizioni.
 - **API pubbliche**:
   - `public LocalizedString speaker`
   - `public LocalizedString text`
+  - `public AudioClip Voice { get; }`: restituisce `voiceItalian` quando `SelectedLocale` è `"it"` e la clip è assegnata, altrimenti `voice`.
 - **Riferimenti obbligatori e comportamento se mancanti**:
   - Se `text == null` o `text.IsEmpty`, `SubtitlePanel.Show()` rifiuta la battuta registrando un errore.
 

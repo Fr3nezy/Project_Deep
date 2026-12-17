@@ -119,11 +119,20 @@ namespace Deeploration.Interaction
             if (GameCursor.IsFree) return; // menu aperto
             bool pressed = false, releasedKey = false;
 #if ENABLE_INPUT_SYSTEM
+            bool heldInput = false, hasDevice = false;
             if (Mouse.current != null)
             {
+                hasDevice = true;
                 pressed |= Mouse.current.leftButton.wasPressedThisFrame;
-                releasedKey |= !Mouse.current.leftButton.isPressed; // stato e non evento: rilasciato in pausa, l'oggetto cade alla ripresa
+                heldInput |= Mouse.current.leftButton.isPressed;
             }
+            if (PadInput.Connected)
+            {
+                hasDevice = true;
+                pressed |= PadInput.Pressed(PadInput.Grab);
+                heldInput |= PadInput.Held(PadInput.Grab);
+            }
+            releasedKey |= hasDevice && !heldInput; // stato e non evento: rilasciato in pausa, l'oggetto cade alla ripresa
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
             pressed |= Input.GetKeyDown(grabKey);
@@ -132,6 +141,7 @@ namespace Deeploration.Interaction
             bool throwPressed = false;
 #if ENABLE_INPUT_SYSTEM
             if (Mouse.current != null) throwPressed |= Mouse.current.rightButton.wasPressedThisFrame;
+            throwPressed |= PadInput.Pressed(PadInput.Throw);
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
             throwPressed |= Input.GetKeyDown(throwKey);

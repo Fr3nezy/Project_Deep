@@ -132,10 +132,15 @@ namespace Deeploration.Player
             bool redPressed = false;
 
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null && !GameCursor.IsFree)
+            if (!GameCursor.IsFree)
             {
-                pressed |= Keyboard.current.fKey.wasPressedThisFrame;
-                redPressed |= Keyboard.current.rKey.wasPressedThisFrame;
+                if (Keyboard.current != null)
+                {
+                    pressed |= Keyboard.current.fKey.wasPressedThisFrame;
+                    redPressed |= Keyboard.current.rKey.wasPressedThisFrame;
+                }
+                pressed |= PadInput.Pressed(PadInput.CycleLight);
+                redPressed |= PadInput.Pressed(PadInput.RedLight);
             }
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER

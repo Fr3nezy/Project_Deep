@@ -1,5 +1,5 @@
 # Idrofono
-Ultima verifica: 2026-12-11
+Ultima verifica: 2026-12-17
 
 ## Scopo e confini
 Seconda pagina del CRT sinistro del casco: radar 66x70 che mostra il rumore del sub e le fonti sonore intorno (lucertole, isopodi, esca, cavo, volantino, onda del ping). Legge stimoli e creature esistenti senza modificare il comportamento dell'IA.
@@ -24,7 +24,7 @@ Seconda pagina del CRT sinistro del casco: radar 66x70 che mostra il rumore del 
 - Riferimenti obbligatori: nessuno.
 
 ### HelmetHydrophone
-- Responsabilità e ciclo di vita: `DefaultExecutionOrder(150)`; gestisce sblocco, avviso iniziale, toggle pagina radar, campionamento a `refreshRate` Hz e distruzione della `Texture2D` in `OnDestroy`.
+- Responsabilità e ciclo di vita: `DefaultExecutionOrder(150)`; gestisce sblocco, avviso iniziale (passa `PadInput.Hydrophone` a `HelmetInstruments.ShowNotice` così l'icona commuta tra `T_Input_KeyQ` e `T_Input_Pad_DpadUp` e il verbo tra `"TO LISTEN"` e `"PER\nASCOLTARE"`), toggle pagina radar (`Q` o `PadInput.Hydrophone`), campionamento a `refreshRate` Hz e distruzione della `Texture2D` in `OnDestroy`.
 - Campi Inspector: `instruments`, `radarQuad`, `creatures`, `ping`, `diver`, `headingSource`, `flashlight`, `lizardProfile`, `isopodProfile`, `keyIcon`, `noticeTitle` (`"TO LISTEN"`), `noticeSeconds` (`8`), `unlocked` (`false`), `rangeMeters` (`15`), `buriedRange` (`8`), `refreshRate` (`20`), `ownNoiseDistance` (`0.3`).
 - API pubbliche: `bool IsUnlocked`, `bool IsOpen`, `void Unlock()`, `void SetOpen(bool open)`.
 - Riferimenti obbligatori: `instruments` e `radarQuad` (senza di essi non disegna).

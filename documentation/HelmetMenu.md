@@ -1,11 +1,11 @@
 # HelmetMenu
-Ultima verifica: 2026-12-15
+Ultima verifica: 2026-12-17
 
 ## Scopo e confini
-Menu H.E.L.M. sul display collassabile del casco: avviso di fotosensibilità, titolo, avvio, menu principale, impostazioni, crediti e pausa. Principale e pausa sono lo stesso strato. Fuori da qui: salvataggio (la voce Continue è spenta), riassegnazione dei tasti, gamepad, lingua, video del prologo. Intento e casi limite: `docs/specs/HelmetMenu.md`.
+Menu H.E.L.M. sul display collassabile del casco: avviso di fotosensibilità, titolo, avvio, menu principale, impostazioni (incluso selettore lingua EN/IT), crediti, pausa e supporto gamepad Xbox / PlayStation. Principale e pausa sono lo stesso strato. Fuori da qui: salvataggio (la voce Continue è spenta), riassegnazione dei tasti, video del prologo. Intento e casi limite: `docs/specs/HelmetMenu.md`.
 
 ## File e componenti
-- Codice: `Assets/_Project/Code/Menu/` (`HelmetMenu`, `HelmetDisplay`, `MenuRow`, `GameSettings`), namespace `Deeploration.HelmMenu`. Non `Deeploration.Menu`: coprirebbe la classe `UnityEditor.Menu` negli script Editor.
+- Codice: `Assets/_Project/Code/Menu/` (`HelmetMenu`, `HelmetDisplay`, `MenuRow`, `GameSettings`, `GameText`), namespace `Deeploration.HelmMenu`. Non `Deeploration.Menu`: coprirebbe la classe `UnityEditor.Menu` negli script Editor.
 - Cursore: `GameCursor`, in [PlayerInput.md](PlayerInput.md).
 - Prefab: righe `Assets/_Project/Prefabs/UI/Row_Action.prefab` e `Row_Setting.prefab`; tutto il resto in `Player.prefab`.
 - Modello: dal 2026-12-17 i pezzi di `SM_Helmet.obj` (casco texturizzato, vedi [SuitFeedback.md](SuitFeedback.md)), in posa aperta: `DisplayHinge/Display_Top` (`MSH_ScreenChassist.001`, `MSH_Glass.001`, clone di `MSH_Screen_Top`), `DisplayHinge/Display_Middle` (`MSH_ScreenChassist.002`, `MSH_Glass.003`, clone di `MSH_Screen_Middle`), fissi sotto `DisplayHinge`: `MSH_ScreenChassist`, `MSH_Glass.002`, `MSH_CommsHinge`, clone di `MSH_Screen_Bottom`. Il vecchio `SM_HelmetDisplay.fbx` (7 mesh) resta sotto `DisplayHinge/SM_HelmetDisplay` con tutti i figli disattivati. Il telaio basso è un po' più largo in fondo (modifica di Manu). Dal 2026-12-17 sera i pezzi comms hanno il materiale `MTL_Coms` in Blender e un Texture Set suo in Painter (`Textures/Helmet_MTL_Coms_*`): telai e cerniera usano `M_Helmet_Coms` (opaco), i tre vetri `M_Helmet_Coms_Glass` (trasparente, alpha ≈ 23–29, render queue 3060 e `sortingOrder` 2 sui renderer: con coda 3000 e ordine 0 come `MenuCanvas` e i testi, Unity li ordinava per distanza dei centri e da certe posizioni della camera il canvas copriva lo sporco dei vetri alto e basso; ora i vetri vengono sempre dopo canvas, testi e `ScreenGlass` (3050, ordine 1)).
@@ -60,9 +60,16 @@ A menu aperto il gioco è fermo: `Time.timeScale` 0, `AudioListener.pause` vero,
 - **API pubbliche**: `event Action Submitted`, `event Action<int> Stepped` (-1 o +1), `SetLabel(string)`, `Bind(Func<string> read, Action<int> step)`, `RefreshValue()`, `SetActiveMark(bool)`.
 
 ### GameSettings
-- **Responsabilità e ciclo di vita**: classe statica, applica subito e conserva in `PlayerPrefs` (chiavi `Settings.*`), carica prima della scena. Risoluzione e modalità schermo le conserva Unity.
-- **API pubbliche**: `bool ReduceFlashing` (`false`), `bool VSync` (`true`), `float MasterVolume` (`1`, su `AudioListener`), `float VoiceVolume` (`1`, solo voci di `HelmetComms`), `float MouseSensitivity` (`1`, 0.2-3), `float BlinkRate(float rate)` (al massimo 2 Hz con Reduce flashing), `void Load()`.
+- **Responsabilità e ciclo di vita**: classe statica, applica subito e conserva in `PlayerPrefs` (chiavi `Settings.*`), carica prima della scena. Risoluzione e modalità schermo le conserva Unity. Dal 2026-12-17 sincronizza bidirezionalmente anche la lingua attiva (`"en"` / `"it"`) con `LocalizationSettings.SelectedLocale` (default dalla lingua di sistema al primo avvio) e separa sensibilità e inversione asse Y fra mouse e controller.
+- **API pubbliche**: `bool ReduceFlashing` (`false`), `bool VSync` (`true`), `float MasterVolume` (`1`, su `AudioListener`), `float VoiceVolume` (`1`, voci di `HelmetComms` e `BathyScreen`), `float MouseSensitivity` (`1`, 0.2-3, solo mouse), `float PadSensitivity` (`1`, 0.2-3, moltiplica la base `0.5×` dello stick destro in `DiverController`), `bool InvertMouseY` (`false`), `bool InvertPadY` (`false`), `int PadIconsMode` (`0` = auto dal pad collegato, `1` = Xbox, `2` = PlayStation), `string Language` (`"en"` o `"it"`), `bool IsItalian`, `void ToggleLanguage()`, `event Action LanguageChanged`, `float BlinkRate(float rate)` (al massimo 2 Hz con Reduce flashing), `void Load()`.
 - Un effetto nuovo che lampeggia deve passare da `BlinkRate` o leggere `ReduceFlashing`. Lo fanno già `LightLure`, `ShortedCable`, `PhotocellScreen`, `O2StationScreen`, `SocketGroupScreen`, `DiverFlashlight`, `HelmetInstruments`, `SonarStun`.
+
+### GameText
+- **Responsabilità e ciclo di vita** (2026-12-17): helper statico per la localizzazione EN/IT di testi UI del menu, avvisi sul CRT, pagina `Keyboard / Tastiera` e cartelli testuali del mondo (`LIGHTS` ↔ `LUCI`, `RED LIGHT` ↔ `LUCE ROSSA`, `FAUNA PROTOCOL` ↔ `PROTOCOLLO FAUNA`, `POWER GENERATOR` ↔ `GENERATORE`, `DISCARICA`, `TORRE RADIO`, `ZONA MINERARIA`, `CAMPO PETROLIFERO`, `Z2 MINIERA`, `Z3 AVAMPOSTO`, `Z4 TORRE`, `ZONA`). Si aggancia in `AfterSceneLoad` a `SceneManager.sceneLoaded` e `GameSettings.LanguageChanged`. `HelmetMenu` crea inoltre in `Awake`:
+  - `Row_MouseInvertY` nella tab `Keyboard / Tastiera`;
+  - la tab dedicata `Controller` (`Section_Controller`) con `SENSITIVITY`, `INVERT Y`, `PRESET / SCHEMA` (`DEFAULT`, `DEFAULT (XBOX)`, `DEFAULT (PS)`) e il diagramma CRT `ControllerDiagram` (`RawImage` `784 × 364`, texture `Resources/InputIcons/T_PadMap_{Xbox|PS}_{EN|IT}` da `1568 × 728` generate da `Code/Editor/Screens/gen_controller_diagrams.py` a partire dagli SVG `Code/Editor/Screens/svg/xbox_controller.svg` e `ps_controller.svg` + icone `T_Input_*`);
+  - la riga `Row_Language` (`LANGUAGE` / `LINGUA`: `ENGLISH` / `ITALIANO`) nella tab `Accessibility`.
+- **API pubbliche**: `string Pick(string en, string it)`, `string Notice(string title)`, `string ScreenTitle(string title)`, `string ControlsTable()`, `void ApplyWorldSigns()`.
 
 ## Setup in Unity
 1. Il canvas lo disegna la camera di gioco, a 0.05 mm dal vetro della mesh: il telaio, che sporge di 2.3 mm, gli copre bordi e angoli. Davanti sta `ScreenGlass` (quad grande quanto lo schermo, `sortingOrder` del canvas + 1). Un testo nuovo usa il materiale `- Menu` del suo font.

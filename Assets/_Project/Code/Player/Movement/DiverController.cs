@@ -1,5 +1,8 @@
 using Deeploration.HelmMenu;
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 using StarterAssets;
 
 namespace Deeploration.Player
@@ -40,6 +43,9 @@ namespace Deeploration.Player
 
         private CharacterController controller;
         private StarterAssetsInputs input;
+#if ENABLE_INPUT_SYSTEM
+        private PlayerInput playerInput;
+#endif
 
         private Vector3 horizontalVelocity;
         private float verticalVelocity;
@@ -120,6 +126,9 @@ namespace Deeploration.Player
         {
             controller = GetComponent<CharacterController>();
             input = GetComponent<StarterAssetsInputs>();
+#if ENABLE_INPUT_SYSTEM
+            TryGetComponent(out playerInput);
+#endif
 
             if (profile == null)
             {
@@ -230,13 +239,24 @@ namespace Deeploration.Player
             controller.Move(motion * Time.deltaTime);
         }
 
+        private const float PadBaseLookScale = 0.5f;
+
         private void RotateView()
         {
-            float pitchInput = profile.invertLookY ? -input.look.y : input.look.y;
+            bool padLook = false;
+#if ENABLE_INPUT_SYSTEM
+            // RightStick ha ScaleVector2(300,300) in gradi/s (ridotto di base a 0.5x); il mouse è già un delta per frame.
+            padLook = playerInput != null && playerInput.currentControlScheme == "Gamepad";
+#endif
+            bool invertY = profile.invertLookY ^ (padLook ? GameSettings.InvertPadY : GameSettings.InvertMouseY);
+            float pitchInput = invertY ? -input.look.y : input.look.y;
+            float lookScale = profile.lookSensitivity * (padLook
+                ? PadBaseLookScale * GameSettings.PadSensitivity * Time.deltaTime
+                : GameSettings.MouseSensitivity);
 
-            targetYaw += input.look.x * profile.lookSensitivity * GameSettings.MouseSensitivity;
+            targetYaw += input.look.x * lookScale;
             targetPitch = Mathf.Clamp(
-                targetPitch + pitchInput * profile.lookSensitivity * GameSettings.MouseSensitivity,
+                targetPitch + pitchInput * lookScale,
                 profile.lookDownLimit,
                 profile.lookUpLimit);
             if (viewLimited)

@@ -1,12 +1,13 @@
 # Player Input
-Ultima verifica: 2026-12-14
+Ultima verifica: 2026-12-17
 
 ## Scopo e confini
-Raccoglie ed espone i vettori di movimento, mira e gli stati dei tasti primari del diver (`move`, `look`, `sprint`, `jump`, `jumpDown`). Funge da ricevitore dei messaggi inviati dal componente Unity `PlayerInput` con il New Input System (`UnityEngine.InputSystem`), memorizzando i valori ricevuti tramite callback o setter pubblici.
-Non implementa logica fisica o interpolazioni del movimento, non contiene un fallback legacy autonomo e non gestisce direttamente le azioni secondarie contestuali.
+Raccoglie ed espone i vettori di movimento, mira e gli stati dei tasti primari del diver (`move`, `look`, `sprint`, `jump`, `jumpDown`), gestisce il blocco/sblocco del puntatore (`GameCursor`) e fornisce un punto unico per stato, mappatura tasti e icone CRT dei controller Xbox e PlayStation (`PadInput`).
 
 ## File e componenti
 - `Assets/_Project/Code/Player/Input/StarterAssetsInputs.cs`: Componente MonoBehaviour che espone campi pubblici per i dati di input e gestisce il locking del puntatore del mouse.
+- `Assets/_Project/Code/Player/Input/GameCursor.cs`: Gestore statico del blocco/rilascio del cursore.
+- `Assets/_Project/Code/Player/Input/PadInput.cs`: Helper statico per rilevamento gamepad Xbox / PlayStation (`DualShockGamepad`, inclusi DualShock 4 e DualSense), lettura tasti contestuali e caricamento delle icone CRT da `Resources/InputIcons/`.
 
 ## Dipendenze e flusso dati
 - **UnityEngine.InputSystem**: I metodi `OnMove`, `OnLook`, `OnJump`, `OnSprint` ricevono oggetti `InputValue` tramite il meccanismo `Send Messages` del componente Unity `PlayerInput`.
@@ -59,15 +60,30 @@ flowchart TD
 
 ## Punti di lettura input negli altri sistemi
 1. **DiverController**:
-   - `input.move`: Direzione target di moto sul piano XZ.
-   - `input.look`: Calcolo di yaw e pitch con damping.
-   - `input.sprint`: Modula la velocità (walk/sprint) e il consumo addizionale di O₂.
+   - `input.move`: Direzione target di moto sul piano XZ (WASD / Left Stick).
+   - `input.look`: Calcolo di yaw e pitch con damping (Mouse delta per frame; Right Stick su schema `"Gamepad"` moltiplicato per `Time.deltaTime`).
+   - `input.sprint`: Modula la velocità (Shift / LT o L2) e il consumo addizionale di O₂; `input.jump` alimenta `DiverHydropack` (Spazio / A o Croce).
 2. **DiverFlashlight**:
-   - Tasto F (dal 2026-11-21): alla pressione chiama `CycleMode()`, Full ↔ Low (da Red va a Full). Tasto R: alterna Red e Full, solo dopo il modulo luce rossa (`UnlockRed`). Nel ramo legacy i tasti sono configurabili tramite `toggleKey` e `redKey`.
+   - Tasto F o `PadInput.CycleLight` (`North`: Y / Triangolo): `CycleMode()`, Full ↔ Low (da Red va a Full). Tasto R o `PadInput.RedLight` (`LeftShoulder`: LB / L1): alterna Red e Full, solo dopo `UnlockRed`.
 3. **PlayerInteraction**:
-   - Tasto E: hardcoded su `Keyboard.current.eKey` nel New Input System; configurabile tramite `interactKey` nel ramo legacy.
-4. **PlayerHands**:
-   - Tasto G: hardcoded su `Keyboard.current.gKey` nel New Input System; configurabile tramite `dropKey` nel ramo legacy.
+   - Tasto E o `PadInput.Interact` (`West`: X / Quadrato).
+4. **PlayerGrab**:
+   - Tasto sinistro del mouse o `PadInput.Grab` (`RightTrigger`: RT / R2) tenuto premuto per afferrare/trascinare; tasto destro o `PadInput.Throw` (`RightShoulder`: RB / R1) per lanciare.
+5. **PlayerHands**:
+   - Tasto G o `PadInput.Drop` (`East`: B / Cerchio).
+6. **HelmetHydrophone**:
+   - Tasto Q o `PadInput.Hydrophone` (`DpadUp`: Croce su).
+7. **HelmetMenu & IntroDescent**:
+   - `Esc` o `PadInput.Pause` (`Start`: Menu / Options) apre e chiude la pausa; `PadInput.Back` (`East`: B / Cerchio) torna indietro nei menu; `PadInput.AnyPressed` avanza la schermata titolo/boot e mostra il prompt di skip dell'intro (`PadInput.Skip` = `South`: A / Croce tenuto premuto).
+
+### PadInput
+- **Responsabilità e ciclo di vita**: enum `PadButton` (`South`, `East`, `West`, `North`, `LeftShoulder`, `RightShoulder`, `LeftTrigger`, `RightTrigger`, `DpadUp`, `Start`) e classe statica in `Deeploration.Player` (2026-12-17). Rileva in tempo reale `Gamepad.current` e distingue PlayStation (`Gamepad.current is DualShockGamepad`: DualShock 4 e DualSense) da Xbox/XInput.
+- **API pubbliche**:
+  - Costanti azione: `Interact` (`West`), `Grab` (`RightTrigger`), `Throw` (`RightShoulder`), `Drop` (`East`), `CycleLight` (`North`), `RedLight` (`LeftShoulder`), `Hydrophone` (`DpadUp`), `Pause` (`Start`), `Back` (`East`), `Skip` (`South`), `Select` (`South`).
+  - `static bool Connected`, `static bool PlayStation` (vero con `GameSettings.PadIconsMode == 2`, o in modalità `0` auto quando `Gamepad.current is DualShockGamepad`), `static int Style` (`0` tastiera/mouse, `1` Xbox, `2` PlayStation), `static int DiagramStyle` (`1` Xbox, `2` PlayStation anche a pad scollegato, per il diagramma nella tab `Controller`).
+  - `static ButtonControl Control(PadButton)`, `static bool Pressed(PadButton)`, `static bool Held(PadButton)`, `static bool AnyPressed`.
+  - `static string Name(PadButton button, bool italian = false)`: nome testuale localizzato del tasto per menu e prompt di skip.
+  - `static Texture2D Icon(PadButton button, Texture2D keyboardIcon)`: restituisce con cache l'icona CRT 128×128 da `Resources/InputIcons/T_Input_*` del controller attivo, oppure `keyboardIcon` quando il pad è scollegato.
 
 ### GameCursor
 - **Responsabilità e ciclo di vita**: classe statica, unico punto che blocca e libera il cursore (dal 2026-12-14). Chi ha bisogno del mouse lo chiede e poi lo rende; finché c'è almeno una richiesta il cursore è libero e i comandi di gioco non rispondono. Lo stato si azzera a ogni Play (`SubsystemRegistration`) e i proprietari distrutti da un cambio scena si scartano da soli.

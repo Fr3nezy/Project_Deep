@@ -49,7 +49,7 @@ namespace Deeploration.Interaction
 
             bool dropRequested = false;
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
+            if ((Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame) || PadInput.Pressed(PadInput.Drop))
                 dropRequested = true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER

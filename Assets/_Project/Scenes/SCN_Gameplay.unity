@@ -27288,8 +27288,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.FollowModelPart
   model: {fileID: 1598170514}
   partName: BLK_Escavatore_Ruota
-  localPosition: {x: -1.9999979, y: 0.000008231931, z: -0.045100152}
-  localRotation: {x: 0.7071069, y: -0.0000019711947, z: -0.0000019420377, w: 0.7071069}
+  localPosition: {x: -1.9999949, y: 0.0000066197094, z: -0.04510023}
+  localRotation: {x: 0.70710677, y: -0.000001974915, z: -0.000001945758, w: 0.70710677}
   bound: 1
 --- !u!1 &203431771
 GameObject:
@@ -48069,6 +48069,40 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4023369404190178090, guid: f24be72b08eac6347a940526266c9676, type: 3}
   m_PrefabInstance: {fileID: 295893622}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &295973209 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1184727659408594373, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+  m_PrefabInstance: {fileID: 2854084060834512306}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &295973212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 295973209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &296309824
 GameObject:
   m_ObjectHideFlags: 0
@@ -56245,8 +56279,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.FollowModelPart
   model: {fileID: 1598170514}
   partName: BLK_Escavatore_Ruota
-  localPosition: {x: -99.0007, y: -126.999466, z: 3.6548846}
-  localRotation: {x: 0.7071069, y: -0.0000019711947, z: -0.0000019420377, w: 0.7071069}
+  localPosition: {x: -99.0007, y: -126.99946, z: 3.6548836}
+  localRotation: {x: 0.70710677, y: -0.000001974915, z: -0.000001945758, w: 0.70710677}
   bound: 1
 --- !u!1001 &354395268
 PrefabInstance:
@@ -58118,8 +58152,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.FollowModelPart
   model: {fileID: 1598170514}
   partName: BLK_Escavatore_Braccio
-  localPosition: {x: -0.65608436, y: 1.2042098, z: -0.7403314}
-  localRotation: {x: 0.26266554, y: -0.1454741, z: -0.04009179, w: 0.95301455}
+  localPosition: {x: -0.6560849, y: 1.2042111, z: -0.74033344}
+  localRotation: {x: 0.26266554, y: -0.14547412, z: -0.040091794, w: 0.95301455}
   bound: 1
 --- !u!1 &365629706
 GameObject:
@@ -125563,8 +125597,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.FollowModelPart
   model: {fileID: 1598170514}
   partName: BLK_Scavatore_Scarico
-  localPosition: {x: 0, y: 0, z: 0}
-  localRotation: {x: 0, y: 0, z: 0, w: 1}
+  localPosition: {x: 0, y: 2.842171e-14, z: 0.00000023841856}
+  localRotation: {x: 0, y: -0.0000000059662386, z: 0.0000000045704733, w: 0.99999994}
   bound: 1
 --- !u!199 &679332704
 ParticleSystemRenderer:
@@ -150072,8 +150106,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.FollowModelPart
   model: {fileID: 1598170514}
   partName: BLK_Nastro_Scarico
-  localPosition: {x: 0, y: 0, z: 0}
-  localRotation: {x: 0, y: 0, z: 0, w: 1}
+  localPosition: {x: 0, y: 2.2737368e-13, z: 0.0000019073485}
+  localRotation: {x: 0, y: -0.0000000059662386, z: 0.0000000045704733, w: 0.99999994}
   bound: 1
 --- !u!199 &798522693
 ParticleSystemRenderer:
@@ -163216,15 +163250,6 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5937644810423737685, guid: 4b25b3aff9637024587e05101a88cdbb, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 7213789350276499297, guid: 4b25b3aff9637024587e05101a88cdbb, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 7817576553208312730, guid: 4b25b3aff9637024587e05101a88cdbb, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
     - targetCorrespondingSourceObject: {fileID: 7550016804994173489, guid: 4b25b3aff9637024587e05101a88cdbb, type: 3}
       insertIndex: -1
       addedObject: {fileID: 856179661}
@@ -233784,31 +233809,31 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40.730003
+      value: 40.730026
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -2.8849554
+      value: -2.8849669
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -94.86002
+      value: -94.86005
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.28975597
+      value: -0.28911504
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.030159399
+      value: -0.030177042
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.95637435
+      value: 0.9565682
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.0219085
+      value: -0.021887792
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -283061,31 +283086,31 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 58.470016
+      value: 58.47003
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -2.673523
+      value: -2.673524
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -120.34002
+      value: -120.34004
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.7609435
+      value: -0.7609729
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.001374268
+      value: -0.0013738297
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6487475
+      value: 0.6487128
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.009483711
+      value: -0.009483773
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -289530,8 +289555,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.FollowModelPart
   model: {fileID: 1598170514}
   partName: BLK_Escavatore_Casa
-  localPosition: {x: -94.0008, y: -145.9995, z: 15.154907}
-  localRotation: {x: 0.7071069, y: -0.000001960886, z: -0.000001931729, w: 0.7071068}
+  localPosition: {x: -94.00081, y: -145.99948, z: 15.154905}
+  localRotation: {x: 0.7071068, y: -0.000001964499, z: -0.000001935342, w: 0.70710677}
   bound: 1
 --- !u!1001 &1521006078
 PrefabInstance:
@@ -311622,27 +311647,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -13.389281
+      value: -13.389283
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -58.400013
+      value: -58.400024
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.99375904
+      value: -0.99375844
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.008889554
+      value: -0.008889567
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.11119285
+      value: 0.11119804
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.0004084981
+      value: -0.00040821452
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -358580,27 +358605,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -9.663711
+      value: -9.663608
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -68.368225
+      value: -68.36824
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.21487743
+      value: 0.21539405
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.042833112
+      value: 0.04284414
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.97547257
+      value: 0.9753587
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.021125969
+      value: 0.021102736
       objectReference: {fileID: 0}
     - target: {fileID: 440403937075855590, guid: ad8757c4b865b2143a48905d63779982, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -373512,7 +373537,7 @@ MonoBehaviour:
   model: {fileID: 1598170514}
   partName: BLK_Escavatore_Braccio
   localPosition: {x: -132.37619, y: -43.82952, z: 90.365395}
-  localRotation: {x: 0.26266554, y: -0.1454741, z: -0.04009179, w: 0.95301455}
+  localRotation: {x: 0.26266554, y: -0.14547412, z: -0.040091794, w: 0.95301455}
   bound: 1
 --- !u!1001 &1961844649
 PrefabInstance:
@@ -382518,7 +382543,7 @@ ParticleSystem:
         m_RotationOrder: 4
     startSizeY:
       serializedVersion: 2
-      minMaxState: 0
+      minMaxState: 3
       scalar: 1
       minScalar: 1
       maxCurve:
@@ -382571,7 +382596,7 @@ ParticleSystem:
         m_RotationOrder: 4
     startSizeZ:
       serializedVersion: 2
-      minMaxState: 0
+      minMaxState: 3
       scalar: 1
       minScalar: 1
       maxCurve:
@@ -382624,7 +382649,7 @@ ParticleSystem:
         m_RotationOrder: 4
     startRotationX:
       serializedVersion: 2
-      minMaxState: 0
+      minMaxState: 3
       scalar: 0
       minScalar: 0
       maxCurve:
@@ -382677,7 +382702,7 @@ ParticleSystem:
         m_RotationOrder: 4
     startRotationY:
       serializedVersion: 2
-      minMaxState: 0
+      minMaxState: 3
       scalar: 0
       minScalar: 0
       maxCurve:
@@ -397457,8 +397482,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Deeploration.Environment.FollowModelPart
   model: {fileID: 1598170514}
   partName: BLK_Escavatore_Ruota
-  localPosition: {x: -1.4603074e-10, y: -8.2142293e-10, z: 0.0048999796}
-  localRotation: {x: 0.7071069, y: -0.0000019711947, z: -0.0000019420377, w: 0.7071069}
+  localPosition: {x: 0, y: 1.7341151e-10, z: 0.0048999786}
+  localRotation: {x: 0.70710677, y: -0.000001974915, z: -0.000001945758, w: 0.70710677}
   bound: 1
 --- !u!1001 &2041731775
 PrefabInstance:
@@ -420294,18 +420319,6 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 1034461390117992974, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.0004
-      objectReference: {fileID: 0}
-    - target: {fileID: 1034461390117992974, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.2945
-      objectReference: {fileID: 0}
-    - target: {fileID: 1034461390117992974, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0.1225
-      objectReference: {fileID: 0}
     - target: {fileID: 1056898823676737400, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4282429695
@@ -420602,6 +420615,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0.12664
       objectReference: {fileID: 0}
+    - target: {fileID: 2506081867808002702, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: m_Color.b
+      value: 0.69411767
+      objectReference: {fileID: 0}
+    - target: {fileID: 2506081867808002702, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: m_Color.g
+      value: 0.84705883
+      objectReference: {fileID: 0}
     - target: {fileID: 2631660527053508467, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -420705,50 +420726,6 @@ PrefabInstance:
     - target: {fileID: 2887557116498434949, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.73483
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.73483
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.73483
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.00010603
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.1169
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -0.028089
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.9886961
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0.14993377
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0.000000014901159
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0.0000000074505797
-      objectReference: {fileID: 0}
-    - target: {fileID: 2953119136262193887, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 17.246
       objectReference: {fileID: 0}
     - target: {fileID: 2982025793887330633, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_fontSize
@@ -420821,6 +420798,10 @@ PrefabInstance:
     - target: {fileID: 3184565461380880214, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 3268718158215679466, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      propertyPath: viewFill
+      value: 0.917
       objectReference: {fileID: 0}
     - target: {fileID: 3268718158215679466, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: hideWhileOpen.Array.size
@@ -421061,18 +421042,6 @@ PrefabInstance:
     - target: {fileID: 4120181552453090935, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
-      objectReference: {fileID: 0}
-    - target: {fileID: 4311201042192726086, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.0011
-      objectReference: {fileID: 0}
-    - target: {fileID: 4311201042192726086, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.2955
-      objectReference: {fileID: 0}
-    - target: {fileID: 4311201042192726086, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0.1203
       objectReference: {fileID: 0}
     - target: {fileID: 4400558315982678516, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -421449,18 +421418,6 @@ PrefabInstance:
     - target: {fileID: 5650277972938697161, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
-      objectReference: {fileID: 0}
-    - target: {fileID: 5685861854110483695, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.0004
-      objectReference: {fileID: 0}
-    - target: {fileID: 5685861854110483695, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.2918
-      objectReference: {fileID: 0}
-    - target: {fileID: 5685861854110483695, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0.1238
       objectReference: {fileID: 0}
     - target: {fileID: 5769661648889342097, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       propertyPath: m_AnchorMax.x
@@ -422324,6 +422281,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2813710990328132964, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
+    - targetCorrespondingSourceObject: {fileID: 1184727659408594373, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 295973212}
     - targetCorrespondingSourceObject: {fileID: 4673811610790503242, guid: 6333618f8dcc96f4a82c502c62a5c693, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2854084060834512325}

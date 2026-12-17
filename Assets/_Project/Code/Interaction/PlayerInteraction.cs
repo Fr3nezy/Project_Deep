@@ -78,7 +78,7 @@ namespace Deeploration.Interaction
             bool interactRequested = false;
 
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            if ((Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) || PadInput.Pressed(PadInput.Interact))
                 interactRequested = true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER

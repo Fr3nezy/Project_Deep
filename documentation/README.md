@@ -1,5 +1,5 @@
 # Project Deep — Indice e Catalogo dell'Architettura del Codice
-Ultima verifica: 2026-12-14
+Ultima verifica: 2026-12-17
 
 Benvenuto nell'hub di documentazione tecnica di *Project Deep / Deeplonauts*.  
 Questo catalogo mappa ogni singolo script C# presente nella codebase, definisce i confini dei sistemi, le relazioni tra i componenti e le regole tassative per gli agenti AI e gli sviluppatori.
@@ -37,7 +37,7 @@ Assets/_Project/Code/
 
 ---
 
-## 2. Catalogo Completo degli Script (137 / 137)
+## 2. Catalogo Completo degli Script (143 / 143)
 
 | Script C# (Percorso) | Sistema | Documentazione di Riferimento |
 |---|---|---|
@@ -49,6 +49,7 @@ Assets/_Project/Code/
 | `Assets/_Project/Code/Comms/FaunaCommsCue.cs` | Comms | [Comms.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Comms.md) |
 | `Assets/_Project/Code/Comms/HelmetComms.cs` | Comms | [Comms.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Comms.md) |
 | `Assets/_Project/Code/Menu/GameSettings.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
+| `Assets/_Project/Code/Menu/GameText.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
 | `Assets/_Project/Code/Menu/HelmetDisplay.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
 | `Assets/_Project/Code/Menu/HelmetMenu.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
 | `Assets/_Project/Code/Menu/MenuRow.cs` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
@@ -104,6 +105,8 @@ Assets/_Project/Code/
 | `Assets/_Project/Code/Environment/O2StationScreen.cs` | Environment | [Environment.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Environment.md) |
 | `Assets/_Project/Code/Environment/O2StationHose.cs` | Environment | [Environment.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Environment.md) |
 | `Assets/_Project/Code/Editor/Screens/gen_helmet_o2_dial.py` | SuitFeedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
+| `Assets/_Project/Code/Editor/Screens/gen_input_icons.py` | SuitFeedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
+| `Assets/_Project/Code/Editor/Screens/gen_controller_diagrams.py` | Menu | [HelmetMenu.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/HelmetMenu.md) |
 | `Assets/_Project/Code/Editor/Screens/gen_o2_dial.py` | Environment | [Environment.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Environment.md) |
 | `Assets/_Project/Code/Environment/MachineSpin.cs` | Environment | [Environment.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Environment.md) |
 | `Assets/_Project/Code/Environment/LampChain.cs` | Environment | [Environment.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Environment.md) |
@@ -146,6 +149,7 @@ Assets/_Project/Code/
 | `Assets/_Project/Code/Player/Feedback/HydropackDial.cs` | Feedback | [Hydropack.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/Hydropack.md) |
 | `Assets/_Project/Code/Player/Feedback/SuitDebugOverlay.cs` | Feedback | [SuitFeedback.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/SuitFeedback.md) |
 | `Assets/_Project/Code/Player/Input/GameCursor.cs` | Input | [PlayerInput.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerInput.md) |
+| `Assets/_Project/Code/Player/Input/PadInput.cs` | Input | [PlayerInput.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerInput.md) |
 | `Assets/_Project/Code/Player/Input/StarterAssetsInputs.cs` | Input | [PlayerInput.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerInput.md) |
 | `Assets/_Project/Code/Player/Movement/BasicRigidBodyPush.cs` | Player Movement | [PlayerMovement.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerMovement.md) |
 | `Assets/_Project/Code/Player/Movement/DiverController.cs` | Player Movement | [PlayerMovement.md](file:///Z:/_PROJECTS/Unity/Project_Deep/documentation/PlayerMovement.md) |

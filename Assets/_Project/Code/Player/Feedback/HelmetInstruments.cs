@@ -190,6 +190,12 @@ namespace Deeploration.Player
         private enum LookHint { None, Hidden, Grab, Use, Photocell }
         private LookHint shownHint;
         private string shownHintKey;
+        private Texture2D activeNoticeIcon;
+        private PadButton? activeNoticeButton;
+        private string activeNoticeTitle;
+        private int shownInputStyle = -1;
+        private int shownLang = -1;
+        private float baseLightValueSize = 0.08f;
         private readonly System.Collections.Generic.HashSet<string> seenHints = new();
         private SubtitleLine oxygenLine;
         private readonly System.Collections.Generic.List<(Renderer renderer, int index, int band)> scaleSlots = new();
@@ -225,6 +231,7 @@ namespace Deeploration.Player
             if (depthSource == null && oxygen != null) depthSource = oxygen.transform;
             if (oxygenNeedle != null) oxygenRest = oxygenNeedle.localRotation;
             if (pressureNeedle != null) pressureRest = pressureNeedle.localRotation;
+            if (lightValue != null) baseLightValueSize = lightValue.fontSize;
             block = new MaterialPropertyBlock();
             // In Awake, non in Start: un PowerOn da Start di altri script (CheatMenu con startOutside) deve vincere.
             if (powerUpLine != null)
@@ -278,18 +285,46 @@ namespace Deeploration.Player
             powerSettled = false;
         }
 
-        /// <summary>Mostra l'avviso della torcia (tasto F, «TO CYCLE LIGHTS»).</summary>
-        public void ShowLightsNotice() => ShowNotice(lightsKeyIcon != null ? lightsKeyIcon : modeIcons.Length > 0 ? modeIcons[0] : null, lightsTitle, false, lightsNoticeSeconds);
+        /// <summary>Mostra l'avviso della torcia (tasto F o Y/Triangolo, «TO CYCLE LIGHTS»).</summary>
+        public void ShowLightsNotice() => ShowNotice(lightsKeyIcon != null ? lightsKeyIcon : modeIcons.Length > 0 ? modeIcons[0] : null, PadInput.CycleLight, lightsTitle, false, lightsNoticeSeconds);
 
         /// <summary>Per seconds (0 = noticeSeconds) il CRT mostra solo icona del tasto e titolo, poi torna ai testi normali.</summary>
-        public void ShowNotice(Texture2D icon, string title, bool red = false, float seconds = 0f)
+        public void ShowNotice(Texture2D icon, string title, bool red = false, float seconds = 0f) =>
+            ShowNotice(icon, InferButton(icon), title, red, seconds);
+
+        /// <summary>Avviso a tempo con tasto pad esplicito: cambia icona e lingua al volo se il pad si collega/scollega.</summary>
+        public void ShowNotice(Texture2D keyboardIcon, PadButton? padButton, string title, bool red = false, float seconds = 0f)
         {
             noticeRed = red;
             if (noticeRoot == null) return;
-            FillNotice(icon, title);
+            SetActiveNotice(keyboardIcon, padButton, title);
             noticeUntil = Time.time + (seconds > 0f ? seconds : noticeSeconds);
             SetNotice(true);
             FirstTime("notice:" + title);
+        }
+
+        private PadButton? InferButton(Texture2D icon)
+        {
+            if (icon == null) return null;
+            if (icon == lightsKeyIcon) return PadInput.CycleLight;
+            if (icon == redKeyIcon) return PadInput.RedLight;
+            if (icon == grabIcon) return PadInput.Grab;
+            if (icon == useIcon) return PadInput.Interact;
+            return null;
+        }
+
+        private void SetActiveNotice(Texture2D keyboardIcon, PadButton? padButton, string rawTitle)
+        {
+            activeNoticeIcon = keyboardIcon;
+            activeNoticeButton = padButton;
+            activeNoticeTitle = rawTitle;
+            RefreshActiveNotice();
+        }
+
+        private void RefreshActiveNotice()
+        {
+            Texture2D icon = activeNoticeButton.HasValue ? PadInput.Icon(activeNoticeButton.Value, activeNoticeIcon) : activeNoticeIcon;
+            FillNotice(icon, GameText.Notice(activeNoticeTitle));
         }
 
         // Suono di notifica solo alla prima comparsa di un avviso (presa per itemId, tasto E, fotocellula, avvisi a tempo per titolo).
@@ -375,14 +410,32 @@ namespace Deeploration.Player
             float crtGlow = Glow(crtU, time, 0f), compassGlow = Glow(compassU, time, 3.7f), gaugeGlow = Glow(gaugeU, time, 7.1f);
 
             if (flashlight != null && flashlight.RedUnlocked && !redWasUnlocked)
-                ShowNotice(redKeyIcon, redTitle, true, lightsNoticeSeconds);
+                ShowNotice(redKeyIcon, PadInput.RedLight, redTitle, true, lightsNoticeSeconds);
             redWasUnlocked = flashlight != null && flashlight.RedUnlocked;
             if (noticeUntil >= 0f && time >= noticeUntil)
             {
                 noticeUntil = -1f;
+                shownHint = LookHint.None;
                 SetNotice(false);
             }
             UpdateLookHint(crtU, mode);
+
+            int style = PadInput.Style;
+            int lang = GameSettings.IsItalian ? 1 : 0;
+            bool langChanged = lang != shownLang;
+            if (langChanged)
+            {
+                shownLang = lang;
+                shownMode = null;
+                if (depthLabel != null) depthLabel.SetText(lang == 1 ? "PROFONDITÀ" : "DEPTH");
+                if (lightLabel != null) lightLabel.SetText(lang == 1 ? "LUCE" : "LIGHT");
+                RefreshCompassLanguage(lang == 1);
+            }
+            if (style != shownInputStyle || langChanged)
+            {
+                shownInputStyle = style;
+                if (noticeUntil >= 0f || shownHint != LookHint.None) RefreshActiveNotice();
+            }
 
             bool gaugeOn = gaugeU >= 1f;
             if (gaugeOn)
@@ -509,6 +562,14 @@ namespace Deeploration.Player
                     AddCompassMark("|", a, compassTickScale, FontStyles.Normal);
         }
 
+        private void RefreshCompassLanguage(bool italian)
+        {
+            if (compassMarks.Count < CompassNames.Length) return;
+            compassMarks[5].text.SetText(italian ? "SO" : "SW");
+            compassMarks[6].text.SetText(italian ? "O" : "W");
+            compassMarks[7].text.SetText(italian ? "NO" : "NW");
+        }
+
         private void AddCompassMark(string label, float bearing, float scale, FontStyles style)
         {
             var go = new GameObject("Compass_" + label + "_" + bearing);
@@ -612,10 +673,10 @@ namespace Deeploration.Player
             shownHint = hint;
             switch (hint)
             {
-                case LookHint.Hidden: noticeRed = false; FillNotice(hiddenIcon, hiddenTitle); break;
-                case LookHint.Grab: noticeRed = false; FillNotice(grabIcon, grabTitle); break;
-                case LookHint.Use: noticeRed = true; FillNotice(useIcon, useTitle); break;
-                case LookHint.Photocell: noticeRed = true; FillNotice(redKeyIcon, photocellTitle); break;
+                case LookHint.Hidden: noticeRed = false; SetActiveNotice(hiddenIcon, null, hiddenTitle); break;
+                case LookHint.Grab: noticeRed = false; SetActiveNotice(grabIcon, PadInput.Grab, grabTitle); break;
+                case LookHint.Use: noticeRed = true; SetActiveNotice(useIcon, PadInput.Interact, useTitle); break;
+                case LookHint.Photocell: noticeRed = true; SetActiveNotice(redKeyIcon, PadInput.RedLight, photocellTitle); break;
             }
             // Un avviso a tempo appena partito ha già acceso la schermata: non va spenta.
             if (noticeUntil < 0f) SetNotice(hint != LookHint.None);
@@ -663,7 +724,13 @@ namespace Deeploration.Player
             {
                 shownMode = mode;
                 if (lightValue != null)
-                    lightValue.SetText(mode == FlashlightMode.Full ? "FULL" : mode == FlashlightMode.Low ? "LOW" : "RED");
+                {
+                    bool it = GameSettings.IsItalian;
+                    lightValue.fontSize = it ? baseLightValueSize * 0.775f : baseLightValueSize;
+                    lightValue.SetText(mode == FlashlightMode.Full ? (it ? "PIENA" : "FULL")
+                        : mode == FlashlightMode.Low ? (it ? "BASSA" : "LOW")
+                        : (it ? "ROSSA" : "RED"));
+                }
             }
 
             if (lightIcon != null)

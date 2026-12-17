@@ -138,7 +138,7 @@ namespace Deeploration.Player
             if (_pendingUnlockNotice && inControl && instruments != null && instruments.CrtOn && Time.timeScale > 0f)
             {
                 _pendingUnlockNotice = false;
-                instruments.ShowNotice(keyIcon, noticeTitle, false, noticeSeconds);
+                instruments.ShowNotice(keyIcon, PadInput.Hydrophone, noticeTitle, false, noticeSeconds);
             }
 
             if (Time.timeScale <= 0f || !unlocked || instruments == null || !instruments.CrtOn)
@@ -146,7 +146,7 @@ namespace Deeploration.Player
 
             // Senza controllo (sequenze) si blocca solo il tasto: il radar aperto resta vivo.
             bool pressed = inControl && ((Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) ||
-                                         (Gamepad.current != null && Gamepad.current.dpad.up.wasPressedThisFrame));
+                                         PadInput.Pressed(PadInput.Hydrophone));
             if (pressed) SetOpen(!_isOpen);
 
             if (_isOpen && radarQuad != null && radarQuad.gameObject.activeInHierarchy && Time.unscaledTime >= _nextRefreshTime)

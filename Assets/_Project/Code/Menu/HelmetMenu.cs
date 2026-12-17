@@ -113,7 +113,8 @@ namespace Deeploration.HelmMenu
 
         private static readonly FullScreenMode[] Modes =
             { FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen, FullScreenMode.Windowed };
-        private static readonly string[] ModeNames = { "BORDERLESS", "FULLSCREEN", "WINDOWED" };
+        private static readonly string[] ModeNamesEn = { "BORDERLESS", "FULLSCREEN", "WINDOWED" };
+        private static readonly string[] ModeNamesIt = { "SENZA BORDI", "SCHERMO INTERO", "FINESTRA" };
 
         // Avviso, titolo e avvio si vedono una volta per avvio del programma, non a ogni ritorno al menu.
         private static bool introSeen;
@@ -121,6 +122,12 @@ namespace Deeploration.HelmMenu
         private readonly Stack<MenuScreen> stack = new();
         private readonly List<Vector2Int> resolutions = new();
         private int mode, resolutionIndex, activeSection;
+        private int shownInputStyle = -1, shownDiagramStyle = -1, shownLang = -1;
+        private MenuRow languageRow, mouseInvertRow, padSensitivityRow, padInvertRow, padPresetRow;
+        private RawImage controllerDiagram;
+        private TMP_Text titlePromptText, controlsBodyText, creditsBodyText;
+        private TMP_Text noticeHeaderText, noticeBodyText, accessHintText;
+        private Func<string> activeDialogBody;
         private PlayerWakeUpSequence wakeUp;
         private HatchExit hatchExit;
         private IntroDescent descent;
@@ -148,7 +155,11 @@ namespace Deeploration.HelmMenu
             hatchExit = FindFirstObjectByType<HatchExit>();
             descent = FindFirstObjectByType<IntroDescent>();
             gates = FindObjectsByType<CinematicControlGate>(FindObjectsSortMode.None);
+            CacheStaticTexts();
+            CreateControllerSection();
+            CreateLanguageRow();
             BindRows();
+            RefreshLocalization();
             HideScreens();
 
             CheatMenu cheat = FindFirstObjectByType<CheatMenu>();
@@ -189,10 +200,13 @@ namespace Deeploration.HelmMenu
 
         private void Update()
         {
+            SyncInputAndLanguage();
             bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            bool padPause = PadInput.Pressed(PadInput.Pause);
+            bool padBack = PadInput.Pressed(PadInput.Back);
             if (!IsOpen)
             {
-                if (escape && CanPause) OpenPause();
+                if ((escape || padPause) && CanPause) OpenPause();
                 return;
             }
 
@@ -204,13 +218,14 @@ namespace Deeploration.HelmMenu
                     onClosed = null;
                     done();
                 }
-                // Esc mentre la pausa si richiude: ci ripensa, il display torna indietro da dov'è.
-                else if (escape && IsPause) OpenPause();
+                // Esc o Start mentre la pausa si richiude: ci ripensa, il display torna indietro da dov'è.
+                else if ((escape || padPause) && IsPause) OpenPause();
                 return;
             }
 
             if (starting) return;
-            if (escape) Back();
+            if (IsPause && stack.Count == 1 && padPause) CloseThen(Finish);
+            else if (escape || padBack) Back();
             KeepSelection();
             FollowCursor();
         }
@@ -375,7 +390,8 @@ namespace Deeploration.HelmMenu
 
         private static bool AnyPress() =>
             Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame ||
-            Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame);
+            Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame) ||
+            PadInput.AnyPressed;
 
         private void StartGame()
         {
@@ -436,8 +452,8 @@ namespace Deeploration.HelmMenu
             HideScreens();
             frame.SetActive(true);
             screen.root.SetActive(true);
-            header.text = screen.title;
-            footer.text = stack.Count > 1 || IsPause ? "ENTER SELECT   ESC BACK" : "ENTER SELECT";
+            header.text = GameText.ScreenTitle(screen.title);
+            footer.text = FormatFooter();
             LinkColumn(screen.rows);
             if (screen == settings) ShowSection(0);
             Select(screen.Last != null ? screen.Last : First(screen.rows));
@@ -471,15 +487,18 @@ namespace Deeploration.HelmMenu
             Select(First(sections[index].rows));
         }
 
-        private void Ask(string title, string text, Action confirmed)
+        private void Ask(string title, Func<string> text, Action confirmed)
         {
             dialog.title = title;
-            dialogText.text = text;
+            activeDialogBody = text;
+            dialogText.text = text();
             onConfirmed = confirmed;
             Push(dialog);
         }
 
-        private void AskQuit() => Ask("QUIT", "SHUT DOWN H.E.L.M. AND LEAVE THE GAME?", Quit);
+        private void AskQuit() => Ask("QUIT", () => GameText.Pick(
+            "SHUT DOWN H.E.L.M. AND LEAVE THE GAME?",
+            "SPEGNERE H.E.L.M. E USCIRE DAL GIOCO?"), Quit);
 
         private static void Quit()
         {
@@ -552,7 +571,9 @@ namespace Deeploration.HelmMenu
             On(quit, AskQuit);
             On(resume, () => CloseThen(Finish));
             On(pauseSettings, () => Push(settings));
-            On(toMainMenu, () => Ask("MAIN MENU", "UNSAVED PROGRESS WILL BE LOST. CONTINUE?", () => StartCoroutine(LoadMain())));
+            On(toMainMenu, () => Ask("MAIN MENU", () => GameText.Pick(
+                "UNSAVED PROGRESS WILL BE LOST. CONTINUE?",
+                "I PROGRESSI NON SALVATI ANDRANNO PERSI. CONTINUARE?"), () => StartCoroutine(LoadMain())));
             On(creditsBack, Back);
             On(dialogNo, Back);
             On(dialogYes, () => onConfirmed?.Invoke());
@@ -565,7 +586,8 @@ namespace Deeploration.HelmMenu
             }
 
             ReadScreen();
-            displayMode.Bind(() => ModeNames[mode], step => { mode = Wrap(mode + step, Modes.Length); ApplyScreen(); });
+            displayMode.Bind(() => (GameSettings.IsItalian ? ModeNamesIt : ModeNamesEn)[mode],
+                step => { mode = Wrap(mode + step, Modes.Length); ApplyScreen(); });
             resolution.Bind(() => $"{resolutions[resolutionIndex].x} x {resolutions[resolutionIndex].y}",
                 step => { resolutionIndex = Wrap(resolutionIndex + step, resolutions.Count); ApplyScreen(); });
             vSync.Bind(() => OnOff(GameSettings.VSync), _ => GameSettings.VSync = !GameSettings.VSync);
@@ -575,8 +597,259 @@ namespace Deeploration.HelmMenu
                 step => GameSettings.MouseSensitivity = Tenths(GameSettings.MouseSensitivity, step));
             foreach (MenuRow row in new[] { flashing, noticeFlashing })
                 row.Bind(() => OnOff(GameSettings.ReduceFlashing), _ => GameSettings.ReduceFlashing = !GameSettings.ReduceFlashing);
-            foreach (MenuRow row in new[] { displayMode, resolution, vSync, master, voice, sensitivity, flashing, noticeFlashing })
+            var steppedRows = new List<MenuRow> { displayMode, resolution, vSync, master, voice, sensitivity, flashing, noticeFlashing };
+            if (mouseInvertRow != null)
+            {
+                mouseInvertRow.Bind(() => OnOff(GameSettings.InvertMouseY), _ => GameSettings.InvertMouseY = !GameSettings.InvertMouseY);
+                steppedRows.Add(mouseInvertRow);
+            }
+            if (padSensitivityRow != null)
+            {
+                padSensitivityRow.Bind(() => GameSettings.PadSensitivity.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
+                    step => GameSettings.PadSensitivity = Tenths(GameSettings.PadSensitivity, step));
+                steppedRows.Add(padSensitivityRow);
+            }
+            if (padInvertRow != null)
+            {
+                padInvertRow.Bind(() => OnOff(GameSettings.InvertPadY), _ => GameSettings.InvertPadY = !GameSettings.InvertPadY);
+                steppedRows.Add(padInvertRow);
+            }
+            if (padPresetRow != null)
+            {
+                padPresetRow.Bind(FormatPadPreset, step => { GameSettings.PadIconsMode = Wrap(GameSettings.PadIconsMode + step, 3); SyncInputAndLanguage(); });
+                steppedRows.Add(padPresetRow);
+            }
+            if (languageRow != null)
+            {
+                languageRow.Bind(() => GameText.Pick("ENGLISH", "ITALIANO"), _ => GameSettings.ToggleLanguage());
+                steppedRows.Add(languageRow);
+            }
+            foreach (MenuRow row in steppedRows)
                 row.Stepped += _ => sounds.PlayOneShot(submitClip);
+        }
+
+        private static string FormatPadPreset()
+        {
+            bool it = GameSettings.IsItalian;
+            return GameSettings.PadIconsMode switch
+            {
+                1 => it ? "CLASSICO (XBOX)" : "DEFAULT (XBOX)",
+                2 => it ? "CLASSICO (PS)" : "DEFAULT (PS)",
+                _ => it ? "CLASSICO" : "DEFAULT",
+            };
+        }
+
+        private void CreateControllerSection()
+        {
+            if (sensitivity == null) return;
+            int kbIdx = Array.FindIndex(sections, s => Array.IndexOf(s.rows, sensitivity) >= 0);
+            if (kbIdx < 0) return;
+            Section kb = sections[kbIdx];
+
+            // 1. Aggiunge Inverti Asse Y nella tab Mouse & Tastiera, accorciando il blocco dei tasti sotto.
+            mouseInvertRow = Instantiate(sensitivity, kb.root.transform);
+            mouseInvertRow.name = "Row_MouseInvertY";
+            mouseInvertRow.transform.SetSiblingIndex(sensitivity.transform.GetSiblingIndex() + 1);
+            kb.rows = new[] { sensitivity, mouseInvertRow };
+            if (controlsBodyText != null)
+            {
+                controlsBodyText.fontSize = 35f;
+                if (controlsBodyText.TryGetComponent(out LayoutElement le))
+                    le.minHeight = le.preferredHeight = 392f;
+            }
+
+            // 2. Crea la tab Controller subito sotto Tastiera in Nav e la sua sezione con diagramma SVG.
+            MenuRow padTab = Instantiate(kb.tab, kb.tab.transform.parent);
+            padTab.name = "Row_Controller";
+            padTab.transform.SetSiblingIndex(kb.tab.transform.GetSiblingIndex() + 1);
+            padTab.SetActiveMark(false);
+
+            int navIdx = Array.IndexOf(settings.rows, kb.tab);
+            if (navIdx >= 0)
+            {
+                var navRows = new List<MenuRow>(settings.rows);
+                navRows.Insert(navIdx + 1, padTab);
+                settings.rows = navRows.ToArray();
+            }
+
+            var padRoot = new GameObject("Section_Controller", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+            padRoot.transform.SetParent(kb.root.transform.parent, false);
+            padRoot.transform.SetSiblingIndex(kb.root.transform.GetSiblingIndex() + 1);
+
+            var rootLe = padRoot.GetComponent<LayoutElement>();
+            rootLe.minWidth = rootLe.preferredWidth = 784f;
+
+            var vlg = padRoot.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = 6f;
+            vlg.childControlWidth = vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            padSensitivityRow = Instantiate(sensitivity, padRoot.transform);
+            padSensitivityRow.name = "Row_PadSensitivity";
+            padInvertRow = Instantiate(sensitivity, padRoot.transform);
+            padInvertRow.name = "Row_PadInvertY";
+            padPresetRow = Instantiate(sensitivity, padRoot.transform);
+            padPresetRow.name = "Row_PadPreset";
+
+            var diagGo = new GameObject("ControllerDiagram", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage), typeof(LayoutElement));
+            diagGo.transform.SetParent(padRoot.transform, false);
+            var diagLe = diagGo.GetComponent<LayoutElement>();
+            diagLe.minWidth = diagLe.preferredWidth = 784f;
+            diagLe.minHeight = diagLe.preferredHeight = 364f;
+            controllerDiagram = diagGo.GetComponent<RawImage>();
+            controllerDiagram.raycastTarget = false;
+            controllerDiagram.color = new Color(1f, 0.69f, 0.25f, 1f);
+            padRoot.SetActive(false);
+
+            var newSections = new List<Section>(sections);
+            newSections.Insert(kbIdx + 1, new Section
+            {
+                root = padRoot,
+                tab = padTab,
+                rows = new[] { padSensitivityRow, padInvertRow, padPresetRow },
+            });
+            sections = newSections.ToArray();
+        }
+
+        private void CacheStaticTexts()
+        {
+            if (title != null)
+                foreach (TMP_Text t in title.GetComponentsInChildren<TMP_Text>(true))
+                    if (t.text.Contains("PRESS")) titlePromptText = t;
+            if (notice != null)
+                foreach (TMP_Text t in notice.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (t.GetComponentInParent<MenuRow>(true) != null) continue;
+                    if (t.text.Contains("PHOTOSENSITIVITY")) noticeHeaderText = t;
+                    else if (t.text.Contains("flashing")) noticeBodyText = t;
+                }
+            if (credits.root != null)
+                foreach (TMP_Text t in credits.root.GetComponentsInChildren<TMP_Text>(true))
+                    if (t.GetComponentInParent<MenuRow>(true) == null && t.text.Contains("DEEPLONAUTS")) creditsBodyText = t;
+            foreach (Section s in sections)
+            {
+                if (s.root == null) continue;
+                foreach (TMP_Text t in s.root.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (t.GetComponentInParent<MenuRow>(true) != null) continue;
+                    if (t.text.Contains("W A S D")) controlsBodyText = t;
+                    else if (t.text.Contains("Flickering")) accessHintText = t;
+                }
+            }
+        }
+
+        private void CreateLanguageRow()
+        {
+            if (flashing == null) return;
+            Section access = Array.Find(sections, s => Array.IndexOf(s.rows, flashing) >= 0);
+            if (access == null || access.root == null) return;
+            languageRow = Instantiate(flashing, access.root.transform);
+            languageRow.name = "Row_Language";
+            var rows = new MenuRow[access.rows.Length + 1];
+            Array.Copy(access.rows, rows, access.rows.Length);
+            rows[access.rows.Length] = languageRow;
+            access.rows = rows;
+        }
+
+        private void SyncInputAndLanguage()
+        {
+            int style = PadInput.Style;
+            int diag = PadInput.DiagramStyle;
+            int lang = GameSettings.IsItalian ? 1 : 0;
+            if (style == shownInputStyle && diag == shownDiagramStyle && lang == shownLang) return;
+            shownInputStyle = style;
+            shownDiagramStyle = diag;
+            shownLang = lang;
+            RefreshLocalization();
+        }
+
+        private string FormatFooter()
+        {
+            bool it = GameSettings.IsItalian;
+            bool canBack = stack.Count > 1 || IsPause;
+            string sel = PadInput.Connected
+                ? $"[{PadInput.Name(PadInput.Select, it)}] {(it ? "SELEZIONA" : "SELECT")}"
+                : (it ? "INVIO SELEZIONA" : "ENTER SELECT");
+            if (!canBack) return sel;
+            string back = PadInput.Connected
+                ? $"[{PadInput.Name(PadInput.Back, it)}] {(it ? "INDIETRO" : "BACK")}"
+                : (it ? "ESC INDIETRO" : "ESC BACK");
+            return $"{sel}   {back}";
+        }
+
+        private void RefreshLocalization()
+        {
+            bool it = GameSettings.IsItalian;
+            bool pad = PadInput.Connected;
+            newGame?.SetLabel(it ? "NUOVA PARTITA" : "NEW GAME");
+            continueGame?.SetLabel(it ? "CONTINUA - NO SALVATAGGIO" : "CONTINUE - NO SAVE");
+            mainSettings?.SetLabel(it ? "IMPOSTAZIONI" : "SETTINGS");
+            pauseSettings?.SetLabel(it ? "IMPOSTAZIONI" : "SETTINGS");
+            mainCredits?.SetLabel(it ? "CREDITS" : "CREDITS");
+            if (it) mainCredits?.SetLabel("CREDITI");
+            quit?.SetLabel(it ? "ESCI" : "QUIT");
+            resume?.SetLabel(it ? "RIPRENDI" : "RESUME");
+            toMainMenu?.SetLabel(it ? "MENU PRINCIPALE" : "MAIN MENU");
+            creditsBack?.SetLabel(it ? "INDIETRO" : "BACK");
+            dialogNo?.SetLabel("NO");
+            dialogYes?.SetLabel(it ? "SÌ" : "YES");
+
+            string[] tabEn = { "VIDEO", "AUDIO", "KEYBOARD", "CONTROLLER", "ACCESSIBILITY" };
+            string[] tabIt = { "VIDEO", "AUDIO", "TASTIERA", "CONTROLLER", "ACCESSIBILITÀ" };
+            for (int i = 0; i < sections.Length && i < tabEn.Length; i++)
+                sections[i].tab?.SetLabel(it ? tabIt[i] : tabEn[i]);
+
+            displayMode?.SetLabel(it ? "SCHERMO" : "DISPLAY");
+            resolution?.SetLabel(it ? "RISOLUZIONE" : "RESOLUTION");
+            vSync?.SetLabel("VSYNC");
+            master?.SetLabel(it ? "GENERALE" : "MASTER");
+            voice?.SetLabel(it ? "VOCI" : "VOICE");
+            sensitivity?.SetLabel(it ? "SENSIBILITÀ" : "MOUSE");
+            mouseInvertRow?.SetLabel(it ? "INVERTI ASSE Y" : "INVERT Y");
+            padSensitivityRow?.SetLabel(it ? "SENSIBILITÀ" : "SENSITIVITY");
+            padInvertRow?.SetLabel(it ? "INVERTI ASSE Y" : "INVERT Y");
+            padPresetRow?.SetLabel(it ? "SCHEMA" : "PRESET");
+            flashing?.SetLabel(it ? "RIDUCI LAMPEGGI" : "REDUCE FLASHING");
+            noticeFlashing?.SetLabel(it ? "RIDUCI LAMPEGGI" : "REDUCE FLASHING");
+            noticeContinue?.SetLabel(it ? "CONTINUA" : "CONTINUE");
+            languageRow?.SetLabel(it ? "LINGUA" : "LANGUAGE");
+
+            foreach (MenuRow r in new[] { displayMode, vSync, mouseInvertRow, padSensitivityRow, padInvertRow, padPresetRow, flashing, noticeFlashing, languageRow })
+                r?.RefreshValue();
+
+            if (controllerDiagram != null)
+            {
+                string padTag = PadInput.DiagramStyle == 2 ? "PS" : "Xbox";
+                string langTag = it ? "IT" : "EN";
+                controllerDiagram.texture = Resources.Load<Texture2D>($"InputIcons/T_PadMap_{padTag}_{langTag}");
+            }
+
+            if (titlePromptText != null)
+                titlePromptText.text = pad
+                    ? (it ? "PREMI UN PULSANTE" : "PRESS ANY BUTTON")
+                    : (it ? "PREMI UN TASTO" : "PRESS ANY KEY");
+            if (controlsBodyText != null) controlsBodyText.text = GameText.ControlsTable();
+            if (creditsBodyText != null)
+                creditsBodyText.text = it
+                    ? "DEEPLONAUTS\n\nUN GIOCO DI\nMANUEL FRANZÈ\n\nFONT\nJERSEY, VT323 - SIL OPEN FONT LICENSE"
+                    : "DEEPLONAUTS\n\nA GAME BY\nMANUEL FRANZÈ\n\nFONTS\nJERSEY, VT323 - SIL OPEN FONT LICENSE";
+            if (noticeHeaderText != null)
+                noticeHeaderText.text = it ? "AVVISO FOTOSENSIBILITÀ" : "PHOTOSENSITIVITY WARNING";
+            if (noticeBodyText != null)
+                noticeBodyText.text = it
+                    ? "Questo gioco contiene luci lampeggianti e schermi intermittenti che possono provocare crisi nelle persone con epilessia fotosensibile.\n\nIn caso di capogiri, alterazioni della vista o spasmi muscolari, interrompi il gioco e consulta un medico."
+                    : "This game contains flashing lights and flickering screens that may trigger seizures in people with photosensitive epilepsy.\n\nIf you feel dizzy, your vision changes or your muscles twitch, stop playing and see a doctor.";
+            if (accessHintText != null)
+                accessHintText.text = it
+                    ? "Luci intermittenti e schermi lampeggianti diventano fissi o lenti."
+                    : "Flickering lights and blinking screens become steady or slow.";
+            if (stack.Count > 0)
+            {
+                header.text = GameText.ScreenTitle(stack.Peek().title);
+                footer.text = FormatFooter();
+                if (stack.Peek() == dialog && activeDialogBody != null) dialogText.text = activeDialogBody();
+            }
         }
 
         private void On(MenuRow row, Action action) => row.Submitted += () =>

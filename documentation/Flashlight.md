@@ -1,5 +1,5 @@
 # Diver Flashlight
-Ultima verifica: 2026-12-14 (torcia spenta nei cespugli di tubicoli, verificata in Play)
+Ultima verifica: 2026-12-17
 
 ## Scopo e confini
 Gestisce la torcia montata sullo scafandro del diver, permettendo la commutazione ciclica tra le modalità di illuminazione subacquea implementate (`Full`, `Low`, `Red`).
@@ -38,8 +38,8 @@ flowchart TD
   - `Awake()`: Se `spotLight` non è assegnato, tenta di risolverlo nei figli con `GetComponentInChildren<Light>(true)`. Chiama quindi `SetMode(initialMode)`.
   - `Awake()`: risolve `spotLight`, ne salva il colore come colore del fascio normale, applica `initialMode`.
   - `Update()` (dal 2026-11-21):
-    - **R** alterna `Red` e `Full`, solo con `redUnlocked`; verso `Red` è ignorato finché il modulo è in protezione (`redOverheated`).
-    - **F** alla pressione: `CycleMode()`. Niente più pressione lunga né carica.
+    - **R** o `PadInput.RedLight` (`LB` / `L1`) alterna `Red` e `Full`, solo con `redUnlocked`; verso `Red` è ignorato finché il modulo è in protezione (`redOverheated`).
+    - **F** o `PadInput.CycleLight` (`Y` / `Triangolo`) alla pressione: `CycleMode()`. Niente più pressione lunga né carica.
     - Con New Input System i tasti sono hardcoded (`fKey`, `rKey`); `toggleKey` e `redKey` valgono solo nel ramo legacy.
 - **Campi Inspector**:
   - `Light spotLight` (default: `null`): Riferimento alla sorgente luminosa.

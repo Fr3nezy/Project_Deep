@@ -1,0 +1,37 @@
+id,file,duration,preset,lang,room,variant,text
+HELM_BOOT_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_BOOT_01.wav,7.05,helm,it,scafo,robosoft3,H.E.L.M. attivo. Hazard and Environment Linked Monitor. Assistente dello scafandro.
+HELM_BRIEF_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_BRIEF_01.wav,6.78,helm,it,scafo,robosoft3,Profondità: 2000 m. Siamo atterrati a diversi chilometri dall'attracco designato.
+HELM_BRIEF_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_BRIEF_02.wav,5.82,helm,it,scafo,robosoft3,La zona è un vecchio complesso abbandonato della compagnia. Ambiente: ostile.
+HELM_BRIEF_03,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_BRIEF_03.wav,8.31,helm,it,scafo,robosoft3,"Ossigeno ricaricato. Probabilità di sopravvivenza: 0,002%. È raddoppiata."
+HELM_BRIEF_04,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_BRIEF_04.wav,8.33,helm,it,scafo,robosoft3,"Riserva di ossigeno limitata. Struttura della compagnia più vicina: una chiusa. A sud, in fondo al canyon."
+HELM_CELL_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_CELL_01.wav,6.14,helm,it,scafo,robosoft3,Cella di energia nucleare. Si illumina quando si muove. Maneggiala con cura.
+HELM_CELL_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_CELL_02.wav,3.87,helm,it,scafo,robosoft3,È anche radioattiva. Non dormirci accanto.
+HELM_DARK_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_DARK_01.wav,3.08,helm,it,scafo,robosoft3,Luci spente. Adesso cacciano.
+HELM_DROP_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_DROP_01.wav,2.99,helm,it,scafo,robosoft3,Molla la cella. Resta fermo.
+HELM_EXC_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_EXC_01.wav,5.59,helm,it,scafo,robosoft3,La cava è stata evacuata. L'escavatore no. Assorbe ancora corrente.
+HELM_FAUNA_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_FAUNA_01.wav,2.05,helm,it,scafo,robosoft3,Protocollo fauna.
+HELM_FAUNA_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_FAUNA_02.wav,5.16,helm,it,scafo,robosoft3,La Thaladyne ricorda: la fauna non è proprietà aziendale. Tu sì.
+HELM_FISH_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_FISH_01.wav,6.67,helm,it,scafo,robosoft3,"Luci della tuta attive. Fauna in vista. A questa profondità, la luce si fa notare."
+HELM_FISH_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_FISH_02.wav,5.72,helm,it,scafo,robosoft3,Guarda come reagiscono alla tua luce. Poi decidi quanto vuoi farti vedere.
+HELM_GATE_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_GATE_01.wav,4.75,helm,it,scafo,robosoft3,Sensore ottico: accettato. Apertura della chiusa.
+HELM_GEN_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_GEN_01.wav,5.26,helm,it,scafo,robosoft3,Generatore della Torre. Zero celle su due. La Torre è al buio.
+HELM_GEN_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_GEN_02.wav,3.88,helm,it,scafo,robosoft3,Due su due. Anello basso della Torre attivo.
+HELM_HIDE_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_HIDE_01.wav,2.45,helm,it,scafo,robosoft3,Fermo. Ti ha perso.
+HELM_LEVER_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_LEVER_01.wav,5.55,helm,it,scafo,robosoft3,"Il portello è bloccato. Usa lo sblocco di emergenza, alla tua destra."
+HELM_LEVER_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_LEVER_02.wav,5.18,helm,it,scafo,robosoft3,"Sblocco di emergenza, alla tua destra. Afferralo e tiralo su."
+HELM_MODULE_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_MODULE_01.wav,5.34,helm,it,scafo,robosoft3,Modulo luce rossa. Compatibile con la lampada della tuta. Montalo.
+HELM_MODULE_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_MODULE_02.wav,5.07,helm,it,scafo,robosoft3,Fonte luminosa nelle vicinanze. Sembra un dispositivo Thaladyne.
+HELM_O2_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_O2_01.wav,4.57,helm,it,scafo,robosoft3,Stazione di ossigeno rilevata. Nessuna alimentazione.
+HELM_O2_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_O2_02.wav,6.80,helm,it,scafo,robosoft3,Le stazioni della compagnia vanno a celle di energia standard. Trovane una. Inseriscila.
+HELM_O2_10S,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_O2_10S.wav,4.56,helm,it,scafo,robosoft3,Attenzione. Ossigeno critico. Dieci secondi.
+HELM_O2_25,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_O2_25.wav,5.43,helm,it,scafo,robosoft3,Ossigeno al venticinque per cento. Cerca una stazione di ricarica.
+HELM_O2_30S,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_O2_30S.wav,2.95,helm,it,scafo,robosoft3,Trenta secondi di ossigeno rimasti.
+HELM_O2_50,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_O2_50.wav,2.83,helm,it,scafo,robosoft3,Ossigeno al cinquanta per cento.
+HELM_POWER_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_POWER_01.wav,5.90,helm,it,scafo,robosoft3,Energia ripristinata. Resta vicino alla stazione per ricaricare l'ossigeno.
+HELM_RED_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_RED_01.wav,5.64,helm,it,scafo,robosoft3,Modulo luce rossa installato. Quasi tutta la fauna locale non vede il rosso.
+HELM_RED_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_RED_02.wav,1.35,helm,it,scafo,robosoft3,Quasi.
+HELM_RED_03,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_RED_03.wav,4.87,helm,it,scafo,robosoft3,Il gate ha un sensore ottico. Aspetta un tipo di luce preciso.
+HELM_RED_04,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_RED_04.wav,6.12,helm,it,scafo,robosoft3,"Sensore ottico, spettro rosso. Passa alla luce rossa e puntala sul sensore."
+HELM_TUBES_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_TUBES_01.wav,6.80,helm,it,scafo,robosoft3,Colonia di vermi tubicoli. Entraci: nascondono un sub. Lì dentro le luci si spengono.
+HELM_WAKE_01,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_WAKE_01.wav,6.40,helm,it,scafo,robosoft3,Integrità dello scafandro: 61%. Sistemi primari non disponibili.
+HELM_WAKE_02,Z:/_PROJECTS/Unity/Project_Deep/Assets/_Project/Assets/Audio/VO/HELM_IT\HELM_WAKE_02.wav,5.24,helm,it,scafo,robosoft3,Modalità di emergenza attiva. Tecnicamente sei ancora operativo.

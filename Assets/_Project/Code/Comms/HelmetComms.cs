@@ -216,7 +216,7 @@ namespace Deeploration.Comms
             if (voicePending)
             {
                 voicePending = false;
-                voiceSource.clip = current.Line.voice;
+                voiceSource.clip = current.Line.Voice;
                 voiceSource.Play();
             }
 
@@ -233,7 +233,7 @@ namespace Deeploration.Comms
                 if (shownChars > 0 && nextPage != PageIndex(shownChars - 1) && nextPage != turnedPage)
                 {
                     turnedPage = nextPage;
-                    if (current.Line.voice == null)
+                    if (current.Line.Voice == null)
                     {
                         pauseUntil = now + Mathf.Max(minHoldSeconds, PageLength(PageOf(shownChars - 1)) * readSecondsPerChar);
                         typedChars = shownChars;
@@ -243,7 +243,7 @@ namespace Deeploration.Comms
                 shownChars = reveal;
                 bodyText.maxVisibleCharacters = shownChars;
                 bodyText.pageToDisplay = PageIndex(shownChars - 1) + 1;
-                if (current.Line.voice == null) effects.PlayOneShot(typeTick, tickVolume);
+                if (current.Line.Voice == null) effects.PlayOneShot(typeTick, tickVolume);
                 if (shownChars >= totalChars)
                 {
                     float hold = current.Priority == CommsPriority.Critical
@@ -308,11 +308,11 @@ namespace Deeploration.Comms
             introPending = message.Line.intro != null;
             // Con intro la schermata di avvio copre i testi già all'apertura del pannello, fino a fine caricamento.
             introUntil = introPending ? float.MaxValue : 0f;
-            voicePending = message.Line.voice != null;
+            voicePending = message.Line.Voice != null;
             if (voicePending)
             {
                 // Le parole seguono la voce: tutto il testo nella durata parlata del clip.
-                typeRate = totalChars / Mathf.Max(0.5f, message.Line.voice.length - voiceTailSeconds);
+                typeRate = totalChars / Mathf.Max(0.5f, message.Line.Voice.length - voiceTailSeconds);
             }
             LineStarted?.Invoke(message.Line);
         }

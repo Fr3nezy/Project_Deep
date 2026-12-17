@@ -125,12 +125,14 @@ namespace Deeploration.Prologue
         private void Update()
         {
             // A tempo fermo c'è un menu aperto: i suoi tasti non sono per la scena.
-            if (leaving || black >= 0.5f || Time.deltaTime <= 0f || Keyboard.current == null) return;
-
             Keyboard keys = Keyboard.current;
-            if (keys.anyKey.wasPressedThisFrame && !keys.escapeKey.wasPressedThisFrame) promptLeft = skipPromptSeconds;
+            if (leaving || black >= 0.5f || Time.deltaTime <= 0f || (keys == null && !PadInput.Connected)) return;
+
+            bool keyWake = keys != null && keys.anyKey.wasPressedThisFrame && !keys.escapeKey.wasPressedThisFrame;
+            bool padWake = PadInput.AnyPressed && !PadInput.Pressed(PadInput.Pause);
+            if (keyWake || padWake) promptLeft = skipPromptSeconds;
             promptLeft -= Time.deltaTime;
-            bool holding = keys.spaceKey.isPressed && promptLeft > -skipSeconds;
+            bool holding = ((keys != null && keys.spaceKey.isPressed) || PadInput.Held(PadInput.Skip)) && promptLeft > -skipSeconds;
             if (holding) promptLeft = Mathf.Max(promptLeft, 0.5f);
             skipHeld = Mathf.MoveTowards(skipHeld, holding ? skipSeconds : 0f, Time.deltaTime * (holding ? 1f : 3f));
             screen.ShowSkip(promptLeft > 0f || skipHeld > 0f, skipHeld / skipSeconds);

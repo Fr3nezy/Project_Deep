@@ -1,8 +1,8 @@
 # Comms
-Ultima verifica: 2026-12-14
+Ultima verifica: 2026-12-17
 
 ## Scopo e confini
-Schermo comunicazioni del casco: le battute di H.E.L.M. e BATHY appaiono su un pannello montato su una cerniera dentro il casco, che si ribalta verso il giocatore quando c'è un messaggio, scrive a macchina il nome di chi parla e la battuta, suona la voce se c'è e si richiude. È il sottotitolo diegetico del gioco (GDD: voci solo in inglese, testo in italiano e inglese) e sostituisce, per il gameplay, i sottotitoli su Timeline del prologo (`SubtitlePanel`/`SubtitleTrack`, deprecati, vedi [Prologue.md](Prologue.md)).
+Schermo comunicazioni del casco: le battute di H.E.L.M. e BATHY appaiono su un pannello montato su una cerniera dentro il casco, che si ribalta verso il giocatore quando c'è un messaggio, scrive a macchina il nome di chi parla e la battuta, suona la voce nella lingua attiva (`SubtitleLine.Voice`: inglese `voice` o italiano `voiceItalian`) e si richiude. È il sottotitolo diegetico del gioco (testi in `Comms_en` / `Comms_it`; dal 2026-12-17 anche set placeholder completo di 36 voci italiane in `Assets/_Project/Assets/Audio/VO/HELM_IT/` generato con `robot.py -p helm -l it`) e sostituisce, per il gameplay, i sottotitoli su Timeline del prologo (`SubtitlePanel`/`SubtitleTrack`, deprecati, vedi [Prologue.md](Prologue.md)).
 
 Non scrive le battute (sono asset `SubtitleLine` con testi nella tabella `Comms`) e non decide quando parlano: lo fanno i `CommsTrigger` in scena o chiunque chiami `HelmetComms.Say`.
 

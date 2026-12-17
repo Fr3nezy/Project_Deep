@@ -1,0 +1,37 @@
+id,text,spoken,preset,lang
+HELM_BOOT_01,H.E.L.M. attivo. Hazard and Environment Linked Monitor. Assistente dello scafandro.,,helm,it
+HELM_BRIEF_01,Profondità: 2000 m. Siamo atterrati a diversi chilometri dall'attracco designato.,Profondità: duemila metri. Siamo atterrati a diversi chilometri dall'attracco designato.,helm,it
+HELM_BRIEF_02,La zona è un vecchio complesso abbandonato della compagnia. Ambiente: ostile.,,helm,it
+HELM_BRIEF_03,"Ossigeno ricaricato. Probabilità di sopravvivenza: 0,002%. È raddoppiata.",Ossigeno ricaricato. Probabilità di sopravvivenza: zero virgola zero zero due per cento. È raddoppiata.,helm,it
+HELM_BRIEF_04,"Riserva di ossigeno limitata. Struttura della compagnia più vicina: una chiusa. A sud, in fondo al canyon.",,helm,it
+HELM_CELL_01,Cella di energia nucleare. Si illumina quando si muove. Maneggiala con cura.,,helm,it
+HELM_CELL_02,È anche radioattiva. Non dormirci accanto.,,helm,it
+HELM_DARK_01,Luci spente. Adesso cacciano.,,helm,it
+HELM_DROP_01,Molla la cella. Resta fermo.,,helm,it
+HELM_EXC_01,La cava è stata evacuata. L'escavatore no. Assorbe ancora corrente.,,helm,it
+HELM_FAUNA_01,Protocollo fauna.,,helm,it
+HELM_FAUNA_02,La Thaladyne ricorda: la fauna non è proprietà aziendale. Tu sì.,,helm,it
+HELM_FISH_01,"Luci della tuta attive. Fauna in vista. A questa profondità, la luce si fa notare.",,helm,it
+HELM_FISH_02,Guarda come reagiscono alla tua luce. Poi decidi quanto vuoi farti vedere.,,helm,it
+HELM_GATE_01,Sensore ottico: accettato. Apertura della chiusa.,,helm,it
+HELM_GEN_01,Generatore della Torre. Zero celle su due. La Torre è al buio.,,helm,it
+HELM_GEN_02,Due su due. Anello basso della Torre attivo.,,helm,it
+HELM_HIDE_01,Fermo. Ti ha perso.,,helm,it
+HELM_LEVER_01,"Il portello è bloccato. Usa lo sblocco di emergenza, alla tua destra.",,helm,it
+HELM_LEVER_02,"Sblocco di emergenza, alla tua destra. Afferralo e tiralo su.",,helm,it
+HELM_MODULE_01,Modulo luce rossa. Compatibile con la lampada della tuta. Montalo.,,helm,it
+HELM_MODULE_02,Fonte luminosa nelle vicinanze. Sembra un dispositivo Thaladyne.,,helm,it
+HELM_O2_01,Stazione di ossigeno rilevata. Nessuna alimentazione.,,helm,it
+HELM_O2_02,Le stazioni della compagnia vanno a celle di energia standard. Trovane una. Inseriscila.,,helm,it
+HELM_O2_10S,Attenzione. Ossigeno critico. Dieci secondi.,,helm,it
+HELM_O2_25,Ossigeno al venticinque per cento. Cerca una stazione di ricarica.,,helm,it
+HELM_O2_30S,Trenta secondi di ossigeno rimasti.,,helm,it
+HELM_O2_50,Ossigeno al cinquanta per cento.,,helm,it
+HELM_POWER_01,Energia ripristinata. Resta vicino alla stazione per ricaricare l'ossigeno.,,helm,it
+HELM_RED_01,Modulo luce rossa installato. Quasi tutta la fauna locale non vede il rosso.,,helm,it
+HELM_RED_02,Quasi.,,helm,it
+HELM_RED_03,Il gate ha un sensore ottico. Aspetta un tipo di luce preciso.,,helm,it
+HELM_RED_04,"Sensore ottico, spettro rosso. Passa alla luce rossa e puntala sul sensore.",,helm,it
+HELM_TUBES_01,Colonia di vermi tubicoli. Entraci: nascondono un sub. Lì dentro le luci si spengono.,,helm,it
+HELM_WAKE_01,Integrità dello scafandro: 61%. Sistemi primari non disponibili.,Integrità dello scafandro: sessantuno per cento. Sistemi primari non disponibili.,helm,it
+HELM_WAKE_02,Modalità di emergenza attiva. Tecnicamente sei ancora operativo.,,helm,it

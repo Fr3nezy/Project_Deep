@@ -61,6 +61,9 @@ namespace Deeploration.Prologue
         [SerializeField, Min(0f)] private float cutFlashSeconds = 1f;
 
         private SubtitleLine current;
+        private int currentLang = -1;
+        private TMP_Text skipText;
+        private int shownSkipStyle = -1, shownSkipLang = -1;
         private float lastDepth = -1f, speed;
         private int lastCables = -1;
         private float[] cutAt = new float[0];
@@ -73,6 +76,7 @@ namespace Deeploration.Prologue
         {
             subtitle.text = string.Empty;
             caret.enabled = false;
+            if (skip != null) skipText = skip.GetComponentInChildren<TMP_Text>(true);
             skip.SetActive(false);
             cutAt = new float[cablesIntact.Length];
             for (int i = 0; i < cutAt.Length; i++) cutAt[i] = float.NegativeInfinity;
@@ -82,18 +86,20 @@ namespace Deeploration.Prologue
         public void Say(SubtitleLine line, BathyMood mood, float time)
         {
             voice.volume = GameSettings.VoiceVolume;
-            if (current != line)
+            int lang = GameSettings.IsItalian ? 1 : 0;
+            if (current != line || currentLang != lang)
             {
                 current = line;
+                currentLang = lang;
                 subtitle.text = line.text.GetLocalizedString();
                 subtitle.ForceMeshUpdate();
-                voice.clip = line.voice;
-                voice.time = Mathf.Min(time, line.voice.length - 0.01f);
+                voice.clip = line.Voice;
+                voice.time = Mathf.Min(time, line.Voice.length - 0.01f);
                 voice.Play();
-                face.Say(mood, line.voice);
+                face.Say(mood, line.Voice);
             }
             face.Talk(time);
-            float written = Mathf.Clamp01(time / (line.voice.length - voiceTail));
+            float written = Mathf.Clamp01(time / (line.Voice.length - voiceTail));
             int count = subtitle.textInfo.characterCount;
             int shown = Mathf.CeilToInt(count * written);
             subtitle.maxVisibleCharacters = shown;
@@ -133,6 +139,21 @@ namespace Deeploration.Prologue
 
         public void ShowSkip(bool visible, float fill)
         {
+            if (visible && skipText != null)
+            {
+                int style = Deeploration.Player.PadInput.Style;
+                int lang = GameSettings.IsItalian ? 1 : 0;
+                if (style != shownSkipStyle || lang != shownSkipLang)
+                {
+                    shownSkipStyle = style;
+                    shownSkipLang = lang;
+                    bool it = lang == 1;
+                    string key = style == 0
+                        ? (it ? "SPAZIO" : "SPACE")
+                        : Deeploration.Player.PadInput.Name(Deeploration.Player.PadInput.Skip, it);
+                    skipText.text = it ? $"Tieni premuto {key} per saltare" : $"Hold {key} to skip";
+                }
+            }
             skip.SetActive(visible);
             subtitle.enabled = !visible;
             if (visible) caret.enabled = false;

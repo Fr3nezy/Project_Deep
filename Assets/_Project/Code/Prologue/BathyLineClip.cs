@@ -12,7 +12,7 @@ namespace Deeploration.Prologue
 
         public SubtitleLine Line { get => line; set => line = value; }
         public ClipCaps clipCaps => ClipCaps.None;
-        public override double duration => line != null && line.voice != null ? line.voice.length : base.duration;
+        public override double duration => line != null && line.Voice != null ? line.Voice.length : base.duration;
 
         public override Playable CreatePlayable(PlayableGraph graph, GameObject owner)
         {

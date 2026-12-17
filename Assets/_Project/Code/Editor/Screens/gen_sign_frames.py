@@ -230,11 +230,19 @@ def tube_bush(d, cx):
 
 
 SIDE = 84  # colonna sinistra dei cartelli delle luci: icona e scritta grandi, separate dalla scena (schizzo di Manu 2026-11-29)
+LANG = "en"
+IT_LABELS = {"FULL": "PIENA", "LOW": "BASSA", "RED": "ROSSA", "HIDDEN": "NASCOSTO"}
+
+
+def tr_label(label):
+    u = label.upper()
+    return IT_LABELS.get(u, u) if LANG == "it" else u
 
 
 def side_panel(img, d, key, label, crop=False):
     """Colonna a sinistra: icona del CRT del casco grande, scritta grande sotto, linea verticale che la separa."""
     from PIL import ImageFont
+    label = tr_label(label)
     icon(img, key, SIDE / 2, 40, 54, crop)
     font = ImageFont.truetype(FONT, 40 * S)
     while font.getbbox(label)[2] > (SIDE - 10) * S:
@@ -334,16 +342,38 @@ def fauna_protocol():
 
 
 if __name__ == "__main__":
+    import hashlib
     import sys
-    jobs = {"attracts": light_attracts, "red": red_light, "fauna": fauna_protocol, "lights": lights}
-    chosen = sys.argv[1:] or list(jobs)
+    args = [a for a in sys.argv[1:] if a != "--it"]
+    if "--it" in sys.argv[1:]:
+        LANG = "it"
+        en_out = OUT
+        OUT = os.path.join(os.path.dirname(__file__), "..", "..", "..", "Resources", "LocalizedSigns_IT")
+        jobs = {"red": red_light, "fauna": fauna_protocol, "lights": lights}
+    else:
+        en_out = OUT
+        jobs = {"attracts": light_attracts, "red": red_light, "fauna": fauna_protocol, "lights": lights}
+    chosen = args or list(jobs)
     t0 = __import__("time").time()
     for name in chosen:
         jobs[name]()
+    if LANG == "it":
+        dir_meta = OUT + ".meta"
+        if not os.path.exists(dir_meta):
+            g = hashlib.md5(b"Deeplonauts.Resources.LocalizedSigns_IT").hexdigest()
+            with open(dir_meta, "w", encoding="utf-8", newline="\n") as f:
+                f.write(f"fileFormatVersion: 2\nguid: {g}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
+        meta_tpl = open(os.path.join(en_out, "T_Lights_Full_00.png.meta"), encoding="utf-8").read().splitlines()
+        for fn in os.listdir(OUT):
+            if fn.endswith(".png") and not os.path.exists(os.path.join(OUT, fn + ".meta")):
+                lines = list(meta_tpl)
+                lines[1] = "guid: " + hashlib.md5(("Deeplonauts.LocalizedSigns_IT." + fn).encode("utf-8")).hexdigest()
+                with open(os.path.join(OUT, fn + ".meta"), "w", encoding="utf-8", newline="\n") as f:
+                    f.write("\n".join(lines) + "\n")
     # self-check: ogni fotogramma scritto ora è 256x128 con qualcosa disegnato
     written = [f for f in os.listdir(OUT) if f.endswith(".png") and os.path.getmtime(os.path.join(OUT, f)) >= t0 - 1]
     assert written, chosen
     for n in written:
         im = Image.open(os.path.join(OUT, n))
         assert im.size == (W, H) and im.getextrema()[3][1] == 255, n
-    print("ok", len(written), sorted(written)[0], "...", sorted(written)[-1])
+    print("ok", LANG, len(written), sorted(written)[0], "...", sorted(written)[-1])

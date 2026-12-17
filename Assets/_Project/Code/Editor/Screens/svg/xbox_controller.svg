@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" width="420" height="300" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Triggers LT / RT -->
+  <path d="M 96 52 L 104 24 C 107 16 126 16 132 25 L 138 44" stroke-width="2.6"/>
+  <path d="M 324 52 L 316 24 C 313 16 294 16 288 25 L 282 44" stroke-width="2.6"/>
+
+  <!-- Bumpers LB / RB -->
+  <path d="M 76 76 C 84 48 124 40 162 46 L 166 56" stroke-width="2.6"/>
+  <path d="M 344 76 C 336 48 296 40 258 46 L 254 56" stroke-width="2.6"/>
+  <path d="M 162 48 L 258 48" stroke-width="2.2" opacity="0.75"/>
+
+  <!-- Outer Xbox Wireless Body Contour -->
+  <path d="M 162 56
+           C 130 52 92 60 74 80
+           C 54 104 34 176 28 220
+           C 23 255 44 278 72 272
+           C 96 266 116 234 136 226
+           C 154 220 182 220 210 220
+           C 238 220 266 220 284 226
+           C 304 234 324 266 348 272
+           C 376 278 397 255 392 220
+           C 386 176 366 104 346 80
+           C 328 60 290 52 258 56 Z" stroke-width="3.2"/>
+
+  <!-- Top Faceplate Arch Seam -->
+  <path d="M 72 84 C 118 68 164 66 210 66 C 256 66 302 68 348 84" stroke-width="1.8" opacity="0.65"/>
+
+  <!-- Xbox Nexus Button -->
+  <circle cx="210" cy="90" r="14" stroke-width="2.4"/>
+  <path d="M 202 83 C 207 87 213 93 218 98 M 218 83 C 213 87 207 93 202 98" stroke-width="2.2"/>
+
+  <!-- View / Menu / Share Buttons -->
+  <circle cx="180" cy="128" r="8.5" stroke-width="2.2"/>
+  <rect x="176" y="125" width="5" height="5" stroke-width="1.5"/>
+  <circle cx="240" cy="128" r="8.5" stroke-width="2.2"/>
+  <path d="M 236 125.5 H 244 M 236 128 H 244 M 236 130.5 H 244" stroke-width="1.5"/>
+  <rect x="202" y="146" width="16" height="8" rx="4" stroke-width="2"/>
+
+  <!-- Left Stick (High-Left) -->
+  <circle cx="118" cy="124" r="30" stroke-width="2.6"/>
+  <circle cx="118" cy="124" r="21" stroke-width="2"/>
+  <circle cx="118" cy="124" r="14" stroke-width="1.6" opacity="0.8"/>
+
+  <!-- Hybrid D-Pad (Lower-Left) -->
+  <circle cx="158" cy="186" r="28" stroke-width="2" opacity="0.65"/>
+  <path d="M 150 163 H 166 V 178 H 181 V 194 H 166 V 209 H 150 V 194 H 135 V 178 H 150 Z" stroke-width="2.4"/>
+
+  <!-- Right Stick (Lower-Right) -->
+  <circle cx="262" cy="186" r="30" stroke-width="2.6"/>
+  <circle cx="262" cy="186" r="21" stroke-width="2"/>
+  <circle cx="262" cy="186" r="14" stroke-width="1.6" opacity="0.8"/>
+
+  <!-- ABXY Cluster (High-Right) -->
+  <!-- Y (North) -->
+  <circle cx="302" cy="98" r="13" stroke-width="2.5"/>
+  <!-- X (West) -->
+  <circle cx="276" cy="124" r="13" stroke-width="2.5"/>
+  <!-- B (East) -->
+  <circle cx="328" cy="124" r="13" stroke-width="2.5"/>
+  <!-- A (South) -->
+  <circle cx="302" cy="150" r="13" stroke-width="2.5"/>
+</svg>

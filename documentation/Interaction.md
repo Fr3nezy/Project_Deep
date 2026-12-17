@@ -1,5 +1,5 @@
 # Interaction System
-Ultima verifica: 2026-12-14
+Ultima verifica: 2026-12-17
 
 ## Scopo e confini
 Gestisce l'interazione del diver con l'ambiente sottomarino: rilevamento tramite raycast visuale, visualizzazione dei prompt contestuali, attivazione di interruttori/oggetti generici (`SimpleInteractable`), raccolta e trasporto a mano di oggetti fisici (`ItemPickup`, `PlayerHands`) e loro alloggiamento in alloggiamenti specifici (`ItemSocket`).
@@ -48,7 +48,7 @@ flowchart TD
 ### PlayerInteraction
 - **Responsabilità e ciclo di vita**:
   - `Awake()`: Risolve la camera di riferimento (`GetComponentInChildren<Camera>() ?? Camera.main`).
-  - `Update()`: Chiama `PerformRaycast()` per aggiornare il target e `CheckInput()` per catturare il tasto `E` (`Keyboard.current.eKey` o `KeyCode.E`).
+  - `Update()`: Chiama `PerformRaycast()` per aggiornare il target e `CheckInput()` per catturare il tasto `E` o `PadInput.Interact` (`X` / `Quadrato`).
 - **Campi Inspector**:
   - `float interactionDistance` (default: `2.6f` metri).
   - `LayerMask interactionLayers` (default: `~0` / Everything).
@@ -65,7 +65,7 @@ flowchart TD
 ### PlayerHands
 - **Responsabilità e ciclo di vita**:
   - `Awake()`: Se `holdPoint` è nullo, crea un GameObject `HoldPoint` posizionato a `(0.35, -0.32, 0.65)` rispetto alla camera.
-  - `Update()`: Intercetta il tasto `G` (`Keyboard.current.gKey` o `KeyCode.G`) per chiamare `Drop()`.
+  - `Update()`: Intercetta il tasto `G` o `PadInput.Drop` (`B` / `Cerchio`) per chiamare `Drop()`. `PlayerGrab` supporta in parallelo `Mouse.leftButton` / `PadInput.Grab` (`RT` / `R2`, tenuto premuto) per afferrare e `Mouse.rightButton` / `PadInput.Throw` (`RB` / `R1`) per lanciare.
 - **Campi Inspector**:
   - `Transform holdPoint`: Punto di ancoraggio dell'oggetto nelle mani del diver.
   - `Vector3 defaultHoldOffset` (default: `(0.35f, -0.32f, 0.65f)`).

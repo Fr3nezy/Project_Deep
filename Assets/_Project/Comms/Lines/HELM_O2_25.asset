@@ -31,6 +31,7 @@ MonoBehaviour:
     m_WaitForCompletion: 0
     m_LocalVariables: []
   voice: {fileID: 8300000, guid: cd9e57e3ccf95b64abf71f6daf67d6b6, type: 3}
+  voiceItalian: {fileID: 8300000, guid: d5cbfa1297c16f84887489c10ac3c3ba, type: 3}
   intro: {fileID: 0}
   references:
     version: 2
